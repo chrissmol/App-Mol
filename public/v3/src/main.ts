@@ -1,0 +1,7 @@
+import { mount } from 'svelte';
+import './lib/tokens.css';
+import { applyTheme } from './lib/theme';
+import App from './App.svelte';
+
+applyTheme();
+mount(App, { target: document.getElementById('app')! });

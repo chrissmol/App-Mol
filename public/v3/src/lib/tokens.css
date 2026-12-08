@@ -1,0 +1,114 @@
+/* Tokens do sistema de design (mol_design_system.md do Stitch). Modo escuro sai dos mesmos papéis. */
+:root {
+  --primary: #0F5E3C;
+  --on-primary: #FFFFFF;
+  --primary-text: #0F5E3C;
+  --primary-tint: #E3F1EA;
+  --on-primary-tint: #002111;
+  --surface: #F2F4F3;
+  --on-surface: #191C1C;
+  --card: #FFFFFF;
+  --on-surface-variant: #5C5F5E;
+  --outline: #E1E3E2;
+  --outline-variant: #EFF1F0;
+  --error: #FF3B5C;
+  --error-text: #C91D3D;
+  --shadow-card: 0 2px 12px rgba(25, 28, 28, 0.04);
+  --shadow-float: 0 8px 28px rgba(25, 28, 28, 0.16);
+
+  --font: Inter, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --gutter-xs: 4px;
+  --gutter-sm: 8px;
+  --gutter-md: 16px;
+  --gutter-lg: 20px;
+  --gutter-xl: 24px;
+  --section: 32px;
+  --fab: 52px;
+  /* Espaço livre no fim de toda tela: o botão flutuante nunca cobre o último item. */
+  --bottom-safe: calc(96px + env(safe-area-inset-bottom));
+
+  --r-sm: 8px;
+  --r: 12px;
+  --r-md: 16px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-sheet: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --primary: #1E7349;
+  --primary-text: #7DD3A8;
+  --primary-tint: #173D2B;
+  --on-primary-tint: #CFEBDC;
+  --surface: #0E1110;
+  --on-surface: #E3E6E4;
+  --card: #1A1E1C;
+  --on-surface-variant: #A3A9A6;
+  --outline: #2B302E;
+  --outline-variant: #222725;
+  --error-text: #FF6B84;
+  --shadow-card: none;
+  --shadow-float: 0 8px 28px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+/* TV: tudo em rem cresce junto para leitura a 3 metros. */
+@media (min-width: 1800px) { html { font-size: 125%; } }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--surface);
+  color: var(--on-surface);
+  font: 400 1.0625rem/1.5rem var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+button, input, textarea { font: inherit; color: inherit; }
+a { color: var(--primary-text); }
+:focus-visible { outline: 3px solid var(--primary-text); outline-offset: 2px; }
+@media (min-width: 1800px) { :focus-visible { outline-width: 4px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
+.num { font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.card {
+  background: var(--card);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--gutter-lg);
+}
+.card h2 { margin: 0 0 var(--gutter-sm); font-size: 1.0625rem; font-weight: 600; line-height: 1.375rem; }
+.muted { color: var(--on-surface-variant); font-size: 0.8125rem; line-height: 1.125rem; }
+
+.btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--gutter-sm);
+  min-height: 50px; padding: 0 var(--gutter-xl); width: 100%;
+  border: 0; border-radius: var(--r); background: var(--primary); color: var(--on-primary);
+  font-weight: 600; text-decoration: none; cursor: pointer;
+  transition: transform 150ms var(--ease);
+}
+.btn-primary:active { transform: scale(0.98); }
+.btn-text {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--gutter-sm);
+  border: 0; background: none; color: var(--primary-text); font-weight: 600; text-decoration: none; cursor: pointer;
+}
+
+/* Lista agrupada (Ajustes do iOS): a linha inteira é o toque, a seta é só sinal. */
+.group { background: var(--card); border-radius: var(--r-lg); box-shadow: var(--shadow-card); overflow: hidden; margin: 0; padding: 0; list-style: none; }
+.group > li + li { border-top: 1px solid var(--outline); margin-left: var(--gutter-lg); }
+.row {
+  display: flex; align-items: center; gap: var(--gutter-md); width: 100%; min-height: 52px;
+  padding: var(--gutter-sm) var(--gutter-lg); border: 0; background: none; text-align: left;
+  color: var(--on-surface); text-decoration: none; cursor: pointer;
+}
+.group > li + li .row { padding-left: 0; }
+.row > :first-child { flex: 1; min-width: 0; }
+.row .trail { color: var(--on-surface-variant); display: inline-flex; align-items: center; gap: var(--gutter-xs); }
+.row[aria-pressed='true'] .trail, .row[aria-checked='true'] .trail { color: var(--primary-text); }

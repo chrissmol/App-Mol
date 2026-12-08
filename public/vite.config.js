@@ -1,6 +1,7 @@
 import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { brandReplacer, loadBrand, manifestFor } from './scripts/brand.mjs';
 
 // White label: BRAND=<marca> escolhe brands/<marca>.json (padrão: mol).
@@ -62,7 +63,7 @@ export default defineConfig({
         ]
       : []),
   },
-  plugins: [brandPlugin],
+  plugins: [brandPlugin, svelte()],
   build: {
     outDir: 'dist',
     chunkSizeWarningLimit: 550,
@@ -89,9 +90,11 @@ export default defineConfig({
         assistente: resolve(import.meta.dirname, 'pages/assistente.html'),
         dadosPessoais: resolve(import.meta.dirname, 'pages/dados-pessoais.html'),
         boasVindas: resolve(import.meta.dirname, 'pages/boas-vindas.html'),
-        admin: resolve(import.meta.dirname, 'pages/admin.html')
+        admin: resolve(import.meta.dirname, 'pages/admin.html'),
+        // Mol novo (reformulação): SPA Svelte 5 ao lado do app atual, em /v3/.
+        v3: resolve(import.meta.dirname, 'v3/index.html')
       }
     }
   },
-  test: { environment: 'node', include: ['tests/**/*.test.js'] }
+  test: { environment: 'node', include: ['tests/**/*.test.{js,ts}'] }
 });

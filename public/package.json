@@ -26,13 +26,15 @@
     "typecheck:audit": "node scripts/typecheck-audit.mjs",
     "performance:check": "npm run build && node scripts/performance-audit.mjs",
     "agents": "node scripts/micro-agents.mjs",
-    "check": "npm run lint && npm test && npm run test:html && npm run css:check && npm run typecheck:audit && npm run build",
+    "check": "npm run lint && npm test && npm run test:html && npm run css:check && npm run typecheck:audit && npm run typecheck:v3 && npm run build",
     "check:full": "npm run check && npm run security:check && npm run test:e2e",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck:v3": "svelte-check --tsconfig ./v3/tsconfig.json --fail-on-warnings"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "5.0.2",
     "@playwright/test": "^1.64.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "autoprefixer": "10.6.1",
     "axe-core": "4.14.0",
     "cross-env": "10.1.0",
@@ -41,6 +43,8 @@
     "html-validate": "11.8.0",
     "jsdom": "30.0.1",
     "postcss": "8.5.31",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
     "tailwindcss": "3.4.19",
     "typescript": "^5.9.3",
     "vite": "8.2.1",

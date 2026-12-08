@@ -8,7 +8,8 @@ let mounted = false;
 watchProtectedPage(user => {
   if (!user || mounted) return;
   mounted = true;
-  mountAssistantChat(document.getElementById('assistant-chat'), {
+  const container = document.getElementById('assistant-chat');
+  mountAssistantChat(container, {
     persist: true,
     intro: 'Tire dúvidas de treino e dieta ou peça para ajustar seus dados. Nada muda sem você confirmar.',
     suggestions: [
@@ -18,4 +19,8 @@ watchProtectedPage(user => {
       'Registra meu peso de hoje'
     ]
   });
+  // Pergunta vinda do Mol novo (/v3): só preenche; a pessoa confere e envia.
+  const draft = new URLSearchParams(location.search).get('q');
+  const input = /** @type {HTMLTextAreaElement | null} */ (container.querySelector('[data-input]'));
+  if (draft && input) { input.value = draft.slice(0, input.maxLength > 0 ? input.maxLength : 2000); input.focus(); }
 });

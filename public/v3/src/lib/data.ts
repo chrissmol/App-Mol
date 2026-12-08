@@ -1,0 +1,38 @@
+// Leitura do Firestore com as mesmas coleções e regras do app atual (users, diario, treinos).
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { getDb } from '../../../js/config/firebase-config.js';
+import { normalizeDiary, diaryDocId, diaryTotals, waterGoalMl } from '../../../js/modules/food-diary.js';
+import { selectRoutine, estimatedWorkoutMinutes } from '../../../js/modules/dashboard-analytics.js';
+
+export interface Today {
+  kcalEaten: number;
+  kcalGoal: number;
+  waterMl: number;
+  waterGoalMl: number;
+  routine: { name: string; minutes: number; exercises: number } | null;
+}
+
+const goalValue = (value: unknown, fallback: number) => (Number(value) > 0 && Number(value) <= 10000 ? Number(value) : fallback);
+
+export async function loadToday(uid: string): Promise<Today> {
+  const db = await getDb();
+  const [profile, diary, routines] = await Promise.all([
+    getDoc(doc(db, 'users', uid)).then(snap => snap.data() || {}),
+    getDoc(doc(db, 'diario', diaryDocId(uid))).then(snap => normalizeDiary(snap.data() || {})),
+    getDocs(query(collection(db, 'treinos'), where('userId', '==', uid))).then(snap => snap.docs.map(item => ({ id: item.id, ...item.data() }))),
+  ]);
+  const routine = selectRoutine(routines);
+  return {
+    kcalEaten: diaryTotals(diary).kcal,
+    kcalGoal: goalValue(profile.metaCalorias ?? profile.dailyCalorieGoal, 2400),
+    waterMl: diary.aguaMl,
+    waterGoalMl: waterGoalMl(profile.pesoKg ?? profile.peso),
+    routine: routine && { name: String(routine.nome || 'Treino'), minutes: estimatedWorkoutMinutes(routine), exercises: Array.isArray(routine.exercicios) ? routine.exercicios.length : 0 },
+  };
+}
+
+/** Mesmo campo que Configurações grava; o aparelho guarda o espelho (rememberPet). */
+export async function savePet(uid: string, pet: string) {
+  const { setDoc } = await import('firebase/firestore');
+  await setDoc(doc(await getDb(), 'users', uid), { assistentePet: pet }, { merge: true });
+}
