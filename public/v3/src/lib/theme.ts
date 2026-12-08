@@ -17,8 +17,16 @@ const darkQuery = () => matchMedia('(prefers-color-scheme: dark)');
 
 export function applyTheme(pref = themePref()) {
   const theme = resolveTheme(pref, darkQuery().matches);
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme;
+  const root = document.documentElement;
+  const prefs = readPrefs();
+  root.dataset.theme = theme;
+  root.style.colorScheme = theme;
+  root.dataset.largeText = String(prefs.largeText === true);
+  root.dataset.highContrast = String(prefs.contrast === true);
+  root.dataset.reduceMotion = String(prefs.reduceMotion === true);
+  root.dataset.visualStyle = String(prefs.visualStyle || 'classic');
+  root.dataset.density = String(prefs.density || 'comfortable');
+  root.dataset.cardStyle = String(prefs.cardStyle || 'elevated');
 }
 
 export function setThemePref(pref: ThemePref) {

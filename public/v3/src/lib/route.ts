@@ -15,3 +15,6 @@ export function routeFrom(hash: string): RouteId {
   const id = hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   return ROUTES.find(route => route.id === id)?.id ?? 'hoje';
 }
+
+/** "#/voce/ajustes/conta" → ["ajustes", "conta"]: o caminho dentro da tela. */
+export const subFrom = (hash: string) => hash.replace(/^#\/?/, '').split('?')[0].split('/').slice(1).filter(Boolean);

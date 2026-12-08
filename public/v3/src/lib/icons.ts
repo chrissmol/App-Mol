@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Droplet, Dumbbell, House, LogOut, Menu, Send, Sparkles, User, Utensils, X } from 'lucide';
+import { Bell, Check, ChevronLeft, ChevronRight, Download, Droplet, Dumbbell, Eye, FileText, House, LogOut, Menu, Palette, RefreshCw, Send, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, Trash2, User, Utensils, X } from 'lucide';
 
-export const ICONS = { ChevronLeft, ChevronRight, Droplet, Dumbbell, House, LogOut, Menu, Send, Sparkles, User, Utensils, X };
+export const ICONS = { Bell, Check, ChevronLeft, ChevronRight, Download, Droplet, Dumbbell, Eye, FileText, House, LogOut, Menu, Palette, RefreshCw, Send, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, Trash2, User, Utensils, X };
 export type IconName = keyof typeof ICONS;
