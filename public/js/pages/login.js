@@ -3,7 +3,7 @@ import { authErrorMessage, withTimeout } from '../modules/login-utils.js';
 import { openLegalDocument } from '../utils/legal-dialog.js';
 import { setButtonLoading } from '../utils/ui.js';
 import { initializeAccessibility } from '../utils/accessibility.js';
-import { setSessionItem } from '../utils/storage.js';
+import { getSessionItem, setSessionItem } from '../utils/storage.js';
 import { setupMobileAppMode } from '../utils/mobile-app.js';
 
 setupMobileAppMode();
@@ -32,7 +32,9 @@ function navigateHome() {
   if (navigating) return;
   navigating = true;
   setSessionItem('mol-login-success', 'true');
-  window.location.replace('/index.html');
+  // Quem veio do Mol novo (/v3) volta para ele; o resto segue para o início de sempre.
+  const back = getSessionItem('mol-return-to') || '';
+  window.location.replace(back.startsWith('/v3/') ? back : '/index.html');
 }
 
 const MESSAGE_ICONS = {
