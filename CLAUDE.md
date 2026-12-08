@@ -1,0 +1,38 @@
+# Mol
+
+PWA de treino, dieta e evolução corporal. Produção: https://app-mol-5f3dc.web.app (Firebase `app-mol-5f3dc`). Dono: Chris (responder em português, frases simples, sem jargão).
+
+## Regras do Chris (não reabrir)
+- Custo zero: Firebase Spark, Cloudflare Worker gratuito, GitHub Actions público. Nada pago sem ele pedir.
+- Rótulo "Treino", nunca "Treinos". Verde é a única cor de ação; vermelho `#FF3B5C` só para erro real; avisos neutros com ícone.
+- Celular: sem barra inferior fixa (quebrou no PWA do iPhone); navegação por botão flutuante, que nunca cobre conteúdo.
+- Toda mudança vale para celular, PC, TV, APK e app do Windows (mesmo PWA). Testar sozinho; só pedir teste real ao Chris quando for impossível daqui, explicando por quê.
+- Fazer tudo sozinho: PR → CI verde → merge squash → deploy → conferir → Obsidian. Ver skill `mol-publicar`.
+- Bug: provar a causa antes de mexer e dizer o que foi e o que não foi confirmado.
+- Reformulação em andamento (dez/2026): SPA em TypeScript + Svelte 5 ao lado do app atual. Inspiração de fluxo: Hevy (sem copiar telas ou marca).
+
+## Fluxo padrão de qualquer pedido do Chris (sem perguntar)
+1. Ler este arquivo e a memória do projeto; skill `mol-design` se mexer em tela.
+2. Fazer a mudança, com teste quando houver lógica nova.
+3. Testes locais rápidos só do que mudou; skill `mol-conferir-telas` só nas telas mexidas.
+4. Skill `mol-publicar`: PR, CI, merge, deploy, conferir, Obsidian.
+5. Uma mensagem final ao Chris: o que entrou no ar e, se houver, o que só ele consegue testar.
+
+## Mapa (tudo em `public/`)
+- `pages/*.html` + `js/pages/*.js`: uma tela por arquivo (multipágina, Vite). `js/pages/treino.js` é grande: leia por trecho (`grep -n`), nunca inteiro.
+- `js/modules/`: lógica de negócio testada (nutrição, sessão de treino, análises, assistente). Reaproveitar, não duplicar.
+- `js/utils/`: shell, navegação (`app-nav.js`), idioma (`language*.js`), UI, offline, lembretes.
+- `css/style.css` (grande, legado) + `css/tailwind.css` pré-compilado (`npm run build:css` ao usar classe nova).
+- `firestore.rules` + `rules-tests/`; `brands/<marca>.json` (white label); `pwa/sw.js` (service worker).
+- Fora de `public/`: `workers/alimentos` (Cloudflare, Open Food Facts), `wear/` (Wear OS, guardado), `.github/workflows/`.
+
+## Comandos (rodar em `public/`)
+- App com Firebase simulado: `MOL_E2E=1 npx vite --host 127.0.0.1 --port 4173`; login falso: `localStorage.setItem('__mol_e2e_user','true')`.
+- Rápidos: `npm run lint`, `npx vitest run`, `npm run typecheck:audit` (teto de erros; o deploy exige).
+- Antes de PR: `npm run check`. E2e: `npx playwright test --project=android` (na nuvem, se o navegador faltar, usar `executablePath: '/opt/pw-browsers/chromium'`).
+- Conferir telas: skill `mol-conferir-telas`. Visual: skill `mol-design`.
+
+## Economia de tokens
+- Leia trechos, não arquivos inteiros; use `grep -n` primeiro.
+- Uma tarefa por thread. Não rodar a suíte inteira de novo se nada mudou.
+- Fatos duráveis vão para a memória do projeto, não para este arquivo, exceto regras permanentes.
