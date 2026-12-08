@@ -33,6 +33,7 @@ PWA de treino, dieta e evolução corporal. Produção: https://app-mol-5f3dc.we
 - Conferir telas: skill `mol-conferir-telas`. Visual: skill `mol-design`.
 
 ## Economia de tokens
+- Modelo escolhido por Claude, sem perguntar: Haiku para buscas e tarefas mecânicas; Sonnet para código e telas do dia a dia; Opus para arquitetura, fluxos, bugs difíceis e decisões da reformulação.
 - Leia trechos, não arquivos inteiros; use `grep -n` primeiro.
 - Uma tarefa por thread. Não rodar a suíte inteira de novo se nada mudou.
 - Fatos duráveis vão para a memória do projeto, não para este arquivo, exceto regras permanentes.
