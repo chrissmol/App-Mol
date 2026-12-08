@@ -1,6 +1,17 @@
 name: Mol production deploy
 
+# Merge na main publica sozinho a marca mol, sem repetir os testes (o PR
+# já passou no quality gate). Execução manual mantém a checagem completa e
+# serve para outras marcas.
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - '.claude/**'
+      - '.agents/**'
+      - 'docs/**'
+      - 'wear/**'
   workflow_dispatch:
     inputs:
       confirm:
@@ -20,13 +31,18 @@ defaults:
   run:
     working-directory: public
 
+# Dois deploys seguidos na fila em vez de cancelar um no meio da publicação.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
   deploy:
-    if: inputs.confirm == 'DEPLOY-V2'
+    if: github.event_name == 'push' || inputs.confirm == 'DEPLOY-V2'
     runs-on: ubuntu-latest
     # Cada cliente white label tem seu GitHub Environment (nome = marca) com
     # FIREBASE_PROJECT_ID e FIREBASE_TOKEN do projeto Firebase dele.
-    environment: ${{ inputs.brand == 'mol' && 'production' || inputs.brand }}
+    environment: ${{ (inputs.brand || 'mol') == 'mol' && 'production' || inputs.brand }}
     # 15min cancelava o job no meio do test:e2e (4 projetos), com tudo
     # passando -- mesmo ajuste feito no quality gate (ver seu histórico).
     timeout-minutes: 35
@@ -38,17 +54,22 @@ jobs:
           cache: npm
           cache-dependency-path: public/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run check
+      - if: github.event_name == 'workflow_dispatch'
+        run: npx playwright install --with-deps chromium
+      - if: github.event_name == 'workflow_dispatch'
+        run: npm run check
       # Production audit stays blocking. The full quality workflow separately
       # reports development-only advisories, including braces (no patched release).
-      - run: npm run security:scan
-      - run: npm audit --omit=dev --audit-level=moderate
+      - if: github.event_name == 'workflow_dispatch'
+        run: npm run security:scan
+      - if: github.event_name == 'workflow_dispatch'
+        run: npm audit --omit=dev --audit-level=moderate
       # e2e so em desktop + android: os 4 perfis levavam ~15min no runner.
       # Suite completa (4 perfis): npm run test:e2e.
-      - run: npx playwright test --project=desktop --project=android
+      - if: github.event_name == 'workflow_dispatch'
+        run: npx playwright test --project=desktop --project=android
       # Testes acima rodam com a marca padrão; aqui o build final sai com a marca escolhida.
       - run: npm run build && node scripts/apply-brand.mjs
         env:
-          BRAND: ${{ inputs.brand }}
+          BRAND: ${{ inputs.brand || 'mol' }}
       - run: npx firebase-tools deploy --only firestore:rules,hosting --project ${{ secrets.FIREBASE_PROJECT_ID }} --token ${{ secrets.FIREBASE_TOKEN }}
