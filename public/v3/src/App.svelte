@@ -6,7 +6,7 @@
   import Overlays from './lib/Overlays.svelte';
   import Hoje from './screens/Hoje.svelte';
   import Treino from './screens/Treino.svelte';
-  import Dieta from './screens/Dieta.svelte';
+  import Dieta from './screens/dieta/Dieta.svelte';
   import Assistente from './screens/Assistente.svelte';
   import Voce from './screens/Voce.svelte';
 

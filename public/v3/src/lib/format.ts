@@ -1,5 +1,5 @@
 const int = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
-const dec = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+const dec = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 
 /** 1240 → "1.240" */
 export const kcal = (value: number) => int.format(Math.round(value));
