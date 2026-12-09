@@ -77,7 +77,7 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
-button, input, textarea { font: inherit; color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
 a { color: var(--primary-text); }
 :focus-visible { outline: 3px solid var(--primary-text); outline-offset: 2px; }
 @media (min-width: 1800px) { :focus-visible { outline-width: 4px; } }
@@ -161,3 +161,24 @@ a { color: var(--primary-text); }
 /* Entrada de tela: desliza de leve, como o "push" do iOS. */
 .screen { animation: screen-in 280ms var(--ease-sheet); }
 @keyframes screen-in { from { opacity: 0; transform: translateX(12px); } }
+
+/* Campos dentro das listas (formulários estilo Ajustes). */
+.row .inline { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; text-align: right; color: var(--on-surface); outline-offset: 0; }
+.row .inline.left { text-align: left; }
+.row select.inline { appearance: none; -webkit-appearance: none; cursor: pointer; color: var(--primary-text); }
+textarea.block { display: block; width: 100%; min-height: 96px; padding: var(--gutter-md) var(--gutter-lg); border: 0; background: none; resize: vertical; color: var(--on-surface); }
+.chips { display: flex; gap: var(--gutter-sm); overflow-x: auto; padding: 2px 2px var(--gutter-xs); scrollbar-width: none; }
+.chips button {
+  flex: none; min-height: 36px; padding: 0 var(--gutter-md); border: 1px solid var(--outline); border-radius: 9999px;
+  background: var(--card); color: var(--on-surface); font-size: 0.9375rem; cursor: pointer;
+}
+.chips button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--gutter-xs); }
+.weekdays label { position: relative; }
+.weekdays input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.weekdays span { display: grid; place-items: center; min-height: 44px; border-radius: var(--r); background: var(--card); border: 1px solid var(--outline); font-size: 0.875rem; }
+.weekdays input:checked + span { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600; }
+.weekdays input:focus-visible + span { outline: 3px solid var(--primary-text); outline-offset: 2px; }
+.btn-danger-text { color: var(--error-text); }
+/* O texto depois do ícone (ou do horário) ocupa a linha; a seta fica na ponta. */
+.row > .icon-tile + *, .row > .time + * { flex: 1; min-width: 0; }

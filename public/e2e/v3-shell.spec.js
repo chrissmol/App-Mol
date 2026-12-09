@@ -80,3 +80,22 @@ test('Mol novo: Sair pede confirmação no alerta novo', async ({ page }) => {
   await page.getByRole('button', { name: 'Cancelar' }).click();
   await expect(page.locator('h1')).toHaveText('Conta');
 });
+
+test('Mol novo: Dieta marca refeição, soma água e adiciona alimento sem sair do visual novo', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/v3/#/dieta');
+  await expect(page.locator('h1')).toHaveText('Dieta');
+  await page.getByRole('button', { name: /^Comi: Café/ }).click();
+  await expect(page.getByRole('button', { name: /^Comi: Café/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /Somar um copo/ }).click();
+  await expect(page.getByText('0,25 L')).toBeVisible();
+  await page.getByRole('button', { name: /^08:00 Café/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Adicionar alimento' }).click();
+  await page.getByRole('searchbox').fill('arroz');
+  await page.getByRole('button', { name: /Arroz branco/ }).first().click();
+  await page.getByRole('button', { name: 'Adicionar à refeição' }).click();
+  await expect(page.getByRole('dialog', { name: 'Café da manhã' }).getByText(/Arroz branco/).first()).toBeVisible();
+  expect(page.url()).toContain('/v3/');
+  expect(errors).toEqual([]);
+});

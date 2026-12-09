@@ -5,9 +5,9 @@ import { renderIcons } from './icons.js';
 
 /** @type {any[]} */
 const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
-const VALID_CODE = /^\d{8,14}$/;
+export const VALID_CODE = /^\d{8,14}$/;
 
-async function createDetector() {
+export async function createDetector() {
   const Native = /** @type {any} */ (window).BarcodeDetector;
   if (Native) {
     const supported = await Native.getSupportedFormats().catch(() => []);
@@ -22,7 +22,7 @@ async function createDetector() {
   return new BarcodeDetector({ formats: FORMATS });
 }
 
-const cameraMessage = error => (error?.name === 'NotAllowedError'
+export const cameraMessage = error => (error?.name === 'NotAllowedError'
   ? 'A câmera está bloqueada. Libere nas configurações do navegador ou digite o código abaixo.'
   : 'Não foi possível abrir a câmera. Digite o código abaixo.');
 
