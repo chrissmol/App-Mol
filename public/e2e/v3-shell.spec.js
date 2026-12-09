@@ -232,3 +232,9 @@ test('Mol novo: botão flutuante sai da frente ao rolar para baixo e o topo ganh
   await page.mouse.wheel(0, -200);
   await expect(page.locator('.fab')).not.toHaveClass(/hidden/);
 });
+
+test('Mol novo: rotina aberta por link direto já mostra o nome e não pede para salvar', async ({ page }) => {
+  await page.goto('/v3/#/treino/rotina/routine-upper');
+  await expect(page.getByRole('textbox', { name: 'Nome' })).toHaveValue('Upper');
+  await expect(page.getByRole('button', { name: 'Salvar detalhes' })).toHaveCount(0);
+});

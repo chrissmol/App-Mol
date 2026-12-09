@@ -67,7 +67,7 @@
     {#if replacing}
       <p class="replacing"><Icon name="Replace" size={18} /><span>Trocando <strong>{replacing.nome}</strong>{suggestion ? `. Sugestão: ${suggestion.nome}` : ''}.</span></p>
     {/if}
-    <label class="search"><Icon name="Search" size={18} /><input type="search" placeholder="Buscar por nome, músculo ou aparelho" aria-label="Buscar exercício" bind:value={search} oninput={() => { limit = PAGE; }} /></label>
+    <label class="search"><Icon name="Search" size={18} /><input type="search" placeholder="Nome, músculo ou aparelho" aria-label="Buscar exercício" bind:value={search} oninput={() => { limit = PAGE; }} /></label>
     <div class="chips" role="group" aria-label="Filtros">
       <button type="button" aria-pressed={!filter} onclick={() => { filter = ''; limit = PAGE; }}>Todos</button>
       {#each FILTERS as item (item)}<button type="button" aria-pressed={filter === item} onclick={() => setFilter(item)}>{item}</button>{/each}
