@@ -1,7 +1,7 @@
 // Avisos e confirmações do Mol novo: um só lugar, desenhados em Overlays.svelte.
 import { LEGAL_DOCUMENTS } from '../../../js/modules/login-utils.js';
 
-export interface ConfirmOptions { title: string; message: string; confirmText: string; danger?: boolean }
+export interface ConfirmOptions { title: string; message: string; confirmText: string; cancelText?: string; danger?: boolean }
 type Legal = { title: string; updated: string; sections: [string, string][] };
 
 export const overlay = $state<{

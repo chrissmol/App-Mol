@@ -11,6 +11,8 @@
   import { formatElapsed } from '../../../../js/utils/active-workout.js';
   import { getPet } from '../../../../js/utils/pet.js';
   import { plural } from '../../../../js/utils/plural.js';
+  // Mesma conta do Hoje: antes o mesmo treino aparecia com 10 min lá e 15 min aqui.
+  import { estimatedWorkoutMinutes } from '../../../../js/modules/dashboard-analytics.js';
 
   let { workout, create = false }: { workout: WorkoutState; create?: boolean } = $props();
 
@@ -25,7 +27,6 @@
   const sorted = $derived([...filtered].sort((a, b) => Number(b.diasSemana.includes(today)) - Number(a.diasSemana.includes(today))));
   const sessionRoutine = $derived(workout.session && workout.routine(workout.session.routineId));
   const daysLabel = (days: number[]) => (days.length === 7 ? 'Todo dia' : WEEKDAYS.filter(([day]) => days.includes(day)).map(([, label]) => label).join(', '));
-  const minutes = (routine: Routine) => Math.max(15, Math.round(routine.exercicios.reduce((sum, item) => sum + item.series.length, 0) * 3.25));
 
   function start(id: string) { location.hash = `#/treino/rotina/${workout.start(id)}`; }
   async function remove(routine: Routine) {
@@ -81,7 +82,7 @@
         <a class="info" href="#/treino/rotina/{routine.id}">
           <h3>{routine.nome}{#if routine.diasSemana.includes(today)}<span class="badge">Hoje</span>{/if}</h3>
           <p class="muted num">
-            {plural(routine.exercicios.length, 'exercício', 'exercícios')} · cerca de {minutes(routine)} min{routine.horario ? ` · ${routine.horario}` : ''}{routine.diasSemana.length ? ` · ${daysLabel(routine.diasSemana)}` : ''}
+            {plural(routine.exercicios.length, 'exercício', 'exercícios')} · cerca de {estimatedWorkoutMinutes(routine)} min{routine.horario ? ` · ${routine.horario}` : ''}{routine.diasSemana.length ? ` · ${daysLabel(routine.diasSemana)}` : ''}
           </p>
         </a>
         <button class="play" type="button" aria-label="{workout.active(routine.id) ? 'Continuar' : 'Começar'} {routine.nome}" onclick={() => start(routine.id)}>

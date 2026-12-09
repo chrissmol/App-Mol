@@ -12,6 +12,18 @@
   // passado o título grande, aparece a barra fina translúcida com o título pequeno.
   let hidden = $state(false);
   let compact = $state(false);
+  // Teclado aberto: o botão flutuante sai da frente (no iPhone ele ficava no meio da tela, sobre o campo).
+  let typing = $state(false);
+  $effect(() => {
+    const sync = () => {
+      const el = document.activeElement as HTMLElement | null;
+      typing = Boolean(el && (el.isContentEditable || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|color|file)$/.test((el as HTMLInputElement).type))));
+    };
+    const later = () => setTimeout(sync);
+    addEventListener('focusin', sync);
+    addEventListener('focusout', later);
+    return () => { removeEventListener('focusin', sync); removeEventListener('focusout', later); };
+  });
   let title = $state('');
   $effect(() => {
     let last = scrollY;
@@ -54,7 +66,7 @@
 
 <div class="bar" class:show={compact} aria-hidden="true"><span>{title}</span></div>
 
-<button class="fab" class:hidden type="button" aria-label="Abrir menu" aria-haspopup="dialog" onclick={() => menu.showModal()}>
+<button class="fab" class:hidden={hidden || typing} type="button" aria-label="Abrir menu" aria-haspopup="dialog" onclick={() => menu.showModal()}>
   <Icon name="Menu" />
 </button>
 <WorkoutDock place="float" />

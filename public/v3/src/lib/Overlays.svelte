@@ -25,7 +25,7 @@
     <h2 id="alert-title">{overlay.confirm.title}</h2>
     <p id="alert-text">{overlay.confirm.message}</p>
     <div class="actions">
-      <button type="button" onclick={() => answer(false)}>Cancelar</button>
+      <button type="button" onclick={() => answer(false)}>{overlay.confirm.cancelText || 'Cancelar'}</button>
       <button type="button" class:danger={overlay.confirm.danger} class="strong" onclick={() => answer(true)}>{overlay.confirm.confirmText}</button>
     </div>
   {/if}
