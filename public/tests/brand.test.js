@@ -47,6 +47,8 @@ describe('white label', () => {
   it('gera o manifest do PWA com os ícones PNG só quando a marca os tem', () => {
     const mol = manifestFor(loadBrand('mol').brand, true);
     expect(mol.name).toBe('Mol');
+    expect(mol.start_url).toBe('/index.html');
+    expect(manifestFor(loadBrand('mol').brand, true, '/v3/').start_url).toBe('/v3/');
     expect(mol.icons.filter(icon => icon.type === 'image/png').map(icon => icon.sizes)).toEqual(['192x192', '192x192', '512x512', '512x512']);
     expect(manifestFor({ name: 'FitPro' }, false).icons).toEqual([{ src: '/assets/mol-mark.svg', sizes: 'any', type: 'image/svg+xml' }]);
   });
