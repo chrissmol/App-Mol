@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 const SCREENS = ['hoje', 'treino', 'dieta', 'assistente', 'voce'];
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('__mol_e2e_user', 'true'));
+  await page.addInitScript(() => { localStorage.setItem('__mol_e2e_user', 'true'); localStorage.setItem('mol-consent-at', '2026-12-09T00:00:00.000Z'); });
 });
 
 test('Mol novo: telas principais sem voltar, sem rolagem lateral e sem erro', async ({ page }) => {
@@ -181,15 +181,23 @@ test('Mol novo: Você abre Evolução, Histórico, Progresso e Dados pessoais no
 
 test.describe('Mol novo: entrada sem conta', () => {
   test.beforeEach(async ({ page }) => { await page.addInitScript(() => localStorage.removeItem('__mol_e2e_user')); });
-  test('Entrar aparece no visual novo e pede a concordância antes de seguir', async ({ page }) => {
+  test('Entrar aparece no visual novo, sem caixa de concordância e com a linha dos Termos', async ({ page }) => {
     await page.goto('/v3/#/hoje');
     await expect(page.getByRole('button', { name: 'Continuar com Google' })).toBeVisible();
     expect(page.url()).toContain('/v3/');
-    await page.getByPlaceholder('E-mail').fill('teste@example.com');
-    await page.locator('main input[autocomplete=current-password]').fill('123456');
-    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await expect(page.getByRole('alert')).toContainText('Marque a caixa');
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
+    await expect(page.getByText('Ao continuar, você concorda com os')).toBeVisible();
   });
+});
+
+test('Mol novo: sem concordância neste aparelho, pede os dados de saúde antes de abrir o app', async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem('mol-consent-at'));
+  await page.goto('/v3/#/hoje');
+  await expect(page.getByRole('heading', { name: 'Seus dados, do seu jeito' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Abrir menu' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Concordo e continuar' }).click();
+  await expect(page.getByRole('heading', { name: 'Treino de hoje' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('mol-consent-at'))).toBeTruthy();
 });
 
 test('Mol novo: conta nova passa pelas boas-vindas e chega ao plano', async ({ page }) => {

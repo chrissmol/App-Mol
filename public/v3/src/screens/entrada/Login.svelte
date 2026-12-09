@@ -1,19 +1,17 @@
 <script lang="ts">
-  // Entrada do Mol novo: Google, e-mail e senha, link por e-mail. Mesmas regras do login atual
-  // (consentimento LGPD, limites de tentativa no auth.js, perfil inicial criado só se faltar).
+  // Entrada do Mol novo: Google, e-mail e senha, link por e-mail. Limites de tentativa no auth.js, perfil inicial
+  // criado só se faltar. O consentimento dos dados de saúde é uma tela própria depois de entrar (Consentimento.svelte).
   import Icon from '../../lib/Icon.svelte';
   import { openLegal } from '../../lib/overlay.svelte';
   import brand from '@brand';
   import { ensureUserProfile, finishEmailLink, getGoogleRedirectUser, isEmailLink, loginWithEmail, loginWithGoogleRedirect, registerWithEmail, resetPassword, sendEmailLink } from '../../../../js/modules/auth.js';
   import { authErrorMessage, withTimeout } from '../../../../js/modules/login-utils.js';
 
-  const CONSENT_KEY = 'mol-consent-at';
   const LAST_EMAIL_KEY = 'mol-last-email';
   const EMAIL_LINK_KEY = 'mol-email-link-pending';
   const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
   const write = (key: string, value: string) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* armazenamento bloqueado */ } };
 
-  let consent = $state(Boolean(read(CONSENT_KEY)));
   let register = $state(false);
   let name = $state('');
   let email = $state(read(LAST_EMAIL_KEY) || '');
@@ -21,20 +19,13 @@
   let showPassword = $state(false);
   let busy = $state<'' | 'google' | 'email' | 'link'>('');
   let message = $state<{ text: string; ok?: boolean } | null>(null);
-  let consentBox = $state<HTMLInputElement>();
 
   const fail = (text: string) => { message = { text }; };
-  // Consentimento específico (LGPD art. 11): sem a caixa marcada nenhum caminho de entrada segue.
-  function hasConsent() {
-    if (!consent) { fail('Marque a caixa de concordância para continuar.'); consentBox?.focus(); return false; }
-    write(CONSENT_KEY, new Date().toISOString());
-    return true;
-  }
   // O perfil inicial pode falhar sem desfazer a entrada; o Mol tenta de novo no próximo acesso.
   const prepare = (user: unknown) => withTimeout(ensureUserProfile(user), 8000).catch((error: Error) => console.warn('Perfil inicial será preparado depois:', error.message));
 
   async function google() {
-    if (busy || !hasConsent()) return;
+    if (busy) return;
     busy = 'google'; message = null;
     try { await loginWithGoogleRedirect(); }
     catch (error) {
@@ -46,7 +37,7 @@
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (busy || !hasConsent()) return;
+    if (busy) return;
     busy = 'email'; message = null;
     write(LAST_EMAIL_KEY, email.trim());
     try {
@@ -68,7 +59,6 @@
 
   async function link() {
     if (isEmailLink()) return finishLink();
-    if (!hasConsent()) return;
     if (!email.trim()) return fail('Digite seu e-mail para receber o link de acesso.');
     busy = 'link'; message = null;
     try {
@@ -107,12 +97,6 @@
       <p class="muted">Treino, dieta e evolução em um só lugar.</p>
     </header>
 
-    <!-- Concordância antes dos botões: o aviso de "marque a caixa" aparece logo abaixo dela. -->
-    <label class="consent">
-      <input bind:this={consentBox} type="checkbox" bind:checked={consent} />
-      <span>Li e concordo com os <button type="button" class="legal" onclick={event => { event.preventDefault(); openLegal('terms'); }}>Termos de Uso</button> e a <button type="button" class="legal" onclick={event => { event.preventDefault(); openLegal('privacy'); }}>Política de Privacidade</button>. Autorizo o tratamento dos meus dados de saúde (treino, alimentação, medidas e fotos) e o envio das minhas mensagens ao assistente (Google Gemini) para o funcionamento do app.</span>
-    </label>
-
     {#if message}
       <p class="message" class:ok={message.ok} role={message.ok ? 'status' : 'alert'}><Icon name={message.ok ? 'CircleCheck' : 'Info'} size={18} />{message.text}</p>
     {/if}
@@ -144,6 +128,8 @@
     </div>
     <button class="btn-text center" type="button" disabled={busy !== ''} onclick={link}>{busy === 'link' ? 'Enviando…' : 'Entrar com link por e-mail, sem senha'}</button>
 
+    <p class="terms">Ao continuar, você concorda com os <button type="button" class="legal" onclick={() => openLegal('terms')}>Termos de Uso</button> e a <button type="button" class="legal" onclick={() => openLegal('privacy')}>Política de Privacidade</button>.</p>
+
   </div>
 </main>
 
@@ -168,7 +154,6 @@
   .eye[aria-pressed='true'] { color: var(--primary-text); }
   .links { display: flex; justify-content: space-between; margin-top: calc(-1 * var(--gutter-sm)); }
   .center { justify-self: center; margin-top: calc(-1 * var(--gutter-md)); }
-  .consent { display: flex; gap: var(--gutter-sm); align-items: flex-start; font-size: 0.8125rem; line-height: 1.125rem; color: var(--on-surface-variant); cursor: pointer; }
-  .consent input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--primary); }
+  .terms { margin: 0; text-align: center; font-size: 0.8125rem; line-height: 1.125rem; color: var(--on-surface-variant); }
   .legal { padding: 0; border: 0; background: none; color: var(--primary-text); font: inherit; text-decoration: underline; cursor: pointer; }
 </style>

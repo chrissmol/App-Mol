@@ -11,6 +11,7 @@
   import Voce from './screens/Voce.svelte';
   import Login from './screens/entrada/Login.svelte';
   import BoasVindas from './screens/entrada/BoasVindas.svelte';
+  import Consentimento from './screens/entrada/Consentimento.svelte';
   import { fetchProfile } from './screens/voce/data';
   import { getLocalItem, getSessionItem, setSessionItem } from '../../js/utils/storage.js';
 
@@ -18,6 +19,8 @@
 
   // undefined = ainda conferindo a conta; null = sem conta (mostra a entrada aqui mesmo, sem página antiga).
   let user = $state<User | null | undefined>(undefined);
+  // Dados de saúde só depois do "Concordo" (guardado neste aparelho, como antes era a caixa da entrada).
+  let consented = $state(Boolean(getLocalItem('mol-consent-at')));
   let hash = $state(location.hash);
   const current = $derived(routeFrom(hash));
   const path = $derived(subFrom(hash));
@@ -30,11 +33,11 @@
     return () => removeEventListener('hashchange', sync);
   });
   $effect(() => {
-    document.title = user === null ? 'Entrar · Mol' : welcome ? 'Boas-vindas · Mol' : `${current === 'voce' ? 'Você' : current[0].toUpperCase() + current.slice(1)} · Mol`;
+    document.title = user === null ? 'Entrar · Mol' : user && !consented ? 'Seus dados · Mol' : welcome ? 'Boas-vindas · Mol' : `${current === 'voce' ? 'Você' : current[0].toUpperCase() + current.slice(1)} · Mol`;
   });
   // Conta nova, sem objetivo nem corpo: boas-vindas antes do Hoje (mesma regra do início antigo). Uma vez por aba.
   $effect(() => {
-    if (!user || welcome) return;
+    if (!user || welcome || !consented) return;
     const uid = user.uid;
     if (getLocalItem(`mol-onboarding-done-${uid}`) || getSessionItem(`mol-onboarding-checked-${uid}`)) return;
     fetchProfile(uid).then(profile => {
@@ -48,6 +51,8 @@
 
 {#if user === null}
   <Login />
+{:else if user && !consented}
+  <Consentimento onaccept={() => { consented = true; }} />
 {:else if user && welcome}
   <BoasVindas {user} />
 {:else if user}
