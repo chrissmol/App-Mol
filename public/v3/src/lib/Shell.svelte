@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
   import { ROUTES, type RouteId } from './route';
+  import WorkoutDock from './WorkoutDock.svelte';
   let { current, children }: { current: RouteId; children: Snippet } = $props();
 
   let menu: HTMLDialogElement;
@@ -25,6 +26,7 @@
     {#each ROUTES as route (route.id)}
       <a href="#/{route.id}" aria-current={current === route.id ? 'page' : undefined}><Icon name={route.icon} />{route.label}</a>
     {/each}
+    <WorkoutDock place="sidebar" />
   </nav>
 
   <main id="conteudo">{@render children()}</main>
@@ -33,6 +35,7 @@
 <button class="fab" type="button" aria-label="Abrir menu" aria-haspopup="dialog" onclick={() => menu.showModal()}>
   <Icon name="Menu" />
 </button>
+<WorkoutDock place="float" />
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (Esc já fecha o dialog nativo) -->
 <dialog bind:this={menu} aria-label="Menu" onclick={event => event.target === menu && close()}>

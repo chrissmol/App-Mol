@@ -6,16 +6,19 @@ type Legal = { title: string; updated: string; sections: [string, string][] };
 
 export const overlay = $state<{
   toast: string;
+  toastAction: { label: string; run: () => void } | null;
   confirm: (ConfirmOptions & { resolve: (ok: boolean) => void }) | null;
   password: ((value: string) => void) | null;
   legal: Legal | null;
-}>({ toast: '', confirm: null, password: null, legal: null });
+}>({ toast: '', toastAction: null, confirm: null, password: null, legal: null });
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
-export function toast(message: string) {
+/** Aviso curto; com `action` (ex.: Desfazer) fica mais tempo na tela. */
+export function toast(message: string, action: { label: string; run: () => void } | null = null) {
   overlay.toast = message;
+  overlay.toastAction = action;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { overlay.toast = ''; }, 3200);
+  toastTimer = setTimeout(() => { overlay.toast = ''; overlay.toastAction = null; }, action ? 6000 : 3200);
 }
 
 export const confirmAction = (options: ConfirmOptions) => new Promise<boolean>(resolve => { overlay.confirm = { ...options, resolve }; });

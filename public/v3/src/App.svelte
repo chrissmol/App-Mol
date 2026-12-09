@@ -5,7 +5,7 @@
   import { routeFrom, subFrom } from './lib/route';
   import Overlays from './lib/Overlays.svelte';
   import Hoje from './screens/Hoje.svelte';
-  import Treino from './screens/Treino.svelte';
+  import Treino from './screens/treino/Treino.svelte';
   import Dieta from './screens/dieta/Dieta.svelte';
   import Assistente from './screens/Assistente.svelte';
   import Voce from './screens/Voce.svelte';
@@ -32,7 +32,7 @@
   <Shell {current}>
     {#key hash.split('?')[0]}
       <div class="screen">
-        {#if current === 'voce'}<Voce {user} {path} />{:else}<Screen {user} />{/if}
+        {#if current === 'voce'}<Voce {user} {path} />{:else if current === 'treino'}<Treino {user} {path} />{:else}<Screen {user} />{/if}
       </div>
     {/key}
   </Shell>
