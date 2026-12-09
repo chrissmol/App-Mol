@@ -17,6 +17,7 @@
   import { formatElapsed } from '../../../../js/utils/active-workout.js';
   import { formatWeight, weightUnit } from '../../../../js/utils/units.js';
   import { plural } from '../../../../js/utils/plural.js';
+  import { estimatedWorkoutMinutes } from '../../../../js/modules/dashboard-analytics.js';
 
   let { workout, id }: { workout: WorkoutState; id: string } = $props();
 
@@ -30,7 +31,7 @@
   const totals = $derived(routine ? workoutTotals(routine.exercicios) : { total: 0, completed: 0, volume: 0 });
   const currentIndex = $derived(Math.max(0, routine?.exercicios.findIndex(item => item.series.some(set => !set.concluida)) ?? 0));
   const muscles = $derived(routine && live ? muscleZoneScores(completedSets({ exercicios: routine.exercicios })) as Record<string, number> : {});
-  const minutes = $derived(Math.max(15, Math.round(totals.total * 3.25)));
+  const minutes = $derived(routine ? estimatedWorkoutMinutes(routine) : 0);
   const finishLabel = $derived(!totals.completed ? 'Encerrar' : totals.completed === totals.total ? 'Finalizar' : `Finalizar ${totals.completed}/${totals.total}`);
 
   // Nome, horário e dias: editados aqui e salvos juntos.

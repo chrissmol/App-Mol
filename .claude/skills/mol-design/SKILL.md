@@ -15,11 +15,11 @@ Estilo: app nativo iOS (Human Interface Guidelines), leve e limpo. Fluxos de tre
 
 ## Regras de tela
 1. No máximo UMA ação principal (botão verde) por tela. Secundárias: botão de texto, linha de lista, menu "+" ou "⋯".
-2. Nada sobrepõe nada. Todo elemento flutuante (botão de navegação, barra de treino, toast) reserva espaço no fim da rolagem. Nada cortado; rolagem horizontal só com indicação visível.
+2. Nada sobrepõe nada. Barra do topo só fica sobre o conteúdo ao rolar (como no iOS); toast reserva espaço. Nada cortado; rolagem horizontal só com indicação visível.
 3. Área de toque mínima 44×44. Respeitar safe area do iPhone (notch e barra home).
 4. Cabeçalho igual em toda tela interna: voltar (chevron + nome da tela anterior), título, no máximo uma ação à direita.
 5. Listas agrupadas (estilo Ajustes do iOS) em vez de muitos cards. Adicionar coisas = folha que sobe de baixo, não página nova.
-6. Sem barra inferior fixa no celular. Navegação por botão flutuante.
+6. Sem barra inferior fixa no celular. Menu por botão no canto do topo (dez/2026); descanso e treino em andamento como faixa fina no topo, com o conteúdo abaixo dela.
 7. Iniciante e experiente: o iniciante vê explicação e treinos prontos; o avançado vê RIR, volume, recordes. Não misturar os dois na mesma tela.
 8. Pets só em estado vazio e comemorações.
 9. Texto em pt-BR, en e es completos (nada em português na versão em inglês). "Treino", nunca "Treinos".

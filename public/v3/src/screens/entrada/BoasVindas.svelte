@@ -230,7 +230,7 @@
   .unit { flex: none; color: var(--on-surface-variant); }
   .weekly { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-md); }
   .stepper { display: flex; align-items: center; gap: var(--gutter-sm); padding: 2px; border-radius: 10px; background: var(--outline-variant); }
-  .stepper button { display: grid; place-items: center; width: 44px; height: 36px; border: 0; border-radius: 8px; background: var(--card); color: var(--primary-text); cursor: pointer; }
+  .stepper button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: var(--card); color: var(--primary-text); cursor: pointer; }
   .stepper button:disabled { color: var(--on-surface-variant); opacity: 0.5; cursor: default; }
   .stepper strong { min-width: 24px; text-align: center; }
   .plan p { margin: 0; }

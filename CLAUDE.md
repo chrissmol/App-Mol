@@ -5,7 +5,7 @@ PWA de treino, dieta e evolução corporal. Produção: https://app-mol-5f3dc.we
 ## Regras do Chris (não reabrir)
 - Custo zero: Firebase Spark, Cloudflare Worker gratuito, GitHub Actions público. Nada pago sem ele pedir.
 - Rótulo "Treino", nunca "Treinos". Verde é a única cor de ação; vermelho `#FF3B5C` só para erro real; avisos neutros com ícone.
-- Celular: sem barra inferior fixa (quebrou no PWA do iPhone); navegação por botão flutuante, que nunca cobre conteúdo.
+- Celular: sem barra inferior fixa (quebrou no PWA do iPhone); menu por botão no canto do topo, como nos apps do iPhone (escolha do Chris em 09/12/2026). Nada flutua sobre o conteúdo; descanso é faixa fina no topo.
 - Toda mudança vale para celular, PC, TV, APK e app do Windows (mesmo PWA). Testar sozinho; só pedir teste real ao Chris quando for impossível daqui, explicando por quê.
 - Fazer tudo sozinho: PR → CI verde → merge squash → deploy → conferir → Obsidian. Ver skill `mol-publicar`.
 - Bug: provar a causa antes de mexer e dizer o que foi e o que não foi confirmado.

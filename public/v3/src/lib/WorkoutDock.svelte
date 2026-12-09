@@ -68,15 +68,11 @@
 {/if}
 
 <style>
-  .dock.float {
-    position: fixed; z-index: 19;
-    left: max(var(--gutter-md), env(safe-area-inset-left));
-    right: calc(max(var(--gutter-md), env(safe-area-inset-right)) + var(--fab) + var(--gutter-sm));
-    bottom: calc(var(--gutter-md) + env(safe-area-inset-bottom));
-    animation: rise 260ms var(--ease-sheet);
-  }
+  /* Faixa fina dentro da barra do topo (Shell): não flutua sobre o conteúdo. */
+  .dock.float { padding: 0 calc(var(--gutter-lg) - var(--gutter-sm)) var(--gutter-sm) 0; animation: rise 260ms var(--ease-sheet); }
+  .float .pill { min-height: 44px; box-shadow: none; background: var(--primary-tint); color: var(--on-primary-tint); }
   .dock.sidebar { margin-top: auto; }
-  @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+  @keyframes rise { from { transform: translateY(-8px); opacity: 0; } }
   @media (min-width: 1024px) { .dock.float { display: none; } }
   .pill {
     position: relative; overflow: hidden;

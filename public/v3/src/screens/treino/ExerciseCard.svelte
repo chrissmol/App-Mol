@@ -100,10 +100,10 @@
   .advice.up { background: var(--primary-tint); color: var(--on-primary-tint); }
   .sets { display: grid; gap: var(--gutter-xs); }
   .head, .set { display: grid; grid-template-columns: 40px minmax(0, 1.2fr) minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) 44px; gap: var(--gutter-xs); align-items: center; }
-  .head button { min-height: 32px; padding: 0; border: 0; background: none; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--on-surface-variant); cursor: pointer; display: grid; place-items: center; }
+  .head button { min-height: 44px; padding: 0; border: 0; background: none; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--on-surface-variant); cursor: pointer; display: grid; place-items: center; }
   .set { padding: 2px; border-radius: var(--r); transition: background 200ms var(--ease); }
   .set.done { background: var(--primary-tint); }
-  .kind { height: 36px; border: 0; border-radius: var(--r-sm); background: var(--surface); color: var(--on-surface); font-weight: 700; cursor: pointer; }
+  .kind { height: 44px; border: 0; border-radius: var(--r-sm); background: var(--surface); color: var(--on-surface); font-weight: 700; cursor: pointer; }
   .kind.special { color: var(--primary-text); }
   .previous { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--on-surface-variant); font-size: 0.8125rem; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   input { width: 100%; min-width: 0; height: 44px; padding: 0 2px; border: 1px solid transparent; border-radius: var(--r-sm); background: var(--surface); text-align: center; font-weight: 600; outline: none; }

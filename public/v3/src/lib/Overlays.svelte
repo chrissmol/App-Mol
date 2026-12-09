@@ -85,6 +85,7 @@
   .actions { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--outline); }
   .actions button { min-height: 44px; border: 0; background: none; color: var(--primary-text); font-size: 1.0625rem; cursor: pointer; }
   .actions button + button { border-left: 1px solid var(--outline); }
+  .actions button:focus-visible { outline-offset: -3px; }
   .actions .strong { font-weight: 600; }
   .actions .danger { color: var(--error-text); }
 
@@ -105,13 +106,13 @@
 
   .toast {
     position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
-    bottom: calc(var(--gutter-md) + var(--fab) + var(--gutter-sm) + env(safe-area-inset-bottom));
+    bottom: calc(var(--gutter-md) + env(safe-area-inset-bottom));
     max-width: calc(100% - 32px); margin: 0; padding: var(--gutter-sm) var(--gutter-lg); border-radius: 9999px;
     background: var(--on-surface); color: var(--surface); font-size: 0.9375rem; box-shadow: var(--shadow-float);
     animation: toast-in 220ms var(--ease-sheet);
     display: flex; align-items: center; gap: var(--gutter-md);
   }
-  .toast button { min-height: 36px; border: 0; background: none; color: var(--primary-tint); font-weight: 700; cursor: pointer; padding: 0 var(--gutter-xs); }
+  .toast button { min-height: 44px; border: 0; background: none; color: var(--primary-tint); font-weight: 700; cursor: pointer; padding: 0 var(--gutter-xs); }
   @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
   @media (min-width: 1024px) { .toast { bottom: var(--gutter-xl); } }
 </style>
