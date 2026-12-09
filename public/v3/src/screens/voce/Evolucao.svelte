@@ -71,7 +71,7 @@
   {#if failed}
     <div class="card empty"><p>Não foi possível carregar seus dados agora.</p><button class="btn-secondary" type="button" onclick={load}>Tentar de novo</button></div>
   {:else if !data}
-    <div class="card empty" role="status"><p class="muted">Carregando sua evolução…</p></div>
+    <div class="skeleton" role="status" aria-label="Carregando sua evolução"><div></div><div></div></div>
   {:else if current === 'peso'}
     <Peso {uid} profile={data.profile} weights={data.weights} onchange={load} />
   {:else if current === 'medidas'}
@@ -98,7 +98,7 @@
 
 <style>
   .segmented { display: grid; grid-template-columns: repeat(4, 1fr); padding: 2px; border-radius: 10px; background: var(--outline-variant); max-width: 560px; }
-  .segmented button { min-height: 36px; padding: 0 var(--gutter-xs); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); white-space: nowrap; }
+  .segmented button { min-height: 36px; padding: 0 var(--gutter-xs); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); white-space: nowrap; }
   .segmented button[aria-selected='true'] { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; }
   .panel { margin-top: var(--gutter-lg); animation: fade 220ms var(--ease); }
   @keyframes fade { from { opacity: 0; } }

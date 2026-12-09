@@ -71,7 +71,7 @@
     <a class="btn-text" href="#/treino">Ver minhas rotinas</a>
   </section>
 {:else}
-  <PageHeader title={routine.nome} eyebrow={live ? 'Treino em andamento' : 'Rotina'} back={{ label: 'Treino', href: '#/treino' }} />
+  <PageHeader title={routine.nome} eyebrow={live ? 'Treino em andamento' : ''} back={{ label: 'Treino', href: '#/treino' }} />
 
   <div class="layout">
     <aside class="side">
@@ -184,7 +184,7 @@
   .stats { display: grid; grid-template-columns: 1fr; gap: var(--gutter-md); }
   .numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter-sm); }
   .numbers div { display: grid; gap: 2px; }
-  .numbers small, .segment small { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--on-surface-variant); }
+  .numbers small, .segment small { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--on-surface-variant); }
   .numbers strong { font-size: 1.125rem; font-weight: 700; white-space: nowrap; }
   .accent { color: var(--primary-text); }
   .stats .btn-secondary { background: var(--surface); box-shadow: none; }

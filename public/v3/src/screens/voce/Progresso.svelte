@@ -78,13 +78,13 @@
 {#if failed}
   <div class="card empty"><p>Não foi possível carregar seu progresso.</p><button class="btn-secondary" type="button" onclick={load}>Tentar de novo</button></div>
 {:else if !sessions}
-  <div class="card empty" role="status"><p class="muted">Carregando…</p></div>
+  <div class="skeleton" role="status" aria-label="Carregando seu progresso"><div></div><div></div><div></div></div>
 {:else}
   <div class="layout">
     <div class="col">
       <section class="card stats">
-        <div><p class="big num">{totalSets.toLocaleString('pt-BR')}</p><p class="muted">séries em {days} dias</p></div>
-        <div><p class="big num">{groups.length}</p><p class="muted">grupos treinados</p></div>
+        <div><p class="big num">{totalSets.toLocaleString('pt-BR')}</p><p class="muted">séries</p></div>
+        <div><p class="big num">{groups.length}</p><p class="muted">grupos</p></div>
         <div><p class="big num">{records.length}</p><p class="muted">recordes</p></div>
       </section>
 
@@ -103,7 +103,7 @@
             {/each}
           </ul>
         {:else}
-          <p class="muted center">Nenhum músculo treinado no período. Conclua um treino para colorir o mapa.</p>
+          <p class="muted center note">Nenhum músculo treinado no período. Conclua um treino para colorir o mapa.</p>
         {/if}
       </section>
 
@@ -125,7 +125,7 @@
             {/each}
           </ul>
         {:else}
-          <div class="empty inner"><p class="title">Nenhuma série nos últimos {days} dias</p><p class="muted">Conclua um treino para ver a distribuição.</p><a class="btn-secondary" href="#/treino">Ir para Treino</a></div>
+          <div class="empty-state"><strong>Nenhuma série nos últimos {days} dias</strong><p>Conclua um treino para ver a distribuição.</p><a class="btn-text" href="#/treino">Ir para Treino</a></div>
         {/if}
       </section>
     </div>
@@ -156,7 +156,7 @@
             {/each}
           </ul>
         {:else}
-          <div class="empty inner"><p class="title">Precisamos de duas sessões</p><p class="muted">Repita um exercício com carga registrada para ver a tendência.</p></div>
+          <div class="empty-state"><strong>Precisamos de duas sessões</strong><p>Repita um exercício com carga registrada para ver a tendência.</p></div>
         {/if}
       </section>
 
@@ -179,7 +179,7 @@
             <button class="btn-text full" type="button" onclick={() => { allRecords = !allRecords; }}>{allRecords ? 'Mostrar menos' : `Ver todos (${records.length})`}</button>
           {/if}
         {:else}
-          <div class="empty inner"><p class="title">Ainda não há marcas calculáveis</p><p class="muted">Use carga maior que zero e até 15 repetições para uma estimativa confiável.</p></div>
+          <div class="empty-state"><strong>Ainda não há marcas calculáveis</strong><p>Use carga maior que zero e até 15 repetições para uma estimativa confiável.</p></div>
         {/if}
       </section>
     </div>
@@ -190,13 +190,15 @@
   .top .btn-text { gap: 6px; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm); margin-bottom: var(--gutter-lg); flex-wrap: wrap; }
   .segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: 10px; background: var(--outline-variant); }
-  .segmented button { min-height: 36px; min-width: 76px; padding: 0 var(--gutter-md); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); }
+  .segmented button { min-height: 36px; min-width: 76px; padding: 0 var(--gutter-md); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); }
   .segmented button[aria-pressed='true'] { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; }
   .layout, .col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gutter-lg); align-content: start; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter-sm); text-align: center; }
   .stats p { margin: 0; }
+  .stats .muted { white-space: nowrap; }
+  .note { margin: var(--gutter-sm) 0 0; }
   .big { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.3px; line-height: 2.25rem; }
-  .insight { display: flex; gap: var(--gutter-md); align-items: flex-start; }
+  .insight { display: flex; align-items: center; gap: var(--gutter-md); }
   .insight h2 { margin-bottom: 2px; }
   .insight p { margin: 0; }
   .tile { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--outline-variant); color: var(--on-surface-variant); }
@@ -218,7 +220,7 @@
   summary { display: flex; align-items: center; gap: var(--gutter-sm); min-height: 56px; padding: var(--gutter-xs) 0; cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
   .text { flex: 1; min-width: 0; display: grid; gap: 2px; }
-  .text strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .text strong { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .state { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8125rem; font-weight: 600; color: var(--on-surface-variant); white-space: nowrap; }
   .chev { display: grid; color: var(--on-surface-variant); transition: transform 200ms var(--ease); }
   details[open] .chev { transform: rotate(180deg); }
@@ -232,9 +234,7 @@
   .rm strong { color: var(--primary-text); font-size: 1.0625rem; }
   .full { width: 100%; justify-content: center; }
   .empty { display: grid; gap: var(--gutter-sm); justify-items: center; text-align: center; padding: var(--gutter-xl) var(--gutter-lg); }
-  .empty.inner { padding: var(--gutter-md) 0; }
   .empty p { margin: 0; }
-  .empty .title { font-weight: 600; }
   .empty .btn-secondary { max-width: 320px; }
   @media (min-width: 1024px) { .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
 </style>

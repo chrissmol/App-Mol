@@ -26,10 +26,10 @@
 
   const SECTIONS: { id: string; label: string; hint: string; icon: IconName }[] = [
     { id: 'aparencia', label: 'Aparência', hint: 'Tema, estilo, densidade e cards', icon: 'Palette' },
-    { id: 'acessibilidade', label: 'Acessibilidade', hint: 'Contraste, texto, movimento, idioma e unidades', icon: 'Eye' },
-    { id: 'experiencia', label: 'Experiência', hint: 'Pet, sons, vibração e o que aparece no app', icon: 'SlidersHorizontal' },
-    { id: 'dispositivo', label: 'Dispositivo e app', hint: 'Offline, lembretes, instalar e atualizar', icon: 'Smartphone' },
-    { id: 'conta', label: 'Conta', hint: 'Exportar dados, termos e excluir conta', icon: 'ShieldCheck' },
+    { id: 'acessibilidade', label: 'Acessibilidade', hint: 'Contraste, texto, idioma e unidades', icon: 'Eye' },
+    { id: 'experiencia', label: 'Experiência', hint: 'Pet, sons e vibração', icon: 'SlidersHorizontal' },
+    { id: 'dispositivo', label: 'Dispositivo e app', hint: 'Lembretes, offline e instalar', icon: 'Smartphone' },
+    { id: 'conta', label: 'Conta', hint: 'Exportar dados e excluir conta', icon: 'ShieldCheck' },
   ];
   // Molduras do avatar: liberadas por treinos concluídos (mesmas regras e campo users.avatarFrame do app atual).
   const FRAMES = [
@@ -39,7 +39,7 @@
     { id: 'silver', label: 'Prata', required: 30, color: '#C3CCD2' },
     { id: 'gold', label: 'Ouro', required: 60, color: '#E1B12C' },
     { id: 'diamond', label: 'Diamante', required: 100, color: '#67E8F9' },
-    { id: 'boss', label: 'Chefão', required: 0, color: '#F43F5E', adminOnly: true },
+    { id: 'boss', label: 'Chefão', required: 0, color: '#B8860B', adminOnly: true },
   ];
   // svelte-ignore state_referenced_locally (a conta não muda com a tela aberta)
   const admin = String(user.email || '').toLowerCase() === String(brand.adminEmail).toLowerCase();
@@ -152,7 +152,10 @@
 
   <ul class="group spaced">
     <li><a class="row" href="/"><span>Voltar para o Mol de sempre</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
-    <li><button class="row danger" type="button" onclick={exit}><span>Sair</span><span class="trail"><Icon name="LogOut" size={18} /></span></button></li>
+  </ul>
+  <!-- Como nos Ajustes do iOS: sair é uma linha sozinha, texto vermelho centralizado. -->
+  <ul class="group spaced">
+    <li><button class="row danger exit" type="button" onclick={exit}>Sair</button></li>
   </ul>
 {/if}
 </div>
@@ -180,7 +183,7 @@
   .profile { display: flex; align-items: center; gap: var(--gutter-md); }
   .avatar-btn { flex: none; padding: 3px; border: 2.5px solid var(--frame); border-radius: 9999px; background: none; cursor: pointer; box-shadow: 0 0 14px color-mix(in srgb, var(--frame) 30%, transparent); transition: transform 150ms var(--ease); }
   .avatar-btn:active { transform: scale(0.96); }
-  .avatar-btn.boss { box-shadow: 0 0 0 4px rgba(225, 177, 44, 0.2), 0 0 22px rgba(244, 63, 94, 0.4); }
+  .avatar-btn.boss { box-shadow: 0 0 0 4px rgba(225, 177, 44, 0.2), 0 0 22px rgba(184, 134, 11, 0.45); }
   .avatar-btn > * { display: block; }
   .who { min-width: 0; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter-sm); margin-top: var(--gutter-md); text-align: center; }
@@ -190,8 +193,10 @@
   .intro { margin: 0 0 var(--gutter-md); }
   .swatch + .stack { flex: 1; min-width: 0; }
   .profile img, .avatar { width: 64px; height: 64px; border-radius: 9999px; flex: none; object-fit: cover; }
-  .avatar { display: grid; place-items: center; background: var(--primary-tint); color: var(--on-primary-tint); font-size: 1.5rem; font-weight: 600; }
+  .avatar { display: grid; place-items: center; background: var(--primary-tint); color: var(--on-primary-tint); font-size: 1.375rem; font-weight: 600; }
   .name { margin: 0; font-weight: 600; }
   .profile .muted { margin: 0; overflow-wrap: anywhere; }
   .spaced { margin-top: var(--section); }
+  .exit { justify-content: center; text-align: center; }
+  .stats .muted { white-space: nowrap; }
 </style>

@@ -86,14 +86,15 @@
   {#if failed}
     <div class="card empty"><p>Não foi possível carregar seu perfil agora.</p><button class="btn-secondary" type="button" onclick={load}>Tentar de novo</button></div>
   {:else if !ready}
-    <div class="card empty" role="status"><p class="muted">Carregando seus dados…</p></div>
+    <div class="skeleton" role="status" aria-label="Carregando seus dados"><div></div><div></div></div>
   {:else}
     <form onsubmit={save}>
       <h2 class="section-title first">Corpo</h2>
       <ul class="group">
         <li><label class="row"><span>Sexo</span>
-          <select class="inline" bind:value={form.sex}><option value="">Selecione</option><option value="feminino">Feminino</option><option value="masculino">Masculino</option></select></label></li>
-        <li><label class="row"><span>Nascimento</span><input class="inline" type="date" min="1920-01-01" autocomplete="bday" bind:value={form.birth} /></label></li>
+          <select class="inline" bind:value={form.sex}><option value="" disabled hidden>Selecione</option><option value="feminino">Feminino</option><option value="masculino">Masculino</option></select></label></li>
+        <!-- O iPhone deixa o campo de data vazio sem dica: mostramos "Selecione" como nas outras linhas. -->
+        <li><label class="row"><span>Nascimento</span><span class="date-wrap"><input class="inline" class:blank={!form.birth} type="date" min="1920-01-01" autocomplete="bday" bind:value={form.birth} />{#if !form.birth}<span class="hint" aria-hidden="true">Selecione</span>{/if}</span></label></li>
         <li><label class="row"><span>Altura</span><input class="inline num" inputmode="decimal" placeholder={imperial ? 'Ex.: 69' : 'Ex.: 175'} autocomplete="off" bind:value={form.height} /><span class="unit">{lengthUnit()}</span></label></li>
         <li><label class="row"><span>Peso atual</span><input class="inline num" inputmode="decimal" placeholder={imperial ? 'Ex.: 176' : 'Ex.: 80'} autocomplete="off" bind:value={form.weight} /><span class="unit">{weightUnit()}</span></label></li>
         <li><label class="row"><span>Meta de peso</span><input class="inline num" inputmode="decimal" placeholder={imperial ? 'Ex.: 165' : 'Ex.: 75,5'} autocomplete="off" bind:value={form.goalWeight} /><span class="unit">{weightUnit()}</span></label></li>
@@ -102,13 +103,13 @@
       <h2 class="section-title">Objetivo e rotina</h2>
       <ul class="group">
         <li><label class="row"><span>Objetivo</span>
-          <select class="inline" bind:value={form.goal}><option value="">Selecione</option>{#each ['Hipertrofia', 'Força', 'Emagrecimento', 'Saúde'] as goal (goal)}<option>{goal}</option>{/each}</select></label></li>
+          <select class="inline" bind:value={form.goal}><option value="" disabled hidden>Selecione</option>{#each ['Hipertrofia', 'Força', 'Emagrecimento', 'Saúde'] as goal (goal)}<option>{goal}</option>{/each}</select></label></li>
         {#if paceApplies(form.goal)}
           <li><label class="row"><span>Ritmo da meta</span>
             <select class="inline" bind:value={form.pace}><option value="">Automático</option><option value="0.25">Leve: 0,25 kg/sem.</option><option value="0.5">Moderado: 0,5 kg/sem.</option></select></label></li>
         {/if}
-        <li><label class="row tall"><span>Rotina fora do treino</span>
-          <select class="inline" bind:value={form.activity}><option value="">Selecione</option>{#each ACTIVITY_LEVELS as level (level.id)}<option value={level.id}>{level.label}</option>{/each}</select></label></li>
+        <li><label class="row"><span>Rotina fora do treino</span>
+          <select class="inline" bind:value={form.activity}><option value="" disabled hidden>Selecione</option>{#each ACTIVITY_LEVELS as level (level.id)}<option value={level.id}>{level.label}</option>{/each}</select></label></li>
         <li><label class="row"><span>Treinos por semana</span><input class="inline num" type="number" min="1" max="7" step="1" inputmode="numeric" placeholder="1 a 7" bind:value={form.weekly} /></label></li>
       </ul>
       {#if paceApplies(form.goal)}<p class="section-note">O ritmo ajusta a meta diária. O resultado depende de cada corpo.</p>{/if}
@@ -132,9 +133,13 @@
 <style>
   .narrow { max-width: 720px; }
   .first { margin-top: 0; }
-  .tall { flex-wrap: wrap; row-gap: 0; padding-top: var(--gutter-sm); }
-  .tall > span { flex-basis: 100%; }
-  .tall select { flex-basis: 100%; text-align: left; min-height: 40px; }
+  /* Rótulo numa linha só; o valor escolhido encolhe com reticências (como nos Ajustes do iOS). */
+  .row > span:first-child { flex: none; white-space: nowrap; }
+  .row select.inline { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+  .date-wrap { flex: 1; min-width: 0; position: relative; display: flex; }
+  .date-wrap input { width: 100%; }
+  .blank { color: transparent; }
+  .hint { position: absolute; right: 0; top: 50%; transform: translateY(-50%); color: var(--primary-text); pointer-events: none; }
   .unit { flex: none; color: var(--on-surface-variant); }
   .result p { margin: 0; }
   .kcal { font-size: 2rem; font-weight: 700; letter-spacing: -0.4px; }

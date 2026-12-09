@@ -219,6 +219,16 @@ test('Mol novo: assistente responde na tela e abre em folha na Dieta e no Treino
   await page.getByRole('button', { name: 'Ajustar com o assistente' }).click();
   await expect(page.getByRole('dialog', { name: 'Assistente da dieta' })).toBeVisible();
   await page.goto('/v3/#/treino');
-  await page.getByRole('button', { name: 'Montar ou ajustar com o assistente' }).click();
+  await page.getByRole('button', { name: 'Montar com o assistente' }).click();
   await expect(page.getByRole('dialog', { name: 'Assistente do treino' })).toBeVisible();
+});
+
+test('Mol novo: botão flutuante sai da frente ao rolar para baixo e o topo ganha o título pequeno', async ({ page }) => {
+  await page.goto('/v3/#/dieta');
+  await expect(page.locator('h1')).toHaveText('Dieta');
+  await page.mouse.wheel(0, 500);
+  await expect(page.locator('.fab')).toHaveClass(/hidden/);
+  await expect(page.locator('.bar')).toHaveClass(/show/);
+  await page.mouse.wheel(0, -200);
+  await expect(page.locator('.fab')).not.toHaveClass(/hidden/);
 });

@@ -87,8 +87,8 @@
   .sidebar .pill { box-shadow: none; background: var(--primary-tint); color: var(--on-primary-tint); }
   .pill :global(svg) { flex: 0 0 auto; color: var(--primary-text); }
   .text { flex: 1; min-width: 0; display: grid; }
-  .text small { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--primary-text); }
-  .title { font-size: 0.875rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .text small { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--primary-text); }
+  .title { font-size: 0.9375rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pill strong { font-size: 1.125rem; font-weight: 700; }
   .sidebar .pill strong { font-size: 1rem; }
   .rest.ending strong { color: var(--primary-text); animation: blink 1s steps(2) infinite; }

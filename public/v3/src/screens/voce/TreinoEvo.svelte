@@ -138,7 +138,7 @@
   .strong { font-weight: 600; font-size: 1.0625rem; }
   .center { text-align: center; margin-top: var(--gutter-md); }
   .chart { margin-top: var(--gutter-md); }
-  .ticks { display: flex; justify-content: space-between; gap: 4px; margin-top: 6px; font-size: 0.6875rem; }
+  .ticks { display: flex; justify-content: space-between; gap: 4px; margin-top: 6px; font-size: 0.75rem; }
   .ticks span { flex: 1; text-align: center; }
   .ends { display: flex; justify-content: space-between; margin: 6px 0 var(--gutter-sm); }
   .select { position: relative; display: flex; align-items: center; margin-bottom: var(--gutter-xs); color: var(--primary-text); }

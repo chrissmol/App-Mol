@@ -157,16 +157,16 @@
     {#if ordered.length}
       <ul class="group">
         {#each [...ordered].reverse().slice(0, showAll ? undefined : 10) as item (item.id)}
-          <li><div class="row static">
+          <!-- Toque na linha edita; excluir fica dentro da folha (sem lápis e lixeira vermelha em toda linha). -->
+          <li><button class="row" type="button" aria-label="Editar peso de {item.date!.toLocaleDateString('pt-BR')}: {formatWeight(item.kg)}" onclick={() => edit(item)}>
             <span class="stack"><span class="num">{formatWeight(item.kg)}</span><small>{item.date!.toLocaleDateString('pt-BR')}</small></span>
-            <button class="icon-btn" type="button" aria-label="Editar peso de {item.date!.toLocaleDateString('pt-BR')}" onclick={() => edit(item)}><Icon name="Pencil" size={18} /></button>
-            <button class="icon-btn danger" type="button" aria-label="Excluir peso de {item.date!.toLocaleDateString('pt-BR')}" onclick={() => remove(item)}><Icon name="Trash2" size={18} /></button>
-          </div></li>
+            <span class="trail"><Icon name="ChevronRight" size={18} /></span>
+          </button></li>
         {/each}
       </ul>
       {#if ordered.length > 10}<button class="btn-text full" type="button" onclick={() => { showAll = !showAll; }}>{showAll ? 'Mostrar menos' : `Mostrar todos (${ordered.length})`}</button>{/if}
     {:else}
-      <div class="card"><p class="muted">Sem registros ainda.</p></div>
+      <div class="card empty-state"><span class="icon-tile"><Icon name="Scale" size={22} /></span><strong>Sem registros ainda</strong><p>Registre seu peso acima para acompanhar a evolução.</p></div>
     {/if}
 
     <h2 class="section-title">Apple Saúde</h2>
@@ -187,6 +187,7 @@
     <ul class="group">
       <li><div class="row static"><label for="edit-weight">Peso ({weightUnit()})</label><!-- svelte-ignore a11y_autofocus (folha aberta só para isso) --><input id="edit-weight" class="inline" inputmode="decimal" bind:value={editValue} autofocus onkeydown={event => event.key === 'Enter' && saveEdit()} /></div></li>
     </ul>
+    <ul class="group spaced"><li><button class="row danger center-row" type="button" onclick={() => { const item = editing!; editing = null; void remove(item); }}>Excluir este registro</button></li></ul>
   </Sheet>
 {/if}
 
@@ -211,8 +212,8 @@
   .strong { font-weight: 600; font-size: 1.0625rem; }
   .first { margin-top: 0; }
   .static { cursor: default; }
-  .icon-btn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 9999px; background: none; color: var(--primary-text); cursor: pointer; }
-  .icon-btn.danger { color: var(--error-text); }
+  .spaced { margin-top: var(--gutter-xl); }
+  .center-row { justify-content: center; }
   .full { width: 100%; justify-content: center; }
   @media (min-width: 1024px) { .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
 </style>

@@ -38,7 +38,7 @@
   .nav { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 9999px; background: none; color: var(--primary-text); cursor: pointer; }
   .nav:disabled { color: var(--on-surface-variant); opacity: 0.4; cursor: default; }
   .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
-  .wd { font-size: 0.75rem; color: var(--on-surface-variant); padding-bottom: 4px; }
+  .wd { font-size: 0.8125rem; font-weight: 600; color: var(--on-surface-variant); padding-bottom: 4px; }
   .day {
     position: relative; justify-self: center; width: 100%; max-width: 44px; aspect-ratio: 1; min-height: 36px;
     border: 0; border-radius: 9999px; background: none; color: var(--on-surface-variant); font-size: 0.9375rem; cursor: default;
@@ -50,6 +50,6 @@
   .day.picked { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--on-surface); }
   .badge {
     position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9999px;
-    background: var(--on-surface); color: var(--surface); font-size: 0.6875rem; font-weight: 700; line-height: 18px;
+    background: var(--on-surface); color: var(--surface); font-size: 0.75rem; font-weight: 700; line-height: 18px;
   }
 </style>

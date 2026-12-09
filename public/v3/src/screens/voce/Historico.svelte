@@ -110,16 +110,16 @@
     {#if failed}
       <div class="card empty"><p>Não foi possível carregar as sessões.</p><button class="btn-secondary" type="button" onclick={load}>Tentar de novo</button></div>
     {:else if !sessions}
-      <div class="card empty" role="status"><p class="muted">Carregando sessões…</p></div>
+      <div class="skeleton" role="status" aria-label="Carregando sessões"><div></div><div></div></div>
     {:else if !sessions.length}
-      <div class="card empty">
-        <span class="tile"><Icon name="Dumbbell" size={24} /></span>
-        <p class="title">Seu histórico começa no primeiro treino</p>
-        <p class="muted">Ao concluir uma sessão, os detalhes aparecem aqui.</p>
-        <a class="btn-primary" href="#/treino">Ir para Treino</a>
+      <div class="card empty-state">
+        <span class="icon-tile"><Icon name="CalendarDays" size={22} /></span>
+        <strong>Seu histórico começa no primeiro treino</strong>
+        <p>Ao concluir uma sessão, os detalhes aparecem aqui.</p>
+        <a class="btn-text" href="#/treino">Ir para Treino</a>
       </div>
     {:else if !filtered.length}
-      <div class="card empty"><p class="title">Nenhuma sessão encontrada</p><p class="muted">Mude o mês, o dia escolhido ou a busca.</p></div>
+      <div class="card empty-state"><strong>Nenhuma sessão encontrada</strong><p>Mude o mês, o dia escolhido ou a busca.</p></div>
     {:else}
       <ul class="sessions">
         {#each filtered.slice(0, limit) as session (session.id)}
@@ -193,9 +193,7 @@
   .section-title { margin-top: var(--gutter-lg); }
   .empty { display: grid; gap: var(--gutter-sm); justify-items: center; text-align: center; padding: var(--gutter-xl) var(--gutter-lg); }
   .empty p { margin: 0; }
-  .empty .title { font-weight: 600; font-size: 1.0625rem; }
-  .empty .tile { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r); background: var(--primary-tint); color: var(--on-primary-tint); }
-  .empty .btn-primary, .empty .btn-secondary { margin-top: var(--gutter-sm); max-width: 320px; }
+  .empty .btn-secondary { margin-top: var(--gutter-sm); max-width: 320px; }
   .sessions { display: grid; gap: var(--gutter-md); margin: 0; padding: 0; list-style: none; }
   .session { padding: 0; overflow: hidden; }
   summary { display: flex; align-items: center; gap: var(--gutter-md); padding: var(--gutter-md) var(--gutter-lg); cursor: pointer; list-style: none; min-height: 52px; }
