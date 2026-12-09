@@ -18,10 +18,10 @@
       vn = vec3(n.x * rot.x + n.z * rot.y, n.y, -n.x * rot.y + n.z * rot.x);
       gl_Position = vec4(q.x * k.x, q.y * k.y, -q.z * k.z, 1.0);
     }`;
-  const FRAGMENT = `precision mediump float; uniform vec3 color; uniform vec3 glow; uniform float level; varying vec3 vn;
+  const FRAGMENT = `precision mediump float; uniform vec3 color; uniform vec3 glow; uniform float level; uniform float shade; varying vec3 vn;
     void main() {
       vec3 nn = normalize(vn);
-      float light = 0.45 + 0.55 * max(dot(nn, normalize(vec3(-0.4, 0.6, 0.8))), 0.0);
+      float light = shade + (1.0 - shade) * max(dot(nn, normalize(vec3(-0.4, 0.6, 0.8))), 0.0);
       float rim = pow(1.0 - max(nn.z, 0.0), 2.0);
       gl_FragColor = vec4(color * light + glow * rim * level * 0.9, 1.0);
     }`;
@@ -42,7 +42,7 @@
     gl.linkProgram(program);
     gl.useProgram(program);
     const at = { p: gl.getAttribLocation(program, 'p'), n: gl.getAttribLocation(program, 'n') };
-    const un = Object.fromEntries(['rot', 'k', 'color', 'glow', 'level'].map(name => [name, gl.getUniformLocation(program, name)]));
+    const un = Object.fromEntries(['rot', 'k', 'color', 'glow', 'level', 'shade'].map(name => [name, gl.getUniformLocation(program, name)]));
     const uint32 = gl.getExtension('OES_element_index_uint');
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.CULL_FACE);
@@ -55,6 +55,10 @@
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       const neutral = mix(cssColor('--outline'), cssColor('--on-surface-variant'), 0.3);
       const green = cssColor('--primary-text');
+      // Verde do destaque: no tema claro vai de verde claro (pouco treino) a verde escuro (mais treino);
+      // no escuro, de verde apagado a verde vivo. Sem misturar com o cinza, para a cor não ficar suja.
+      const dark = document.documentElement.dataset.theme === 'dark';
+      const weak = dark ? [0.1, 0.36, 0.25] : [0.5, 0.84, 0.64];
       const max = Math.max(0, ...Object.values(scores));
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -67,9 +71,10 @@
         gl.uniform3f(un.k, kx, ky, 2);
         meshes.forEach(mesh => {
           const level = mesh.name === 'neutro' ? 0 : zoneIntensity(scores[mesh.name] || 0, max);
-          gl.uniform3fv(un.color, mix(neutral, green, level));
+          gl.uniform3fv(un.color, level ? mix(weak, green, (level - 0.28) / 0.72) : neutral);
           gl.uniform3fv(un.glow, green);
           gl.uniform1f(un.level, level);
+          gl.uniform1f(un.shade, level && !dark ? 0.62 : 0.45);
           gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pos); gl.vertexAttribPointer(at.p, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(at.p);
           gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nor); gl.vertexAttribPointer(at.n, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(at.n);
           gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idx);

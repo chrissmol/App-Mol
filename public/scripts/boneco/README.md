@@ -10,3 +10,5 @@ python3 -I scripts/boneco/build.py modelo-original.glb v3/src/assets/boneco.glb 
 ```
 
 As regras de divisão ficam em `segment.py` e valem para esse modelo (pose em A, frente = +z, altura 1). Outro modelo pede novas medidas.
+
+Depois do `build.py`, rode `python3 -I scripts/boneco/refine.py v3/src/assets/boneco.glb v3/src/assets/boneco.glb` (precisa de `numpy`): troca as faixas retas das zonas por formas de músculo (peitoral, deltoide, abdômen, glúteo, quadríceps, posterior, panturrilha) e subdivide só as bordas para ficarem lisas (cerca de 90 mil triângulos, 1,8 MB).

@@ -13,7 +13,7 @@
   import { CHECKIN_OPTIONS } from '../../../../js/modules/workout-flow.js';
   import { workoutTotals } from '../../../../js/modules/workout-session.js';
   import { completedSets, muscleZoneScores } from '../../../../js/modules/workout-analytics.js';
-  import { renderMuscleMap } from '../../../../js/modules/muscle-map.js';
+  import Boneco from '../../lib/Boneco.svelte';
   import { formatElapsed } from '../../../../js/utils/active-workout.js';
   import { formatWeight, weightUnit } from '../../../../js/utils/units.js';
   import { plural } from '../../../../js/utils/plural.js';
@@ -29,7 +29,7 @@
   const live = $derived(workout.active(id));
   const totals = $derived(routine ? workoutTotals(routine.exercicios) : { total: 0, completed: 0, volume: 0 });
   const currentIndex = $derived(Math.max(0, routine?.exercicios.findIndex(item => item.series.some(set => !set.concluida)) ?? 0));
-  const muscles = $derived(routine && live ? renderMuscleMap(muscleZoneScores(completedSets({ exercicios: routine.exercicios }))) : '');
+  const muscles = $derived(routine && live ? muscleZoneScores(completedSets({ exercicios: routine.exercicios })) as Record<string, number> : {});
   const minutes = $derived(Math.max(15, Math.round(totals.total * 3.25)));
   const finishLabel = $derived(!totals.completed ? 'Encerrar' : totals.completed === totals.total ? 'Finalizar' : `Finalizar ${totals.completed}/${totals.total}`);
 
@@ -82,7 +82,7 @@
             <div><small>Volume</small><strong class="num accent">{formatWeight(Math.round(totals.volume))}</strong></div>
             <div><small>Séries</small><strong class="num">{totals.completed}/{totals.total}</strong></div>
           </div>
-          <div class="muscle-map mini" aria-hidden="true">{@html muscles}</div>
+          <Boneco scores={muscles} />
           <progress max={totals.total || 1} value={totals.completed} aria-label="Progresso da sessão"></progress>
           <div class="session-actions">
             <button class={totals.completed ? 'btn-primary' : 'btn-secondary'} type="button" disabled={workout.finishing} onclick={finish}><Icon name="Check" size={20} />{workout.finishing ? 'Salvando…' : finishLabel}</button>
@@ -181,15 +181,14 @@
   .layout { display: grid; gap: var(--gutter-md); }
   .side, .main { display: grid; gap: var(--gutter-md); align-content: start; }
   .exercises { display: grid; gap: var(--gutter-md); }
-  .stats { display: grid; grid-template-columns: 1fr 72px; gap: var(--gutter-md); align-items: center; }
+  .stats { display: grid; grid-template-columns: 1fr; gap: var(--gutter-md); }
   .numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter-sm); }
   .numbers div { display: grid; gap: 2px; }
   .numbers small, .segment small { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--on-surface-variant); }
   .numbers strong { font-size: 1.125rem; font-weight: 700; white-space: nowrap; }
   .accent { color: var(--primary-text); }
   .stats .btn-secondary { background: var(--surface); box-shadow: none; }
-  .mini { width: 72px; }
-  .stats progress, .session-actions, .stats p { grid-column: 1 / -1; }
+  .stats :global(.boneco) { width: 100%; }
   .stats p { margin: 0; }
   progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 3px; background: var(--outline); overflow: hidden; }
   progress::-webkit-progress-bar { background: var(--outline); }

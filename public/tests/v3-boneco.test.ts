@@ -11,7 +11,7 @@ describe('boneco 3D dos músculos', () => {
     const meshes = parseGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
     expect(meshes.map(mesh => mesh.name).sort()).toEqual([...MUSCLE_ZONES, 'neutro'].sort());
     const triangles = meshes.reduce((sum, mesh) => sum + mesh.indices.length / 3, 0);
-    expect(triangles).toBeLessThanOrEqual(50000);
+    expect(triangles).toBeLessThanOrEqual(100000);
     expect(statSync(file).size).toBeLessThan(2 * 1024 * 1024);
     meshes.forEach(mesh => {
       expect(mesh.positions.length).toBe(mesh.normals.length);

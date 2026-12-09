@@ -5,7 +5,8 @@
   import type { WorkoutState } from './workout.svelte';
   import { workoutSummaryImage } from '../../../../js/modules/workout-flow.js';
   import { completedSets, muscleZoneScores } from '../../../../js/modules/workout-analytics.js';
-  import { muscleMapLegendEntries, renderMuscleMap } from '../../../../js/modules/muscle-map.js';
+  import Boneco from '../../lib/Boneco.svelte';
+  import { muscleMapLegendEntries } from '../../../../js/modules/muscle-map.js';
   import { getPet, petImageSrc } from '../../../../js/utils/pet.js';
   import { formatWeight, weightUnit } from '../../../../js/utils/units.js';
   import { plural } from '../../../../js/utils/plural.js';
@@ -66,7 +67,7 @@
   {#if legend.length}
     <h3 class="section-title">Músculos trabalhados</h3>
     <div class="card muscles">
-      <div class="muscle-map">{@html renderMuscleMap(scores)}</div>
+      <Boneco scores={scores as Record<string, number>} />
       <p class="muted center">{legend.map(item => item.label).join(' · ')}</p>
     </div>
   {/if}
@@ -94,7 +95,6 @@
   .label { display: inline-flex; gap: var(--gutter-sm); align-items: center; }
   .note { margin: var(--gutter-md) 0 0; padding: var(--gutter-md); border-radius: var(--r-lg); background: var(--card); font-size: 0.875rem; line-height: 1.4; }
   .tint { background: var(--primary-tint); color: var(--on-primary-tint); }
-  .muscles .muscle-map { max-width: 220px; margin: 0 auto; }
   .center { text-align: center; margin: var(--gutter-sm) 0 0; }
   .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter-sm); margin-top: var(--section); }
 </style>
