@@ -2,7 +2,7 @@
 Uso: python3 -I refine.py entrada.glb saida.glb"""
 import sys, json, struct, numpy as np
 ZONES = ['peito','costas','ombros','abdomen','biceps','triceps','antebraco','quadriceps','posterior','gluteo','panturrilha']
-Z = {n: i for i, n in enumerate(ZONES)}; NEUTRO = len(ZONES)
+Z = {n: i for i, n in enumerate(ZONES)}; NEUTRO = len(ZONES); LINHAS = NEUTRO + 1
 
 def read_glb(path):
     b = open(path, 'rb').read(); jl = struct.unpack('<I', b[12:16])[0]
@@ -30,6 +30,24 @@ def front_of(c, mask, key, width=0.01):
 
 def ell(x, y, cx, cy, a, b, p=2):  # superelipse: p=2 elipse, maior = mais quadrada
     return (np.abs((x - cx) / a) ** p + np.abs((y - cy) / b) ** p) < 1
+
+def partes(c, lab, fr):
+    """Músculo individual dentro de cada zona (lado, cabeça do músculo, gomo do abdômen): vira linha escura entre eles."""
+    x = np.abs(c[:, 0]); y = c[:, 1]; side = (c[:, 0] > 0).astype(int); sub = np.zeros(len(lab), int)
+    def put(zone, mask, base):
+        m = (lab == Z[zone]) & mask; sub[m] = np.broadcast_to(base, len(lab))[m]
+    one = np.ones(len(lab), bool)
+    put('peito', one, 1); put('ombros', one, 3); put('gluteo', one, 5)
+    row = np.clip(np.floor((y - 0.545) / 0.038), 0, 3).astype(int)
+    put('abdomen', x < 0.047, 10 + row * 2); put('abdomen', x >= 0.047, 30)
+    trap = (x / 0.12 + np.abs(y - 0.80) / 0.10) < 1
+    put('costas', trap, 50); put('costas', ~trap, 52); put('costas', ~trap & (x < 0.05) & (y < 0.64), 54)
+    cx = 0.085 + 0.0 * x
+    put('quadriceps', x - cx > 0.018, 70); put('quadriceps', np.abs(x - cx) <= 0.018, 72); put('quadriceps', x - cx < -0.018, 74)
+    put('posterior', x > 0.085, 80); put('posterior', x <= 0.085, 82)
+    put('panturrilha', x > 0.094, 90); put('panturrilha', x <= 0.094, 92)
+    for zone in ('biceps', 'triceps', 'antebraco'): put(zone, one, 100)
+    return sub * 2 + side
 
 def relabel(v, f, old):
     c = v[f].mean(1); x = np.abs(c[:, 0]); y = c[:, 1]
@@ -59,7 +77,7 @@ def relabel(v, f, old):
     lab[legs & ~fr & (y < 0.428) & (y > kneeF) & ~glute] = Z['posterior']
     calf = ell(x, y, 0.094, 0.19, 0.066, 0.092, 2.2)  # barriga da panturrilha: larga em cima, afina até o tornozelo
     lab[legs & ~fr & (y < 0.238) & calf] = Z['panturrilha']
-    return lab
+    return lab, partes(c, lab, fr)
 
 def smooth(v, f, lab, passes=3):
     key = np.round(v * 1e5).astype(np.int64); _, vid = np.unique(key, axis=0, return_inverse=True); vid = vid.reshape(-1); F = vid[f]
@@ -82,7 +100,7 @@ def write(path, v, N, f, lab):
         a = {'bufferView': len(gl['bufferViews']) - 1, 'componentType': ct, 'count': len(arr), 'type': typ}
         if mm: a['min'] = arr.min(0).tolist(); a['max'] = arr.max(0).tolist()
         gl['accessors'].append(a); return len(gl['accessors']) - 1
-    for i, name in enumerate(ZONES + ['neutro']):
+    for i, name in enumerate(ZONES + ['neutro', 'linhas']):
         ff = f[lab == i]; used, inv = np.unique(ff, return_inverse=True)
         idx = inv.reshape(-1).astype(np.uint16 if len(used) < 65536 else np.uint32)
         p = add(v[used].astype(np.float32), 5126, 'VEC3', 34962, True); n = add(N[used].astype(np.float32), 5126, 'VEC3', 34962)
@@ -102,12 +120,11 @@ def weld(v, N, f, old):
 
 def refine(v, N, f, old, thr=0.0035, rounds=4):
     for r in range(rounds):
-        lab = relabel(v, f, old)
+        lab, sub = relabel(v, f, old); key = lab * 1000 + sub
         vl = [set() for _ in range(len(v))]
         for t in range(len(f)):
-            for k in f[t]: vl[k].add(lab[t])
-        armset = {Z['biceps'], Z['triceps'], Z['antebraco']}
-        bv = np.array([len(s - armset) > 1 for s in vl])
+            for k in f[t]: vl[k].add(key[t])
+        bv = np.array([len(s) > 1 for s in vl])
         e = lambda a, b: np.linalg.norm(v[a] - v[b], axis=1)
         mark = {}
         cand = np.where(bv[f].any(1))[0]
@@ -144,6 +161,11 @@ def refine(v, N, f, old, thr=0.0035, rounds=4):
 
 if __name__ == '__main__':
     v, N, f, old = read_glb(sys.argv[1]); v, N, f, old = weld(v, N, f, old); v, N, f, old = refine(v, N, f, old)
-    lab = relabel(v, f, old)
+    lab, sub = relabel(v, f, old); key = lab * 1000 + sub
+    vl = [set() for _ in range(len(v))]
+    for t in range(len(f)):
+        for k in f[t]: vl[k].add(key[t])
+    touch = np.array([max(len(vl[k]) for k in tri) > 1 for tri in f])
+    lab = np.where(touch & (lab != NEUTRO), LINHAS, lab)  # faixa fina escura entre músculos e em volta deles
     if len(sys.argv) > 3: np.savez(sys.argv[3], v=v, f=f, lab=lab)
     write(sys.argv[2], v, N, f, lab)
