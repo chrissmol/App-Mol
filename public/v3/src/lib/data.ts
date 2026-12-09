@@ -9,7 +9,7 @@ export interface Today {
   kcalGoal: number;
   waterMl: number;
   waterGoalMl: number;
-  routine: { name: string; minutes: number; exercises: number } | null;
+  routine: { id: string; name: string; minutes: number; exercises: number } | null;
 }
 
 const goalValue = (value: unknown, fallback: number) => (Number(value) > 0 && Number(value) <= 10000 ? Number(value) : fallback);
@@ -27,7 +27,7 @@ export async function loadToday(uid: string): Promise<Today> {
     kcalGoal: goalValue(profile.metaCalorias ?? profile.dailyCalorieGoal, 2400),
     waterMl: diary.aguaMl,
     waterGoalMl: waterGoalMl(profile.pesoKg ?? profile.peso),
-    routine: routine && { name: String(routine.nome || 'Treino'), minutes: estimatedWorkoutMinutes(routine), exercises: Array.isArray(routine.exercicios) ? routine.exercicios.length : 0 },
+    routine: routine && { id: String(routine.id), name: String(routine.nome || 'Treino'), minutes: estimatedWorkoutMinutes(routine), exercises: Array.isArray(routine.exercicios) ? routine.exercicios.length : 0 },
   };
 }
 

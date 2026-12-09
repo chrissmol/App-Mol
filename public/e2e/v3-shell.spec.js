@@ -99,3 +99,48 @@ test('Mol novo: Dieta marca refeição, soma água e adiciona alimento sem sair 
   expect(page.url()).toContain('/v3/');
   expect(errors).toEqual([]);
 });
+
+test('Mol novo: Treino começa, registra série, descansa, troca tipo e finaliza sem sair do visual novo', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/v3/#/treino');
+  await expect(page.getByRole('heading', { name: 'Upper' })).toBeVisible();
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await expect(page.locator('h1')).toHaveText('Upper');
+  await page.getByRole('group', { name: 'Energia' }).getByRole('button', { name: 'Alta' }).click();
+  await expect(page.getByRole('group', { name: 'Energia' }).getByRole('button', { name: 'Alta' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel(/Carga em kg da série 1/).fill('80');
+  await page.getByLabel(/Repetições da série 1/).fill('10');
+  await page.getByRole('button', { name: 'Concluir série 1' }).click();
+  await expect(page.getByRole('button', { name: 'Concluir série 1' })).toHaveAttribute('aria-pressed', 'true');
+  const rest = page.getByRole('button', { name: /^Descanso:/ }).first();
+  await expect(rest).toBeVisible();
+  const before = await rest.getAttribute('aria-label');
+  await expect(rest).not.toHaveAttribute('aria-label', before ?? '', { timeout: 3000 });
+  // Série nova vira drop set pela folha de tipo e abre o editor do método.
+  await page.getByRole('button', { name: 'Adicionar série' }).click();
+  await page.getByRole('button', { name: 'Tipo da série 2' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /Drop set/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Drop set' })).toBeVisible();
+  await page.getByRole('dialog', { name: 'Drop set' }).getByRole('button', { name: 'Fechar' }).click();
+  // Sair e voltar: o treino continua (cartão na lista).
+  await page.getByRole('link', { name: 'Treino', exact: true }).first().click();
+  await expect(page.getByText('Treino em andamento').first()).toBeVisible();
+  await page.getByRole('link', { name: /Treino em andamento/ }).first().click();
+  await page.getByRole('button', { name: /^Finalizar/ }).click();
+  await page.getByRole('button', { name: 'Finalizar assim' }).click();
+  await expect(page.getByRole('dialog', { name: 'Treino concluído' })).toBeVisible();
+  expect(page.url()).toContain('/v3/');
+  expect(errors).toEqual([]);
+});
+
+test('Mol novo: biblioteca do Treino busca, mostra como fazer e adiciona exercício', async ({ page }) => {
+  await page.goto('/v3/#/treino/rotina/routine-upper');
+  await page.getByRole('button', { name: 'Adicionar exercício' }).click();
+  await page.getByLabel('Buscar exercício').fill('rosca direta');
+  await page.getByRole('button', { name: /Como fazer Rosca/ }).first().click();
+  await expect(page.getByText('Erros para evitar')).toBeVisible();
+  await page.getByRole('button', { name: 'Adicionar à rotina' }).click();
+  await expect(page.getByText('Exercício adicionado.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Rosca/ })).toBeVisible();
+});

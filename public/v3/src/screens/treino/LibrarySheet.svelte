@@ -1,0 +1,132 @@
+<script lang="ts">
+  import Sheet from '../../lib/Sheet.svelte';
+  import Icon from '../../lib/Icon.svelte';
+  import { toast } from '../../lib/overlay.svelte';
+  import type { Routine, WorkoutState } from './workout.svelte';
+  import ExerciseDetail from './ExerciseDetail.svelte';
+  import { matchesExerciseSearch, rankExerciseSubstitutes } from '../../../../js/modules/workout-coach.js';
+  import { detailedExerciseGroup, exerciseEquipment } from '../../../../js/modules/exercise-presentation.js';
+  import { exercisePoseFrames } from '../../../../js/modules/exercise-poses.js';
+  import { formatWeight } from '../../../../js/utils/units.js';
+  import { plural } from '../../../../js/utils/plural.js';
+
+  let { workout, routine, replace, onclose }: { workout: WorkoutState; routine: Routine; replace: number | null; onclose: () => void } = $props();
+
+  const FILTERS = ['Favoritos', 'Recentes', 'Peito', 'Costas', 'Quadríceps', 'Posterior', 'Glúteos', 'Ombros', 'Braços', 'Abdômen', 'Máquina', 'Polia'];
+  const PAGE = 60;
+  // svelte-ignore state_referenced_locally (a troca já nasce filtrada pelo grupo do exercício atual)
+  const replacing = replace == null ? null : routine.exercicios[replace];
+  // svelte-ignore state_referenced_locally (idem)
+  const source = replacing && (workout.catalog.find(item => item.nome === replacing.nome) || replacing);
+  let search = $state('');
+  let filter = $state(source ? detailedExerciseGroup(source) : '');
+  let limit = $state(PAGE);
+  let detail = $state('');
+  let creating = $state(false);
+  let customName = $state('');
+  let customGroup = $state('Outros');
+  let adding = $state(false);
+
+  // svelte-ignore state_referenced_locally (sugestão calculada uma vez ao abrir)
+  const suggestion = source ? rankExerciseSubstitutes(source, workout.catalog, detailedExerciseGroup)[0] : null;
+  const results = $derived(workout.catalog.filter(item =>
+    matchesExerciseSearch(item, search.trim(), detailedExerciseGroup, exerciseEquipment) &&
+    (!filter || (filter === 'Favoritos' ? workout.favorites.includes(item.nome) : filter === 'Recentes' ? workout.recents.includes(item.nome)
+      : detailedExerciseGroup(item) === filter || exerciseEquipment(item) === filter))));
+  const shown = $derived(filter === 'Recentes' ? [...results].sort((a, b) => workout.recents.indexOf(a.nome) - workout.recents.indexOf(b.nome)) : results);
+
+  function setFilter(next: string) { filter = filter === next ? '' : next; limit = PAGE; }
+  async function add(name: string) {
+    if (adding) return;
+    adding = true;
+    if (await workout.addExercise(routine, name, replace)) onclose();
+    adding = false;
+  }
+  function saveCustom() {
+    if (workout.addCustom(customName.trim(), customGroup.trim())) { search = customName.trim(); filter = ''; creating = false; customName = ''; }
+  }
+</script>
+
+<Sheet title={creating ? 'Novo exercício' : replacing ? 'Trocar exercício' : 'Adicionar exercício'} {onclose}>
+  {#snippet action()}
+    {#if creating}<button class="btn-text" type="button" onclick={saveCustom}>Criar</button>
+    {:else}<button class="btn-text" type="button" onclick={() => { creating = true; }}>Criar</button>{/if}
+  {/snippet}
+
+  {#if creating}
+    <ul class="group">
+      <li><label class="row"><span>Nome</span><input class="inline" maxlength="80" autocomplete="off" placeholder="Ex.: Remada unilateral" bind:value={customName} /></label></li>
+      <li><label class="row"><span>Grupo muscular</span><input class="inline" maxlength="40" autocomplete="off" bind:value={customGroup} /></label></li>
+    </ul>
+    <p class="section-note">Fica na sua biblioteca pessoal, em todos os aparelhos.</p>
+    <div class="custom-actions">
+      <button class="btn-primary" type="button" onclick={saveCustom}>Criar exercício</button>
+      <button class="btn-text" type="button" onclick={() => { creating = false; }}>Voltar para a biblioteca</button>
+    </div>
+  {:else}
+    {#if replacing}
+      <p class="replacing"><Icon name="Replace" size={18} /><span>Trocando <strong>{replacing.nome}</strong>{suggestion ? `. Sugestão: ${suggestion.nome}` : ''}.</span></p>
+    {/if}
+    <label class="search"><Icon name="Search" size={18} /><input type="search" placeholder="Buscar por nome, músculo ou aparelho" aria-label="Buscar exercício" bind:value={search} oninput={() => { limit = PAGE; }} /></label>
+    <div class="chips" role="group" aria-label="Filtros">
+      <button type="button" aria-pressed={!filter} onclick={() => { filter = ''; limit = PAGE; }}>Todos</button>
+      {#each FILTERS as item (item)}<button type="button" aria-pressed={filter === item} onclick={() => setFilter(item)}>{item}</button>{/each}
+    </div>
+    <p class="muted count" aria-live="polite">{plural(shown.length, 'exercício', 'exercícios')}{filter ? ` · ${filter}` : ''}</p>
+
+    {#if !shown.length}
+      <div class="empty">
+        <p>Nenhum exercício encontrado.</p>
+        <button class="btn-text" type="button" onclick={() => { creating = true; customName = search.trim(); }}>Criar "{search.trim() || 'exercício'}"</button>
+      </div>
+    {:else}
+      <ul class="group list">
+        {#each shown.slice(0, limit) as item (item.nome)}
+          {@const latest = workout.latest.get(item.nome)}
+          {@const favorite = workout.favorites.includes(item.nome)}
+          <li class="item">
+            <button class="row" type="button" disabled={adding} onclick={() => add(item.nome)} aria-label="{replacing ? 'Trocar por' : 'Adicionar'} {item.nome}">
+              <span class="pose" aria-hidden="true">{@html exercisePoseFrames(item)[0]}</span>
+              <span class="stack">
+                <span class="name">{item.nome}</span>
+                <small>{detailedExerciseGroup(item)} · {exerciseEquipment(item)}</small>
+                {#if latest}<small class="last num">Último: {formatWeight(latest.kg)} × {latest.reps}</small>{/if}
+              </span>
+            </button>
+            <button class="icon" class:on={favorite} type="button" aria-pressed={favorite} aria-label="Favoritar {item.nome}" onclick={() => workout.toggleFavorite(item.nome)}><Icon name="Star" size={20} /></button>
+            <button class="icon" type="button" aria-label="Como fazer {item.nome}" onclick={() => { detail = item.nome; }}><Icon name="Info" size={20} /></button>
+          </li>
+        {/each}
+      </ul>
+      {#if shown.length > limit}
+        <button class="btn-text more" type="button" onclick={() => { limit += PAGE; }}>Mostrar mais {Math.min(PAGE, shown.length - limit)}</button>
+      {/if}
+    {/if}
+  {/if}
+</Sheet>
+
+{#if detail}
+  <ExerciseDetail {workout} name={detail} onclose={() => { detail = ''; }} onadd={() => { const name = detail; detail = ''; void add(name); }} />
+{/if}
+
+<style>
+  .replacing { display: flex; gap: var(--gutter-sm); align-items: flex-start; margin: 0 0 var(--gutter-md); padding: var(--gutter-sm) var(--gutter-md); border-radius: var(--r); background: var(--primary-tint); color: var(--on-primary-tint); font-size: 0.875rem; }
+  .search { display: flex; align-items: center; gap: var(--gutter-sm); min-height: 44px; padding: 0 var(--gutter-md); margin-bottom: var(--gutter-sm); border-radius: var(--r); background: var(--card); color: var(--on-surface-variant); }
+  .search input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; outline: none; color: var(--on-surface); }
+  .count { margin: var(--gutter-sm) 0; }
+  .item { display: flex; align-items: center; padding-right: var(--gutter-xs); }
+  .item .row { flex: 1; min-width: 0; }
+  .group.list > li + li .row { padding-left: 0; }
+  .pose { flex: 0 0 48px; height: 56px; border-radius: var(--r-sm); background: var(--surface); padding: 2px; display: block; }
+  .pose :global(svg) { width: 100%; height: 100%; }
+  .row > .pose + * { flex: 1; min-width: 0; }
+  .name { font-weight: 500; }
+  .last { color: var(--primary-text) !important; }
+  .icon { flex: 0 0 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--on-surface-variant); cursor: pointer; }
+  .icon.on { color: var(--primary-text); }
+  .icon.on :global(svg) { fill: currentColor; }
+  .more { display: flex; margin: var(--gutter-md) auto 0; }
+  .empty { text-align: center; padding: var(--gutter-xl) 0; }
+  .empty p { margin: 0 0 var(--gutter-sm); }
+  .custom-actions { display: grid; gap: var(--gutter-sm); margin-top: var(--section); justify-items: center; }
+</style>

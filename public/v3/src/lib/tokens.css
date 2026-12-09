@@ -182,3 +182,15 @@ textarea.block { display: block; width: 100%; min-height: 96px; padding: var(--g
 .btn-danger-text { color: var(--error-text); }
 /* O texto depois do ícone (ou do horário) ocupa a linha; a seta fica na ponta. */
 .row > .icon-tile + *, .row > .time + * { flex: 1; min-width: 0; }
+
+/* Mapa muscular e poses dos exercícios (js/modules/muscle-map.js, exercise-poses.js) pintam com estas variáveis. */
+:root { --mol-neon: var(--primary-text); --mol-surface-soft: var(--outline-variant); --mol-border: var(--outline); --mol-muted: var(--on-surface-variant); --mol-text: var(--on-surface); }
+.muscle-map svg { display: block; width: 100%; height: auto; }
+.muscle-map .mol-muscle-caption { font-size: 12px; font-weight: 600; letter-spacing: 0.6px; fill: var(--on-surface-variant); }
+.btn-secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--gutter-sm); min-height: 50px; width: 100%; padding: 0 var(--gutter-md);
+  border: 0; border-radius: var(--r); background: var(--card); box-shadow: var(--shadow-card); color: var(--primary-text); font-weight: 600; text-decoration: none; cursor: pointer;
+  transition: transform 150ms var(--ease);
+}
+.btn-secondary:active { transform: scale(0.98); }
+.btn-primary:disabled, .btn-secondary:disabled { opacity: 0.6; cursor: default; }

@@ -6,10 +6,15 @@
   import { kcal, liters } from '../lib/format';
   import { getPet } from '../../../js/utils/pet.js';
   import { plural } from '../../../js/utils/plural.js';
+  import { activeWorkoutFrom } from '../../../js/utils/active-workout.js';
+  import { getLocalItem } from '../../../js/utils/storage.js';
+  import { currentWorkout } from './treino/workout.svelte';
 
   let { user }: { user: User } = $props();
   const today = $derived(loadToday(user.uid));
   const firstName = $derived((user.displayName || '').split(' ')[0]);
+  // Treino em andamento (neste app ou no antigo, mesmo rascunho): o cartão vira "Continuar".
+  const live = $derived(currentWorkout()?.session ? true : Boolean(activeWorkoutFrom(getLocalItem(`mol-workout-draft-${user.uid}`))));
   const ring = (eaten: number, goal: number) => Math.min(100, (eaten / goal) * 100);
 </script>
 
@@ -24,7 +29,7 @@
       {#if day.routine}
         <p class="big">{day.routine.name}</p>
         <p class="muted num">{plural(day.routine.exercises, 'exercício', 'exercícios')} · cerca de {day.routine.minutes} min</p>
-        <a class="btn-primary" href="/pages/treino.html"><Icon name="Dumbbell" size={20} />Começar treino</a>
+        <a class="btn-primary" href={live ? '#/treino?retomar=1' : `#/treino?rotina=${day.routine.id}`}><Icon name="Dumbbell" size={20} />{live ? 'Continuar treino' : 'Começar treino'}</a>
       {:else}
         <p class="muted">Você ainda não tem uma rotina.</p>
         <a class="btn-text" href="#/treino">Montar rotina</a>
