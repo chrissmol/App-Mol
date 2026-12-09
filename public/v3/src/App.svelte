@@ -2,7 +2,8 @@
   import type { User } from 'firebase/auth';
   import { watchProtectedPage } from '../../js/modules/auth.js';
   import Shell from './lib/Shell.svelte';
-  import { routeFrom } from './lib/route';
+  import { routeFrom, subFrom } from './lib/route';
+  import Overlays from './lib/Overlays.svelte';
   import Hoje from './screens/Hoje.svelte';
   import Treino from './screens/Treino.svelte';
   import Dieta from './screens/Dieta.svelte';
@@ -12,11 +13,13 @@
   const SCREENS = { hoje: Hoje, treino: Treino, dieta: Dieta, assistente: Assistente, voce: Voce };
 
   let user = $state<User | null>(null);
-  let current = $state(routeFrom(location.hash));
+  let hash = $state(location.hash);
+  const current = $derived(routeFrom(hash));
+  const path = $derived(subFrom(hash));
 
   $effect(() => watchProtectedPage((next: User) => { user = next; }, '/pages/login.html'));
   $effect(() => {
-    const sync = () => { current = routeFrom(location.hash); scrollTo(0, 0); };
+    const sync = () => { hash = location.hash; scrollTo(0, 0); };
     addEventListener('hashchange', sync);
     return () => removeEventListener('hashchange', sync);
   });
@@ -26,7 +29,14 @@
 </script>
 
 {#if user}
-  <Shell {current}><Screen {user} /></Shell>
+  <Shell {current}>
+    {#key hash.split('?')[0]}
+      <div class="screen">
+        {#if current === 'voce'}<Voce {user} {path} />{:else}<Screen {user} />{/if}
+      </div>
+    {/key}
+  </Shell>
+  <Overlays />
 {:else}
   <p class="loading" role="status">Abrindo o Mol…</p>
 {/if}

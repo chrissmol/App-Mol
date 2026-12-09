@@ -30,9 +30,11 @@ test('Mol novo: botão de enviar do assistente fica dentro da tela', async ({ pa
   expect(send.x + send.width).toBeLessThanOrEqual(width);
 });
 
-test('Mol novo: modo escuro escolhido em Você vale ao abrir de novo', async ({ page }) => {
+test('Mol novo: modo escuro escolhido em Ajustes vale ao abrir de novo', async ({ page }) => {
   await page.goto('/v3/#/voce');
-  await page.getByRole('radio', { name: 'Escuro' }).click();
+  await page.getByRole('link', { name: /Aparência/ }).click();
+  await expect(page.locator('h1')).toHaveText('Aparência');
+  await page.getByRole('radio', { name: 'Escuro', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -48,4 +50,33 @@ test('Mol novo: no fim da rolagem o botão flutuante não cobre nada', async ({ 
   await page.getByRole('button', { name: 'Abrir menu' }).click();
   await page.getByRole('dialog').getByRole('link', { name: 'Dieta' }).click();
   await expect(page.locator('h1')).toHaveText('Dieta');
+});
+
+test('Mol novo: todos os Ajustes abrem no visual novo, sem ir para a página antiga', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/v3/#/voce');
+  for (const name of ['Aparência', 'Acessibilidade', 'Experiência', 'Dispositivo e app', 'Conta']) {
+    await page.getByRole('link', { name: new RegExp(`^${name}`) }).click();
+    await expect(page.locator('h1')).toHaveText(name);
+    expect(page.url()).toContain('/v3/');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name).toBeLessThanOrEqual(0);
+    await page.getByRole('link', { name: 'Você' }).and(page.locator('header a')).click();
+    await expect(page.locator('h1')).toHaveText('Você');
+  }
+  expect(errors).toEqual([]);
+});
+
+test('Mol novo: texto ampliado em Acessibilidade aumenta a fonte', async ({ page }) => {
+  await page.goto('/v3/#/voce/ajustes/acessibilidade');
+  await page.getByRole('switch', { name: /Texto ampliado/ }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-large-text', 'true');
+});
+
+test('Mol novo: Sair pede confirmação no alerta novo', async ({ page }) => {
+  await page.goto('/v3/#/voce/ajustes/conta');
+  await page.getByRole('button', { name: 'Sair desta conta' }).click();
+  await expect(page.getByRole('dialog', { name: 'Sair desta conta?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.locator('h1')).toHaveText('Conta');
 });

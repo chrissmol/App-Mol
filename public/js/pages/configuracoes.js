@@ -1,9 +1,10 @@
 import brand from '@brand';
 import { setupAppShell } from '../utils/app-shell.js';
-import { auth, getDb, googleProvider } from '../config/firebase-config.js';
+import { auth, getDb } from '../config/firebase-config.js';
 const db = await getDb();
-import { EmailAuthProvider, deleteUser, reauthenticateWithCredential, reauthenticateWithPopup, signOut } from 'firebase/auth';
-import { clearIndexedDbPersistence, collection, doc, getDoc, getDocs, query, setDoc, terminate, waitForPendingWrites, where, writeBatch } from 'firebase/firestore';
+import { deleteUser, signOut } from 'firebase/auth';
+import { clearIndexedDbPersistence, doc, getDoc, setDoc, terminate, waitForPendingWrites } from 'firebase/firestore';
+import { accountErrorMessage as authErrorMessage, clearTemporaryData, deleteUserData, exportUserData, isIosDevice, isStandalone, reauthenticate, updateApplication } from '../modules/account.js';
 import { activateDialog, confirmAction, escapeHTML, setButtonLoading, showToast } from '../utils/ui.js';
 import { applyAccessibilityPreferences, getAccessibilityPreferences, saveAccessibilityPreferences, syncAccessibilityForUser } from '../utils/accessibility.js';
 import { applyLanguage, supportedLanguages } from '../utils/language.js';
@@ -70,9 +71,6 @@ function openConfigViewFromHash() {
 openConfigViewFromHash();
 window.addEventListener('hashchange', openConfigViewFromHash);
 
-const isStandalone = () => window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
-const isIosDevice = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
 function renderInstallCard() {
   const card = $('install-card');
   const button = $('install-app');
@@ -126,24 +124,6 @@ async function installApplication() {
     setButtonLoading(button, false, original);
     window.lucide?.createIcons();
   }
-}
-
-async function updateApplication() {
-  if (!navigator.onLine) throw new Error('Conecte-se à internet para atualizar o aplicativo.');
-  if ('caches' in window) {
-    const cacheNames = await caches.keys();
-    await Promise.all(cacheNames.map(name => caches.delete(name)));
-  }
-  const registration = await navigator.serviceWorker?.getRegistration?.();
-  await registration?.unregister?.();
-  location.reload();
-}
-
-function clearTemporaryData() {
-  removeLocalItemsWithPrefix('mol-profile-cache-');
-  removeLocalItemsWithPrefix('mol-progress-cache-');
-  removeLocalItemsWithPrefix('mol-history-cache-');
-  try { window.sessionStorage.clear(); } catch { /* armazenamento pode estar indisponível */ }
 }
 
 $('refresh-app')?.addEventListener('click', async () => {
@@ -400,58 +380,6 @@ $('test-reminder').onclick = async () => {
   try { await sendTestReminder(); showToast('Lembrete enviado.', 'success'); }
   catch (error) { showToast(error.message || 'Não foi possível enviar o lembrete.'); }
 };
-async function deleteUserData(user) {
-  const names = ['treinos', 'sessoes', 'pesos'];
-  const dietReference = doc(db, 'dietas', user.uid);
-  // Todas as leituras terminam antes da primeira exclusão, evitando apagar só parte dos dados por falha de consulta.
-  const [snapshots, diet] = await Promise.all([
-    Promise.all(names.map(name => getDocs(query(collection(db, name), where('userId', '==', user.uid))))),
-    getDoc(dietReference)
-  ]);
-  for (const snapshot of snapshots) {
-    for (let index = 0; index < snapshot.docs.length; index += 450) {
-      const batch = writeBatch(db);
-      snapshot.docs.slice(index, index + 450).forEach(item => batch.delete(item.ref));
-      await batch.commit();
-    }
-  }
-  const finalBatch = writeBatch(db);
-  if (diet.exists()) finalBatch.delete(dietReference);
-  finalBatch.delete(doc(db, 'users', user.uid));
-  // As regras liberam delete do próprio presence/{uid}, mas ele nunca era
-  // apagado aqui — sobrava indefinidamente com nome/e-mail da conta excluída.
-  finalBatch.delete(doc(db, 'presence', user.uid));
-  await finalBatch.commit();
-}
-
-async function exportUserData(user) {
-  const names = ['treinos', 'sessoes', 'pesos'];
-  const [collections, profile, diet] = await Promise.all([
-    Promise.all(names.map(name => getDocs(query(collection(db, name), where('userId', '==', user.uid))))),
-    getDoc(doc(db, 'users', user.uid)),
-    getDoc(doc(db, 'dietas', user.uid))
-  ]);
-  const toDocs = snapshot => snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
-  const payload = {
-    exportadoEm: new Date().toISOString(),
-    conta: { uid: user.uid, email: user.email },
-    perfil: profile.exists() ? profile.data() : null,
-    dieta: diet.exists() ? diet.data() : null,
-    treinos: toDocs(collections[0]),
-    sessoes: toDocs(collections[1]),
-    pesos: toDocs(collections[2])
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `mol-dados-${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-
 function requestPassword() {
   return new Promise(resolve => {
     const modal = document.createElement('div');
@@ -469,28 +397,6 @@ function requestPassword() {
     input.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); close(input.value); } };
     modal.onclick = event => { if (event.target === modal) close(''); };
   });
-}
-
-async function reauthenticate(user) {
-  if (user.providerData.some(provider => provider.providerId === 'google.com')) {
-    await reauthenticateWithPopup(user, googleProvider);
-    return;
-  }
-  if (user.providerData.some(provider => provider.providerId === 'password')) {
-    const password = await requestPassword();
-    if (!password) throw new Error('Exclusão cancelada.');
-    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
-    return;
-  }
-  throw new Error('Entre novamente antes de excluir sua conta.');
-}
-
-function authErrorMessage(error, fallback) {
-  if (error?.code === 'auth/wrong-password' || error?.code === 'auth/invalid-credential') return 'Senha incorreta.';
-  if (error?.code === 'auth/popup-closed-by-user') return 'Confirmação cancelada.';
-  if (error?.code === 'auth/popup-blocked') return 'O navegador bloqueou a confirmação. Libere pop-ups para o Mol e tente novamente.';
-  if (error?.code === 'auth/requires-recent-login') return 'Entre novamente e tente de novo.';
-  return error?.message || fallback;
 }
 
 function renderPetChoice(user) {
@@ -549,7 +455,7 @@ watchProtectedPage(async user => {
     const button = $('export-data');
     setButtonLoading(button, true);
     try {
-      await exportUserData(user);
+      await exportUserData(db, user);
       showToast('Dados exportados.', 'success');
     } catch (error) {
       showToast(authErrorMessage(error, 'Não foi possível exportar seus dados.'));
@@ -581,8 +487,8 @@ watchProtectedPage(async user => {
     const button = $('delete-account');
     setButtonLoading(button, true);
     try {
-      await reauthenticate(user);
-      await deleteUserData(user);
+      await reauthenticate(user, requestPassword);
+      await deleteUserData(db, user);
       await deleteUser(user);
       removeLocalItemsWithPrefix('mol-');
       location.href = './login.html';

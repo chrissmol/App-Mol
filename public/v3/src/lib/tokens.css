@@ -16,8 +16,9 @@
   --shadow-card: 0 2px 12px rgba(25, 28, 28, 0.04);
   --shadow-float: 0 8px 28px rgba(25, 28, 28, 0.16);
 
-  --font: Inter, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* Fonte do sistema: SF Pro no iPhone/Mac, Segoe UI no Windows, Roboto no Android e na TV. */
+  --font: system-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   --gutter-xs: 4px;
   --gutter-sm: 8px;
@@ -61,6 +62,12 @@
 html { -webkit-text-size-adjust: 100%; }
 /* TV: tudo em rem cresce junto para leitura a 3 metros. */
 @media (min-width: 1800px) { html { font-size: 125%; } }
+/* Ajustes > Acessibilidade (mesma chave do app atual). */
+:root[data-large-text='true'] { font-size: 112.5%; }
+@media (min-width: 1800px) { :root[data-large-text='true'] { font-size: 140%; } }
+:root[data-high-contrast='true'] { --on-surface-variant: #3A3D3C; --outline: #A9AEAC; }
+:root[data-high-contrast='true'][data-theme='dark'] { --on-surface-variant: #D0D5D2; --outline: #5A615E; }
+:root[data-reduce-motion='true'] *, :root[data-reduce-motion='true'] *::before, :root[data-reduce-motion='true'] *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 body {
   margin: 0;
   min-height: 100dvh;
@@ -112,3 +119,45 @@ a { color: var(--primary-text); }
 .row > :first-child { flex: 1; min-width: 0; }
 .row .trail { color: var(--on-surface-variant); display: inline-flex; align-items: center; gap: var(--gutter-xs); }
 .row[aria-pressed='true'] .trail, .row[aria-checked='true'] .trail { color: var(--primary-text); }
+
+/* Ajustes > Aparência: estilo, densidade e cards (mesma preferência do app atual), sem trocar o verde de ação. */
+:root[data-visual-style='gamer'][data-theme='dark'] { --primary-text: #5CF2A4; --surface: #07100C; --card: #0F1A15; --outline: #1F3A2D; }
+:root[data-visual-style='gamer'][data-theme='light'] { --primary-text: #0A7A48; --primary-tint: #D3F5E3; }
+:root[data-visual-style='cave'][data-theme='dark'] { --surface: #000000; --card: #111312; --outline: #232624; --outline-variant: #1A1C1B; }
+:root[data-visual-style='cave'][data-theme='light'] { --surface: #E6E8E7; --card: #F7F8F7; }
+:root[data-card-style='discreet'] { --shadow-card: none; }
+:root[data-card-style='discreet'] .card, :root[data-card-style='discreet'] .group { border: 1px solid var(--outline); }
+:root[data-card-style='neon'] .card, :root[data-card-style='neon'] .group { border: 1px solid color-mix(in srgb, var(--primary-text) 45%, transparent); box-shadow: 0 0 18px color-mix(in srgb, var(--primary-text) 18%, transparent); }
+:root[data-density='compact'] .row { min-height: 44px; padding-top: var(--gutter-xs); padding-bottom: var(--gutter-xs); }
+:root[data-density='compact'] .card { padding: var(--gutter-md); }
+
+/* Interruptor estilo iOS: é um checkbox de verdade (leitor de tela e teclado funcionam). */
+.switch {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; margin: 0; cursor: pointer;
+  width: 51px; height: 31px; border-radius: 9999px; background: var(--outline); transition: background 200ms var(--ease);
+}
+.switch::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 9999px;
+  background: #FFFFFF; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); transition: transform 200ms var(--ease);
+}
+.switch:checked { background: var(--primary); }
+.switch:checked::after { transform: translateX(20px); }
+.switch:disabled { opacity: 0.5; cursor: default; }
+
+.row .stack { display: flex; flex-direction: column; gap: 2px; padding: var(--gutter-xs) 0; }
+.row .stack small { color: var(--on-surface-variant); font-size: 0.8125rem; line-height: 1.125rem; }
+.row .icon-tile {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--r-sm);
+  background: var(--primary); color: var(--on-primary);
+}
+.row:disabled { cursor: default; opacity: 0.6; }
+.row.danger { color: var(--error-text); }
+.section-title { margin: var(--section) 0 var(--gutter-sm) var(--gutter-lg); font-size: 0.8125rem; font-weight: 400; color: var(--on-surface-variant); text-transform: uppercase; letter-spacing: 0.3px; }
+.section-note { margin: var(--gutter-sm) var(--gutter-lg) 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--on-surface-variant); }
+.field { background: none; border: 0; text-align: right; color: var(--on-surface-variant); min-height: 44px; }
+@media (hover: hover) { .row:not(:disabled):hover { background: color-mix(in srgb, var(--on-surface) 4%, transparent); } }
+.row:not(:disabled):active { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
+
+/* Entrada de tela: desliza de leve, como o "push" do iOS. */
+.screen { animation: screen-in 280ms var(--ease-sheet); }
+@keyframes screen-in { from { opacity: 0; transform: translateX(12px); } }
