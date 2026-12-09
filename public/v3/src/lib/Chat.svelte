@@ -304,7 +304,7 @@
   .chat { display: flex; flex-direction: column; gap: var(--gutter-md); min-height: 100%; }
   .notice { display: grid; grid-template-columns: auto 1fr; gap: var(--gutter-xs) var(--gutter-sm); align-items: start; padding: var(--gutter-md); border-radius: var(--r-lg); background: var(--card); box-shadow: var(--shadow-card); font-size: 0.9375rem; color: var(--on-surface-variant); }
   .notice p { margin: 0; line-height: 1.25rem; }
-  .notice .btn-text { grid-column: 2; justify-self: start; padding-left: 0; min-height: 36px; }
+  .notice .btn-text { grid-column: 2; justify-self: start; padding-left: 0; min-height: 44px; }
   .notice strong { color: var(--on-surface); }
   .notice :global(svg) { flex: none; margin-top: 2px; }
   .top { display: flex; justify-content: flex-end; }
@@ -324,7 +324,7 @@
   .avatar { flex: none; width: 32px; height: 32px; border-radius: 9999px; object-fit: cover; background: var(--card); }
   .mark { display: grid; place-items: center; background: var(--primary-tint); color: var(--on-primary-tint); }
   .sources { font-size: 0.8125rem; color: var(--on-surface-variant); margin-top: 8px !important; }
-  .action { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--primary-text); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+  .action { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--primary-text); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
   .typing { display: inline-flex; gap: 4px; padding: 6px 0; }
   .typing span:not(.sr-only) { width: 7px; height: 7px; border-radius: 9999px; background: var(--on-surface-variant); animation: dot 1.2s infinite ease-in-out; }
   .typing span:nth-child(2) { animation-delay: 0.15s; }
@@ -355,10 +355,10 @@
   .disclaimer { margin: 0; max-width: 40ch; font-size: 0.75rem; color: var(--on-surface-variant); }
   .composer { position: sticky; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gutter-xs); margin-top: auto; padding: var(--gutter-sm) 0 var(--gutter-xs); background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
   /* Na tela cheia do celular a caixa deixa livre o canto do botão flutuante. */
-  @media (max-width: 1023px) { .page .composer { padding-right: calc(var(--fab) + var(--gutter-md)); padding-bottom: calc(var(--gutter-md) + env(safe-area-inset-bottom)); } }
+  @media (max-width: 1023px) { .page .composer { padding-bottom: calc(var(--gutter-md) + env(safe-area-inset-bottom)); } }
   .attachment { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 9999px; background: var(--card); font-size: 0.9375rem; justify-self: start; max-width: 100%; }
   .attachment span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .attachment button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 9999px; background: none; color: var(--on-surface-variant); cursor: pointer; }
+  .attachment button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 9999px; background: none; color: var(--on-surface-variant); cursor: pointer; }
   .row-in { display: flex; align-items: flex-end; gap: var(--gutter-xs); padding: 4px; border: 1px solid var(--outline); border-radius: 24px; background: var(--card); }
   textarea { flex: 1; min-width: 0; width: 100%; min-height: 40px; max-height: 160px; padding: 9px 4px; border: 0; background: none; color: var(--on-surface); resize: none; line-height: 1.35; outline-offset: 0; }
   .icon, .send { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 9999px; cursor: pointer; }

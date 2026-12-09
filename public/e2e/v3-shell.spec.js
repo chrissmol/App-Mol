@@ -40,13 +40,13 @@ test('Mol novo: modo escuro escolhido em Ajustes vale ao abrir de novo', async (
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-test('Mol novo: no fim da rolagem o botão flutuante não cobre nada', async ({ page, isMobile }) => {
+test('Mol novo: botão de menu fica no topo, ao lado do título, sem cobrir nada', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'No PC a navegação é a barra lateral.');
   await page.goto('/v3/#/voce');
+  const menu = await page.getByRole('button', { name: 'Abrir menu' }).boundingBox();
+  const h1 = await page.locator('main h1').boundingBox();
+  expect(menu.y + menu.height).toBeLessThanOrEqual(h1.y);
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-  const fab = await page.getByRole('button', { name: 'Abrir menu' }).boundingBox();
-  const last = await page.locator('main .group').last().boundingBox();
-  expect(last.y + last.height).toBeLessThanOrEqual(fab.y);
   await page.getByRole('button', { name: 'Abrir menu' }).click();
   await page.getByRole('dialog').getByRole('link', { name: 'Dieta' }).click();
   await expect(page.locator('h1')).toHaveText('Dieta');
@@ -223,17 +223,33 @@ test('Mol novo: assistente responde na tela e abre em folha na Dieta e no Treino
   await expect(page.getByRole('dialog', { name: 'Assistente do treino' })).toBeVisible();
 });
 
-// O botão flutuante e a barra do topo só existem no celular (no PC e na TV a navegação fica na lateral).
+// A barra do topo só existe no celular (no PC e na TV a navegação fica na lateral).
 test.describe('Mol novo no tamanho de celular', () => {
   test.use({ viewport: { width: 393, height: 852 } });
-  test('botão flutuante sai da frente ao rolar para baixo e o topo ganha o título pequeno', async ({ page }) => {
-  await page.goto('/v3/#/dieta');
-  await expect(page.locator('h1')).toHaveText('Dieta');
-  await page.mouse.wheel(0, 500);
-  await expect(page.locator('.fab')).toHaveClass(/hidden/);
-  await expect(page.locator('.bar')).toHaveClass(/show/);
-  await page.mouse.wheel(0, -200);
-  await expect(page.locator('.fab')).not.toHaveClass(/hidden/);
+  test('ao rolar, o topo ganha o título pequeno e o menu continua à mão', async ({ page }) => {
+    await page.goto('/v3/#/dieta');
+    await expect(page.locator('h1')).toHaveText('Dieta');
+    await page.mouse.wheel(0, 500);
+    await expect(page.locator('.bar')).toHaveClass(/show/);
+    await expect(page.getByRole('button', { name: 'Abrir menu' })).toBeInViewport();
+  });
+
+  test('faixa do descanso fica no topo e o conteúdo começa abaixo dela', async ({ page }) => {
+    await page.goto('/v3/#/treino');
+    await page.getByRole('button', { name: 'Começar' }).click();
+    await page.getByLabel(/Carga em kg da série 1/).fill('80');
+    await page.getByLabel(/Repetições da série 1/).fill('10');
+    const done = page.getByRole('button', { name: 'Concluir série 1' });
+    await done.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    const before = (await done.boundingBox()).y;
+    await done.click();
+    await expect(page.locator('.bar .dock')).toBeVisible();
+    // A série tocada continua sob o dedo quando a faixa aparece.
+    expect(Math.abs((await done.boundingBox()).y - before)).toBeLessThanOrEqual(4);
+    await page.evaluate(() => scrollTo(0, 0));
+    const strip = await page.locator('.bar .dock').boundingBox();
+    const top = await page.locator('main').evaluate(el => el.firstElementChild.getBoundingClientRect().top);
+    expect(strip.y + strip.height).toBeLessThanOrEqual(top);
   });
 });
 
@@ -241,14 +257,4 @@ test('Mol novo: rotina aberta por link direto já mostra o nome e não pede para
   await page.goto('/v3/#/treino/rotina/routine-upper');
   await expect(page.getByRole('textbox', { name: 'Nome' })).toHaveValue('Upper');
   await expect(page.getByRole('button', { name: 'Salvar detalhes' })).toHaveCount(0);
-});
-
-test('Mol novo: botão flutuante sai da frente enquanto o teclado está aberto', async ({ page }) => {
-  await page.goto('/v3/#/assistente');
-  const fab = page.getByRole('button', { name: 'Abrir menu' });
-  await expect(fab).not.toHaveClass(/hidden/);
-  await page.getByRole('textbox').last().focus();
-  await expect(fab).toHaveClass(/hidden/);
-  await page.locator('h1').click();
-  await expect(fab).not.toHaveClass(/hidden/);
 });

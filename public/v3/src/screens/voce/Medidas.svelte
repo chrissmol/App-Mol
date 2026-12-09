@@ -56,7 +56,7 @@
       {#each FIELDS as [key, label] (key)}
         <li><label class="row">
           <span>{label}</span>
-          <input class="inline num" inputmode="decimal" placeholder={lengthUnit()} bind:value={values[key]} autocomplete="off" />
+          <input class="inline num" inputmode="decimal" placeholder="–" bind:value={values[key]} autocomplete="off" />
           <span class="unit">{lengthUnit()}</span>
         </label></li>
       {/each}

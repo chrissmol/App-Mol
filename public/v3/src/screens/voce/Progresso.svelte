@@ -190,7 +190,7 @@
   .top .btn-text { gap: 6px; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm); margin-bottom: var(--gutter-lg); flex-wrap: wrap; }
   .segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: 10px; background: var(--outline-variant); }
-  .segmented button { min-height: 36px; min-width: 76px; padding: 0 var(--gutter-md); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); }
+  .segmented button { min-height: 40px; min-width: 76px; padding: 0 var(--gutter-md); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); }
   .segmented button[aria-pressed='true'] { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; }
   .layout, .col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gutter-lg); align-content: start; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter-sm); text-align: center; }

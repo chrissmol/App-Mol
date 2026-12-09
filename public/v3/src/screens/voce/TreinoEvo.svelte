@@ -129,7 +129,7 @@
   .goal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-md); }
   .goal-head h2 { margin: 0; }
   .stepper { display: flex; align-items: center; gap: var(--gutter-xs); padding: 2px; border-radius: 10px; background: var(--outline-variant); }
-  .stepper button { display: grid; place-items: center; width: 44px; height: 36px; border: 0; border-radius: 8px; background: var(--card); color: var(--primary-text); cursor: pointer; }
+  .stepper button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: var(--card); color: var(--primary-text); cursor: pointer; }
   .stepper button:disabled { color: var(--on-surface-variant); opacity: 0.5; cursor: default; }
   .stepper span { min-width: 32px; text-align: center; font-weight: 600; }
   .track { height: 8px; margin: var(--gutter-md) 0 var(--gutter-sm); border-radius: 9999px; background: var(--outline-variant); overflow: hidden; }

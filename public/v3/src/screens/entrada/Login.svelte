@@ -107,6 +107,12 @@
       <p class="muted">Treino, dieta e evolução em um só lugar.</p>
     </header>
 
+    <!-- Concordância antes dos botões: o aviso de "marque a caixa" aparece logo abaixo dela. -->
+    <label class="consent">
+      <input bind:this={consentBox} type="checkbox" bind:checked={consent} />
+      <span>Li e concordo com os <button type="button" class="legal" onclick={event => { event.preventDefault(); openLegal('terms'); }}>Termos de Uso</button> e a <button type="button" class="legal" onclick={event => { event.preventDefault(); openLegal('privacy'); }}>Política de Privacidade</button>. Autorizo o tratamento dos meus dados de saúde (treino, alimentação, medidas e fotos) e o envio das minhas mensagens ao assistente (Google Gemini) para o funcionamento do app.</span>
+    </label>
+
     {#if message}
       <p class="message" class:ok={message.ok} role={message.ok ? 'status' : 'alert'}><Icon name={message.ok ? 'CircleCheck' : 'Info'} size={18} />{message.text}</p>
     {/if}
@@ -138,10 +144,6 @@
     </div>
     <button class="btn-text center" type="button" disabled={busy !== ''} onclick={link}>{busy === 'link' ? 'Enviando…' : 'Entrar com link por e-mail, sem senha'}</button>
 
-    <label class="consent">
-      <input bind:this={consentBox} type="checkbox" bind:checked={consent} />
-      <span>Li e concordo com os <button type="button" class="legal" onclick={event => { event.preventDefault(); openLegal('terms'); }}>Termos de Uso</button> e a <button type="button" class="legal" onclick={event => { event.preventDefault(); openLegal('privacy'); }}>Política de Privacidade</button>. Autorizo o tratamento dos meus dados de saúde (treino, alimentação, medidas e fotos) e o envio das minhas mensagens ao assistente (Google Gemini) para o funcionamento do app.</span>
-    </label>
   </div>
 </main>
 

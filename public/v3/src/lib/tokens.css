@@ -28,7 +28,7 @@
   --section: 32px;
   --fab: 52px;
   /* Espaço livre no fim de toda tela: o botão flutuante nunca cobre o último item. */
-  --bottom-safe: calc(96px + env(safe-area-inset-bottom));
+  --bottom-safe: calc(var(--gutter-xl) + env(safe-area-inset-bottom));
 
   --r-sm: 8px;
   --r: 12px;
@@ -60,7 +60,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+/* manipulation: dois toques rápidos (marcar e desmarcar série) não dão zoom; o gesto de pinça continua. */
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 /* TV: tudo em rem cresce junto para leitura a 3 metros. */
 @media (min-width: 1800px) { html { font-size: 125%; } }
 /* Ajustes > Acessibilidade (mesma chave do app atual). */
@@ -173,7 +174,7 @@ a { color: var(--primary-text); }
 textarea.block { display: block; width: 100%; min-height: 96px; padding: var(--gutter-md) var(--gutter-lg); border: 0; background: none; resize: vertical; color: var(--on-surface); }
 .chips { display: flex; gap: var(--gutter-sm); overflow-x: auto; padding: 2px 2px var(--gutter-xs); scrollbar-width: none; }
 .chips button {
-  flex: none; min-height: 36px; padding: 0 var(--gutter-md); border: 1px solid var(--outline); border-radius: 9999px;
+  flex: none; min-height: 44px; padding: 0 var(--gutter-md); border: 1px solid var(--outline); border-radius: 9999px;
   background: var(--card); color: var(--on-surface); font-size: 0.9375rem; cursor: pointer;
 }
 .chips button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
@@ -212,6 +213,6 @@ textarea.block { display: block; width: 100%; min-height: 96px; padding: var(--g
 .empty-state .btn-text { margin-top: var(--gutter-xs); }
 /* Seletor segmentado do iOS: fundo cinza e a opção escolhida em branco. */
 .segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: 10px; background: var(--outline-variant); }
-.segmented button { min-height: 36px; min-width: 76px; padding: 0 var(--gutter-md); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); }
+.segmented button { min-height: 40px; min-width: 76px; padding: 0 var(--gutter-md); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); }
 .segmented button[aria-pressed='true'] { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; }
 :root[data-theme='dark'] .segmented button[aria-pressed='true'] { background: #636366; }
