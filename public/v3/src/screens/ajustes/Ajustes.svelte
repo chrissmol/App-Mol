@@ -145,7 +145,7 @@
     if (!await confirmAction({ title: 'Sair desta conta?', message: 'Você vai precisar entrar de novo para ver seus dados.', confirmText: 'Sair' })) return;
     clearUserCaches();
     await logout();
-    location.replace('/pages/login.html');
+    location.replace('/v3/');
   }
   async function removeAccount() {
     if (!await confirmAction({ title: 'Excluir conta?', message: 'Perfil, treinos, sessões, pesos e dieta serão apagados para sempre.', confirmText: 'Excluir', danger: true })) return;
@@ -155,7 +155,7 @@
       await deleteUserData(await getDb(), user);
       await deleteUser(user);
       removeLocalItemsWithPrefix('mol-');
-      location.replace('/pages/login.html');
+      location.replace('/v3/');
     } catch (error) {
       busy = '';
       if ((error as Error)?.message !== 'Exclusão cancelada.') toast(accountErrorMessage(error, 'Não foi possível excluir a conta.'));

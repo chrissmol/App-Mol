@@ -178,3 +178,47 @@ test('Mol novo: Você abre Evolução, Histórico, Progresso e Dados pessoais no
   }
   expect(errors).toEqual([]);
 });
+
+test.describe('Mol novo: entrada sem conta', () => {
+  test.beforeEach(async ({ page }) => { await page.addInitScript(() => localStorage.removeItem('__mol_e2e_user')); });
+  test('Entrar aparece no visual novo e pede a concordância antes de seguir', async ({ page }) => {
+    await page.goto('/v3/#/hoje');
+    await expect(page.getByRole('button', { name: 'Continuar com Google' })).toBeVisible();
+    expect(page.url()).toContain('/v3/');
+    await page.getByPlaceholder('E-mail').fill('teste@example.com');
+    await page.locator('main input[autocomplete=current-password]').fill('123456');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('Marque a caixa');
+  });
+});
+
+test('Mol novo: conta nova passa pelas boas-vindas e chega ao plano', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('__mol_e2e_new_user', '1'));
+  await page.goto('/v3/#/hoje');
+  await expect(page.getByRole('heading', { name: 'Quem vai te acompanhar?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByText('Ganhar massa').click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByText('Masculino').click();
+  await page.locator('input[type=date]').fill('1990-05-10');
+  await page.getByPlaceholder('175').fill('178');
+  await page.getByPlaceholder('80').fill('82');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByText('Fico em pé').click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByText(/kcal/).first()).toBeVisible();
+  await page.getByRole('link', { name: 'Começar a usar o Mol' }).click();
+  await expect(page.getByRole('heading', { name: 'Treino de hoje' })).toBeVisible();
+});
+
+test('Mol novo: assistente responde na tela e abre em folha na Dieta e no Treino', async ({ page }) => {
+  await page.goto('/v3/#/assistente');
+  await page.getByRole('button', { name: 'Como está a minha dieta hoje?' }).click();
+  await expect(page.getByRole('button', { name: 'Copiar resposta' })).toBeVisible();
+  await page.goto('/v3/#/dieta');
+  await page.getByRole('button', { name: 'Ajustar com o assistente' }).click();
+  await expect(page.getByRole('dialog', { name: 'Assistente da dieta' })).toBeVisible();
+  await page.goto('/v3/#/treino');
+  await page.getByRole('button', { name: 'Montar ou ajustar com o assistente' }).click();
+  await expect(page.getByRole('dialog', { name: 'Assistente do treino' })).toBeVisible();
+});

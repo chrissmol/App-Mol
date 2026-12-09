@@ -127,8 +127,7 @@ export function resetPassword(email) {
 }
 
 /** Envia o link de acesso sem senha; a página de login conclui a entrada ao abrir o link. */
-export function sendEmailLink(email) {
-  const url = `${window.location.origin}/pages/login.html`;
+export function sendEmailLink(email, url = `${window.location.origin}/pages/login.html`) {
   return authReady.then(() => sendSignInLinkToEmail(auth, email, { url, handleCodeInApp: true }));
 }
 

@@ -83,7 +83,7 @@
     if (!await confirmAction({ title: 'Sair desta conta?', message: 'Você vai precisar entrar de novo para ver seus dados.', confirmText: 'Sair' })) return;
     clearUserCaches();
     await logout();
-    location.replace('/pages/login.html');
+    location.replace('/v3/');
   }
 </script>
 
