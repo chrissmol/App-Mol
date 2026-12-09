@@ -91,6 +91,12 @@
   </div>
 {/if}
 
+<h2 class="section-title">Acompanhar</h2>
+<ul class="group">
+  <li><a class="row" href="#/voce/historico?de=treino"><span class="icon-tile"><Icon name="CalendarDays" size={18} /></span><span>Histórico</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
+  <li><a class="row" href="#/voce/progresso?de=treino"><span class="icon-tile"><Icon name="TrendingUp" size={18} /></span><span>Progresso</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
+</ul>
+
 {#if sheet === 'new'}<NewRoutine {workout} onclose={() => { sheet = null; }} />{/if}
 {#if sheet === 'templates'}<Templates {workout} onclose={() => { sheet = null; }} />{/if}
 {#if menu}

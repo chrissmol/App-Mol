@@ -144,3 +144,37 @@ test('Mol novo: biblioteca do Treino busca, mostra como fazer e adiciona exercí
   await expect(page.getByText('Exercício adicionado.')).toBeVisible();
   await expect(page.getByRole('heading', { name: /Rosca/ })).toBeVisible();
 });
+
+test('Mol novo: Você abre Evolução, Histórico, Progresso e Dados pessoais no visual novo', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    const day = n => new Date(Date.now() - n * 86400000).toISOString();
+    const session = (n, kg) => ({ nomeRotina: 'Upper', rotinaId: 'routine-upper', concluidoEm: day(n), exercicios: [{ nome: 'Supino reto', grupo: 'Peito', series: [{ kg, reps: 8, concluida: true }] }] });
+    localStorage.setItem('__mol_e2e_sessions', JSON.stringify([['a', session(1, 80)], ['b', session(8, 70)]]));
+    localStorage.setItem('__mol_e2e_weights', JSON.stringify([['w1', { pesoKg: 82, registradoEm: day(9) }], ['w2', { pesoKg: 80, registradoEm: day(1) }]]));
+  });
+  await page.goto('/v3/#/voce');
+  await page.getByRole('link', { name: /Histórico/ }).click();
+  await expect(page.getByRole('heading', { name: 'Histórico', level: 1 })).toBeVisible();
+  await page.locator('summary').first().click();
+  await expect(page.getByRole('link', { name: 'Treinar de novo' })).toHaveAttribute('href', '#/treino?rotina=routine-upper');
+  await page.goto('/v3/#/voce/progresso');
+  await expect(page.getByText('Supino reto').first()).toBeVisible();
+  await page.goto('/v3/#/voce/evolucao/peso');
+  await expect(page.getByText('80 kg').first()).toBeVisible();
+  for (const tab of ['Medidas', 'Treino', 'Conquistas']) {
+    await page.getByRole('tab', { name: tab }).click();
+    await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+  }
+  await expect(page.getByText(/desbloqueadas/)).toBeVisible();
+  await page.goto('/v3/#/voce/dados');
+  await page.getByRole('combobox', { name: 'Objetivo' }).selectOption('Hipertrofia');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /Dados salvos|Selecione/ })).toBeVisible();
+  for (const path of ['voce/historico', 'voce/progresso', 'voce/evolucao/peso', 'voce/dados']) {
+    await page.goto(`/v3/#/${path}`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
+  }
+  expect(errors).toEqual([]);
+});
