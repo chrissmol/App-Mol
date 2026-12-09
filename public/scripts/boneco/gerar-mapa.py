@@ -32,7 +32,7 @@ fundo = np.isin(cc, list(bordas))
 dist, (iy, ix) = ndi.distance_transform_edt(zona < 0, return_indices=True)
 final = np.where((zona >= 0) | ((dist <= 3) & ~fundo & (lum < 200)), zona[iy, ix] + 1, 0)
 final = np.where((final == 0) & ~fundo, 12, final)
-linha = np.clip((118 - lum) / 55, 0, 1) * ~fundo
+linha = np.clip((100 - lum) / 45, 0, 1) ** 1.6 * ~fundo  # linha fina e suave: só o traço escuro do desenho
 
 # recorta a área dos dois bonecos e reduz (zona por vizinho mais próximo, linha suavizada)
 ys, xs = np.where(~fundo); y0, y1, x0, x1 = ys.min() - 8, ys.max() + 8, xs.min() - 8, xs.max() + 8

@@ -14,8 +14,8 @@
   // Ordem das zonas no canal R do mapa (1..11), igual à de scripts/boneco/gerar-mapa.py.
   const ORDER = ['peito', 'costas', 'ombros', 'abdomen', 'biceps', 'triceps', 'antebraco', 'quadriceps', 'posterior', 'gluteo', 'panturrilha'];
   const PALETTES = {
-    dark: { back: [24, 29, 27], body: [46, 52, 50], neutral: [66, 72, 70], weak: [31, 143, 90], strong: [92, 242, 164], line: [6, 10, 8] },
-    light: { back: [255, 255, 255], body: [236, 238, 240], neutral: [186, 190, 188], weak: [82, 196, 138], strong: [10, 107, 64], line: [24, 32, 44] },
+    dark: { back: [24, 29, 27], body: [46, 52, 50], neutral: [66, 72, 70], weak: [31, 143, 90], strong: [92, 242, 164], line: [10, 16, 13] },
+    light: { back: [255, 255, 255], body: [236, 238, 240], neutral: [186, 190, 188], weak: [82, 196, 138], strong: [10, 107, 64], line: [52, 64, 78] },
   };
 
   onMount(() => {
