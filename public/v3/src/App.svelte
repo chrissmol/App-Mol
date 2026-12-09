@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { User } from 'firebase/auth';
-  import { watchProtectedPage } from '../../js/modules/auth.js';
+  import { watchAuthState } from '../../js/modules/auth.js';
   import Shell from './lib/Shell.svelte';
   import { routeFrom, subFrom } from './lib/route';
   import Overlays from './lib/Overlays.svelte';
@@ -9,26 +9,48 @@
   import Dieta from './screens/dieta/Dieta.svelte';
   import Assistente from './screens/Assistente.svelte';
   import Voce from './screens/Voce.svelte';
+  import Login from './screens/entrada/Login.svelte';
+  import BoasVindas from './screens/entrada/BoasVindas.svelte';
+  import { fetchProfile } from './screens/voce/data';
+  import { getLocalItem, getSessionItem, setSessionItem } from '../../js/utils/storage.js';
 
   const SCREENS = { hoje: Hoje, treino: Treino, dieta: Dieta, assistente: Assistente, voce: Voce };
 
-  let user = $state<User | null>(null);
+  // undefined = ainda conferindo a conta; null = sem conta (mostra a entrada aqui mesmo, sem página antiga).
+  let user = $state<User | null | undefined>(undefined);
   let hash = $state(location.hash);
   const current = $derived(routeFrom(hash));
   const path = $derived(subFrom(hash));
+  const welcome = $derived(/^#\/boas-vindas/.test(hash));
 
-  $effect(() => watchProtectedPage((next: User) => { user = next; }, '/pages/login.html'));
+  $effect(() => watchAuthState((next: User | null) => { user = next; }));
   $effect(() => {
     const sync = () => { hash = location.hash; scrollTo(0, 0); };
     addEventListener('hashchange', sync);
     return () => removeEventListener('hashchange', sync);
   });
-  $effect(() => { document.title = `${current === 'voce' ? 'Você' : current[0].toUpperCase() + current.slice(1)} · Mol`; });
+  $effect(() => {
+    document.title = user === null ? 'Entrar · Mol' : welcome ? 'Boas-vindas · Mol' : `${current === 'voce' ? 'Você' : current[0].toUpperCase() + current.slice(1)} · Mol`;
+  });
+  // Conta nova, sem objetivo nem corpo: boas-vindas antes do Hoje (mesma regra do início antigo). Uma vez por aba.
+  $effect(() => {
+    if (!user || welcome) return;
+    const uid = user.uid;
+    if (getLocalItem(`mol-onboarding-done-${uid}`) || getSessionItem(`mol-onboarding-checked-${uid}`)) return;
+    fetchProfile(uid).then(profile => {
+      setSessionItem(`mol-onboarding-checked-${uid}`, '1');
+      if (!profile.onboardingConcluido && !profile.objetivo && !profile.alturaCm) location.replace('#/boas-vindas');
+    }).catch(() => {});
+  });
 
   const Screen = $derived(SCREENS[current]);
 </script>
 
-{#if user}
+{#if user === null}
+  <Login />
+{:else if user && welcome}
+  <BoasVindas {user} />
+{:else if user}
   <Shell {current}>
     {#key hash.split('?')[0]}
       <div class="screen">
@@ -36,10 +58,10 @@
       </div>
     {/key}
   </Shell>
-  <Overlays />
 {:else}
   <p class="loading" role="status">Abrindo o Mol…</p>
 {/if}
+<Overlays />
 
 <style>
   .loading { display: grid; place-items: center; min-height: 100dvh; margin: 0; color: var(--on-surface-variant); }

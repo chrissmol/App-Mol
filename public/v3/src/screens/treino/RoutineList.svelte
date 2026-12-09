@@ -3,6 +3,7 @@
   import Icon from '../../lib/Icon.svelte';
   import Pet from '../../lib/Pet.svelte';
   import Sheet from '../../lib/Sheet.svelte';
+  import AssistantSheet from '../../lib/AssistantSheet.svelte';
   import { confirmAction } from '../../lib/overlay.svelte';
   import { WEEKDAYS, type Routine, type WorkoutState } from './workout.svelte';
   import NewRoutine from './NewRoutine.svelte';
@@ -17,6 +18,7 @@
   let sheet = $state<'new' | 'templates' | null>(create ? 'new' : null);
   let menu = $state<Routine | null>(null);
   let search = $state('');
+  let assistant = $state(false);
 
   const today = new Date().getDay();
   const filtered = $derived(workout.routines.filter(item => item.nome.toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR'))));
@@ -46,7 +48,7 @@
 <div class="actions">
   <button class="btn-primary" type="button" onclick={() => { sheet = 'new'; }}><Icon name="Plus" size={20} />Nova rotina</button>
   <button class="btn-secondary" type="button" onclick={() => { sheet = 'templates'; }}><Icon name="ClipboardList" size={20} />Modelos prontos</button>
-  <a class="btn-text" href="#/assistente"><Icon name="Sparkles" size={18} />Montar ou ajustar com o assistente</a>
+  <button class="btn-text" type="button" onclick={() => { assistant = true; }}><Icon name="Sparkles" size={18} />Montar ou ajustar com o assistente</button>
 </div>
 
 {#if workout.status === 'loading'}
@@ -97,6 +99,12 @@
   <li><a class="row" href="#/voce/progresso?de=treino"><span class="icon-tile"><Icon name="TrendingUp" size={18} /></span><span>Progresso</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
 </ul>
 
+{#if assistant}
+  <AssistantSheet title="Assistente do treino" onclose={() => { assistant = false; }} ondatachanged={tipo => { if (tipo === 'rotina') void workout.load(true); }}
+    intro="Posso montar rotinas novas, ajustar séries e exercícios das suas rotinas ou **importar um treino** de foto, PDF ou planilha (use o clipe). Nada muda sem você confirmar."
+    context="A pessoa está na tela de Treino. Priorize ajudar a montar ou ajustar rotinas (leia com ver_meus_treinos antes de alterar) e responder sobre exercícios. Ela pode anexar foto, PDF ou planilha do treino."
+    suggestions={['Monta um treino de pernas para quarta', 'Adiciona remada curvada na minha rotina', 'Qual o melhor exercício para costas?']} />
+{/if}
 {#if sheet === 'new'}<NewRoutine {workout} onclose={() => { sheet = null; }} />{/if}
 {#if sheet === 'templates'}<Templates {workout} onclose={() => { sheet = null; }} />{/if}
 {#if menu}

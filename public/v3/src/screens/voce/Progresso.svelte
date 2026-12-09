@@ -2,10 +2,11 @@
   import PageHeader from '../../lib/PageHeader.svelte';
   import Icon from '../../lib/Icon.svelte';
   import Bars from './Bars.svelte';
+  import Boneco from '../../lib/Boneco.svelte';
   import { toast } from '../../lib/overlay.svelte';
   import { cachedSessions, fetchSessions, shortDate, type Doc } from './data';
   import { exerciseProgress, exerciseTrends, personalRecords, sessionMetrics, trainingBalance, volumeByGroup, volumeByMuscleZone, workoutDate } from '../../../../js/modules/workout-analytics.js';
-  import { muscleMapLegendEntries, renderMuscleMap } from '../../../../js/modules/muscle-map.js';
+  import { muscleMapLegendEntries } from '../../../../js/modules/muscle-map.js';
   import { formatWeight } from '../../../../js/utils/units.js';
   import { plural } from '../../../../js/utils/plural.js';
 
@@ -94,7 +95,7 @@
 
       <section class="card">
         <h2>Músculos trabalhados</h2>
-        <div class="muscle-map">{@html renderMuscleMap(scores)}</div>
+        <Boneco {scores} />
         {#if legend.length}
           <ul class="legend">
             {#each legend as entry (entry.zone)}
@@ -200,7 +201,6 @@
   .insight p { margin: 0; }
   .tile { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--outline-variant); color: var(--on-surface-variant); }
   .tile.good { background: var(--primary-tint); color: var(--on-primary-tint); }
-  .muscle-map { max-width: 420px; margin: 0 auto; }
   .legend { display: flex; flex-wrap: wrap; gap: var(--gutter-xs) var(--gutter-md); margin: var(--gutter-md) 0 0; padding: 0; list-style: none; font-size: 0.8125rem; color: var(--on-surface-variant); justify-content: center; }
   .legend li { display: inline-flex; align-items: center; gap: 6px; }
   .dot { width: 10px; height: 10px; border-radius: 9999px; }

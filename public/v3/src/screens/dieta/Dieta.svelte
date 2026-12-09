@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AssistantSheet from '../../lib/AssistantSheet.svelte';
   import type { User } from 'firebase/auth';
   import PageHeader from '../../lib/PageHeader.svelte';
   import Icon from '../../lib/Icon.svelte';
@@ -91,6 +92,8 @@
       toast('Dieta copiada.');
     } catch (error) { if ((error as Error)?.name !== 'AbortError') toast('Não foi possível compartilhar a dieta.'); }
   }
+  let assistant = $state<'dieta' | 'foto' | null>(null);
+  const reloadFrom = (tipo: string) => { if (tipo === 'dieta') void diet.load(); if (tipo === 'diario') void diet.loadDiary(); };
 </script>
 
 <PageHeader title="Dieta" />
@@ -158,8 +161,8 @@
 
       <button class="btn-primary" type="button" onclick={addFood}><Icon name="Plus" size={20} />{consumedView ? 'Registrar alimento' : 'Adicionar alimento'}</button>
       <div class="secondary">
-        <a class="btn-text" href="#/assistente"><Icon name="Camera" size={18} />Foto do prato</a>
-        <a class="btn-text" href="#/assistente"><Icon name="Sparkles" size={18} />Ajustar com o assistente</a>
+        <button class="btn-text" type="button" onclick={() => { assistant = 'foto'; }}><Icon name="Camera" size={18} />Foto do prato</button>
+        <button class="btn-text" type="button" onclick={() => { assistant = 'dieta'; }}><Icon name="Sparkles" size={18} />Ajustar com o assistente</button>
       </div>
     </div>
 
@@ -239,6 +242,17 @@
   <FastingForm {diet} onclose={close} />
 {:else if sheet?.kind === 'plans'}
   <PlansSheet {diet} onclose={close} />
+{/if}
+
+{#if assistant === 'dieta'}
+  <AssistantSheet title="Assistente da dieta" onclose={() => { assistant = null; }} ondatachanged={reloadFrom}
+    intro="Me conte o que você comeu (ou mande foto do prato) que eu registro no diário. Também troco alimentos, ajusto porções ou **importo sua dieta** de foto, PDF ou planilha. Nada muda sem você confirmar."
+    context="A pessoa está na tela de Dieta. Priorize ajudar a ajustar a dieta dela (leia com ver_minha_dieta antes de propor) e responder sobre alimentos e refeições. Ela pode anexar foto, PDF ou planilha da dieta."
+    suggestions={['Comi um pão com ovo e um café com leite', 'Troca o arroz do meu almoço por batata-doce', 'Como estou hoje nas calorias?']} />
+{:else if assistant === 'foto'}
+  <AssistantSheet title="Foto do prato" onclose={() => { assistant = null; }} ondatachanged={reloadFrom}
+    context="A pessoa mandou foto do prato pela tela de Dieta. Estime alimentos e gramas, mostre as calorias e macros e proponha registrar_refeicao no diário de hoje."
+    pickFile="Estime as calorias deste prato e registre no meu diário de hoje." />
 {/if}
 
 <style>
