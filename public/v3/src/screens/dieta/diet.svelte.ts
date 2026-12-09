@@ -33,6 +33,7 @@ export class DietState {
   diary = $state<Diary>(normalizeDiary());
   diaryReady = $state(false);
   waterGoal = $state(2000);
+  private profileKg: unknown;
   workoutToday = $state('');
   private diaryKey = dayKey();
   private diaryVersion = 0;
@@ -68,6 +69,7 @@ export class DietState {
     this.fasting = normalizeFastingSettings(data.jejum);
     if (profileResult.status === 'fulfilled') {
       const profile = profileResult.value.data() || {};
+      this.profileKg = profile.pesoKg ?? profile.peso;
       this.goals = {
         kcal: goalValue(profile.metaCalorias ?? profile.dailyCalorieGoal, 2400, 10000),
         protein: goalValue(profile.macroGoals?.protein, 180, 1000),
@@ -91,7 +93,7 @@ export class DietState {
       ]);
       if (sessions) this.workoutToday = workoutOnDay(sessions.docs.map((item: { data: () => unknown }) => item.data()), this.diaryKey);
       this.diary = normalizeDiary(snapshot.data());
-      if (weights) this.waterGoal = waterGoalMl(recentWeightTrend(weights.docs.map((item: { data: () => unknown }) => item.data())).last?.pesoKg);
+      if (weights) this.waterGoal = waterGoalMl(recentWeightTrend(weights.docs.map((item: { data: () => unknown }) => item.data())).last?.pesoKg ?? this.profileKg);
       this.diaryReady = true;
     } catch (error) { console.warn('Diário não carregado:', (error as Error).message); }
   }

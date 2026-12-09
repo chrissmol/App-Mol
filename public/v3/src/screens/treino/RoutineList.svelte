@@ -45,14 +45,17 @@
   </a>
 {/if}
 
+<!-- Uma ação principal; as outras formas de criar ficam em linhas de lista, como nos Ajustes do iOS. -->
 <div class="actions">
   <button class="btn-primary" type="button" onclick={() => { sheet = 'new'; }}><Icon name="Plus" size={20} />Nova rotina</button>
-  <button class="btn-secondary" type="button" onclick={() => { sheet = 'templates'; }}><Icon name="ClipboardList" size={20} />Modelos prontos</button>
-  <button class="btn-text" type="button" onclick={() => { assistant = true; }}><Icon name="Sparkles" size={18} />Montar ou ajustar com o assistente</button>
+  <ul class="group">
+    <li><button class="row" type="button" onclick={() => { sheet = 'templates'; }}><span class="icon-tile"><Icon name="ClipboardList" size={18} /></span><span>Modelos prontos</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>
+    <li><button class="row" type="button" onclick={() => { assistant = true; }}><span class="icon-tile"><Icon name="Sparkles" size={18} /></span><span>Montar com o assistente</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>
+  </ul>
 </div>
 
 {#if workout.status === 'loading'}
-  <p class="muted" role="status">Carregando suas rotinas…</p>
+  <div class="skeleton" role="status" aria-label="Carregando suas rotinas"><div></div><div></div></div>
 {:else if workout.status === 'error'}
   <section class="card" role="alert">
     <p>Não foi possível carregar suas rotinas.</p>
@@ -71,26 +74,23 @@
   {#if !sorted.length}
     <p class="muted center">Nenhuma rotina com esse nome.</p>
   {/if}
-  <div class="routines">
+  <!-- Lista agrupada: cada rotina é uma linha com o botão de tocar redondo (sem parede de botões verdes). -->
+  <ul class="group routines">
     {#each sorted as routine (routine.id)}
-      <article class="card routine" class:today={routine.diasSemana.includes(today)}>
+      <li class="routine">
         <a class="info" href="#/treino/rotina/{routine.id}">
-          {#if routine.diasSemana.includes(today)}<span class="badge">Hoje</span>{/if}
-          <h3>{routine.nome}</h3>
+          <h3>{routine.nome}{#if routine.diasSemana.includes(today)}<span class="badge">Hoje</span>{/if}</h3>
           <p class="muted num">
-            {plural(routine.exercicios.length, 'exercício', 'exercícios')} · cerca de {minutes(routine)} min{routine.horario ? ` · ${routine.horario}` : ''}
-            {#if routine.diasSemana.length}<br />{daysLabel(routine.diasSemana)}{/if}
+            {plural(routine.exercicios.length, 'exercício', 'exercícios')} · cerca de {minutes(routine)} min{routine.horario ? ` · ${routine.horario}` : ''}{routine.diasSemana.length ? ` · ${daysLabel(routine.diasSemana)}` : ''}
           </p>
         </a>
-        <div class="buttons">
-          <button class="btn-primary" type="button" onclick={() => start(routine.id)}>
-            <Icon name="Play" size={18} />{workout.active(routine.id) ? 'Continuar' : 'Começar'}
-          </button>
-          <button class="more" type="button" aria-label="Mais opções de {routine.nome}" aria-haspopup="dialog" onclick={() => { menu = routine; }}><Icon name="Ellipsis" size={22} /></button>
-        </div>
-      </article>
+        <button class="play" type="button" aria-label="{workout.active(routine.id) ? 'Continuar' : 'Começar'} {routine.nome}" onclick={() => start(routine.id)}>
+          <Icon name="Play" size={18} />
+        </button>
+        <button class="more" type="button" aria-label="Mais opções de {routine.nome}" aria-haspopup="dialog" onclick={() => { menu = routine; }}><Icon name="Ellipsis" size={22} /></button>
+      </li>
     {/each}
-  </div>
+  </ul>
 {/if}
 
 <h2 class="section-title">Acompanhar</h2>
@@ -120,7 +120,6 @@
 
 <style>
   .actions { display: grid; gap: var(--gutter-sm); }
-  .actions .btn-text { justify-content: center; gap: var(--gutter-sm); }
   .live { display: flex; align-items: center; gap: var(--gutter-md); margin-bottom: var(--gutter-md); text-decoration: none; color: inherit; }
   .live .stack { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .live .time { font-weight: 600; color: var(--primary-text); }
@@ -128,20 +127,20 @@
   @keyframes pulse { 50% { opacity: 0.3; } }
   .search { display: flex; align-items: center; gap: var(--gutter-sm); min-height: 44px; padding: 0 var(--gutter-md); margin-bottom: var(--gutter-md); border-radius: var(--r); background: var(--card); box-shadow: var(--shadow-card); color: var(--on-surface-variant); }
   .search input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; outline: none; color: var(--on-surface); }
-  .routines { display: grid; gap: var(--gutter-md); }
-  .routine { display: grid; gap: var(--gutter-md); }
-  .routine.today { outline: 2px solid color-mix(in srgb, var(--primary-text) 40%, transparent); }
-  .info { color: inherit; text-decoration: none; }
-  .info h3 { margin: 0 0 var(--gutter-xs); font-size: 1.0625rem; font-weight: 600; }
+  .routine { display: flex; align-items: center; gap: var(--gutter-xs); padding-right: var(--gutter-sm); }
+  .group > li.routine + li.routine { margin-left: var(--gutter-lg); }
+  .group > li.routine + li.routine .info { padding-left: 0; }
+  .info { flex: 1; min-width: 0; padding: var(--gutter-md) 0 var(--gutter-md) var(--gutter-lg); color: inherit; text-decoration: none; }
+  .info h3 { display: flex; align-items: center; gap: var(--gutter-sm); margin: 0 0 2px; font-size: 1.0625rem; font-weight: 600; }
   .info p { margin: 0; }
-  .badge { display: inline-block; margin-bottom: var(--gutter-xs); padding: 2px var(--gutter-sm); border-radius: 999px; background: var(--primary-tint); color: var(--on-primary-tint); font-size: 0.75rem; font-weight: 600; }
-  .buttons { display: flex; gap: var(--gutter-sm); }
-  .more { flex: 0 0 50px; display: grid; place-items: center; border: 0; border-radius: var(--r); background: var(--surface); color: var(--on-surface-variant); cursor: pointer; }
+  .badge { padding: 1px var(--gutter-sm); border-radius: 999px; background: var(--outline-variant); color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+  .play { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 9999px; background: var(--primary-tint); color: var(--primary-text); cursor: pointer; }
+  .play:active { transform: scale(0.94); }
+  .more { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 9999px; background: none; color: var(--on-surface-variant); cursor: pointer; }
   .label { display: inline-flex; align-items: center; gap: var(--gutter-md); }
   .center { text-align: center; }
   @media (min-width: 720px) {
     .actions { grid-template-columns: 1fr 1fr; }
-    .actions .btn-text { grid-column: 1 / -1; }
-    .routines { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+    .actions { align-items: start; }
   }
 </style>

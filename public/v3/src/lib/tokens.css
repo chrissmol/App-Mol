@@ -42,16 +42,17 @@
 }
 
 :root[data-theme='dark'] {
-  --primary: #1E7349;
+  --primary: #23804F;
   --primary-text: #7DD3A8;
   --primary-tint: #173D2B;
   --on-primary-tint: #CFEBDC;
-  --surface: #0E1110;
-  --on-surface: #E3E6E4;
-  --card: #1A1E1C;
-  --on-surface-variant: #A3A9A6;
-  --outline: #2B302E;
-  --outline-variant: #222725;
+  /* Escuro neutro como no iOS (preto e cinzas sem tom verde); o verde fica só na ação. */
+  --surface: #000000;
+  --on-surface: #F2F2F7;
+  --card: #1C1C1E;
+  --on-surface-variant: #A1A1A6;
+  --outline: #38383A;
+  --outline-variant: #2C2C2E;
   --error-text: #FF6B84;
   --shadow-card: none;
   --shadow-float: 0 8px 28px rgba(0, 0, 0, 0.5);
@@ -65,8 +66,8 @@ html { -webkit-text-size-adjust: 100%; }
 /* Ajustes > Acessibilidade (mesma chave do app atual). */
 :root[data-large-text='true'] { font-size: 112.5%; }
 @media (min-width: 1800px) { :root[data-large-text='true'] { font-size: 140%; } }
-/* PC com mouse: escala menor (tudo em rem), sem afetar celular nem TV (sem mouse). */
-@media (min-width: 900px) and (hover: hover) and (pointer: fine) { html { font-size: 87.5%; } :root[data-large-text='true'] { font-size: 100%; } }
+/* PC com mouse: escala um pouco menor (tudo em rem); TV (1800 px ou mais) fica com a escala grande mesmo com mouse. */
+@media (min-width: 900px) and (max-width: 1799px) and (hover: hover) and (pointer: fine) { html { font-size: 87.5%; } :root[data-large-text='true'] { font-size: 100%; } }
 :root[data-high-contrast='true'] { --on-surface-variant: #3A3D3C; --outline: #A9AEAC; }
 :root[data-high-contrast='true'][data-theme='dark'] { --on-surface-variant: #D0D5D2; --outline: #5A615E; }
 :root[data-reduce-motion='true'] *, :root[data-reduce-motion='true'] *::before, :root[data-reduce-motion='true'] *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
@@ -82,6 +83,7 @@ body {
 button, input, textarea, select { font: inherit; color: inherit; }
 a { color: var(--primary-text); }
 :focus-visible { outline: 3px solid var(--primary-text); outline-offset: 2px; }
+:root[data-input='touch'] :focus-visible { outline: none; }
 @media (min-width: 1800px) { :focus-visible { outline-width: 4px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
 .num { font-variant-numeric: tabular-nums; }
@@ -150,7 +152,7 @@ a { color: var(--primary-text); }
 .row .stack small { color: var(--on-surface-variant); font-size: 0.8125rem; line-height: 1.125rem; }
 .row .icon-tile {
   flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--r-sm);
-  background: var(--primary); color: var(--on-primary);
+  background: var(--primary-tint); color: var(--primary-text);
 }
 .row:disabled { cursor: default; opacity: 0.6; }
 .row.danger { color: var(--error-text); }
@@ -178,7 +180,7 @@ textarea.block { display: block; width: 100%; min-height: 96px; padding: var(--g
 .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--gutter-xs); }
 .weekdays label { position: relative; }
 .weekdays input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.weekdays span { display: grid; place-items: center; min-height: 44px; border-radius: var(--r); background: var(--card); border: 1px solid var(--outline); font-size: 0.875rem; }
+.weekdays span { display: grid; place-items: center; min-height: 44px; border-radius: var(--r); background: var(--card); border: 1px solid var(--outline); font-size: 0.9375rem; }
 .weekdays input:checked + span { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600; }
 .weekdays input:focus-visible + span { outline: 3px solid var(--primary-text); outline-offset: 2px; }
 .btn-danger-text { color: var(--error-text); }
@@ -196,3 +198,20 @@ textarea.block { display: block; width: 100%; min-height: 96px; padding: var(--g
 }
 .btn-secondary:active { transform: scale(0.98); }
 .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.6; cursor: default; }
+
+/* Esqueleto de carregamento: a forma da tela aparece antes dos dados (sem frase "Carregando…"). */
+.skeleton { display: grid; gap: var(--gutter-md); }
+.skeleton > * { border-radius: var(--r-lg); background: var(--card); min-height: 120px; position: relative; overflow: hidden; }
+.skeleton > *::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--on-surface) 5%, transparent), transparent); animation: shimmer 1.2s infinite; transform: translateX(-100%); }
+@keyframes shimmer { to { transform: translateX(100%); } }
+/* Estado vazio único (ícone, título, texto e no máximo um botão de texto), centralizado como nos apps da Apple. */
+.empty-state { display: grid; justify-items: center; gap: var(--gutter-xs); padding: var(--gutter-lg) var(--gutter-md); text-align: center; }
+.empty-state .icon-tile { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r); background: var(--primary-tint); color: var(--primary-text); margin-bottom: var(--gutter-xs); }
+.empty-state strong { font-size: 1.0625rem; font-weight: 600; }
+.empty-state p { margin: 0; max-width: 32ch; color: var(--on-surface-variant); font-size: 0.9375rem; line-height: 1.25rem; }
+.empty-state .btn-text { margin-top: var(--gutter-xs); }
+/* Seletor segmentado do iOS: fundo cinza e a opção escolhida em branco. */
+.segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: 10px; background: var(--outline-variant); }
+.segmented button { min-height: 36px; min-width: 76px; padding: 0 var(--gutter-md); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); }
+.segmented button[aria-pressed='true'] { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; }
+:root[data-theme='dark'] .segmented button[aria-pressed='true'] { background: #636366; }

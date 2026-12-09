@@ -67,7 +67,7 @@
     {#if replacing}
       <p class="replacing"><Icon name="Replace" size={18} /><span>Trocando <strong>{replacing.nome}</strong>{suggestion ? `. Sugestão: ${suggestion.nome}` : ''}.</span></p>
     {/if}
-    <label class="search"><Icon name="Search" size={18} /><input type="search" placeholder="Buscar por nome, músculo ou aparelho" aria-label="Buscar exercício" bind:value={search} oninput={() => { limit = PAGE; }} /></label>
+    <label class="search"><Icon name="Search" size={18} /><input type="search" placeholder="Nome, músculo ou aparelho" aria-label="Buscar exercício" bind:value={search} oninput={() => { limit = PAGE; }} /></label>
     <div class="chips" role="group" aria-label="Filtros">
       <button type="button" aria-pressed={!filter} onclick={() => { filter = ''; limit = PAGE; }}>Todos</button>
       {#each FILTERS as item (item)}<button type="button" aria-pressed={filter === item} onclick={() => setFilter(item)}>{item}</button>{/each}
@@ -110,7 +110,7 @@
 {/if}
 
 <style>
-  .replacing { display: flex; gap: var(--gutter-sm); align-items: flex-start; margin: 0 0 var(--gutter-md); padding: var(--gutter-sm) var(--gutter-md); border-radius: var(--r); background: var(--primary-tint); color: var(--on-primary-tint); font-size: 0.875rem; }
+  .replacing { display: flex; gap: var(--gutter-sm); align-items: flex-start; margin: 0 0 var(--gutter-md); padding: var(--gutter-sm) var(--gutter-md); border-radius: var(--r); background: var(--primary-tint); color: var(--on-primary-tint); font-size: 0.9375rem; }
   .search { display: flex; align-items: center; gap: var(--gutter-sm); min-height: 44px; padding: 0 var(--gutter-md); margin-bottom: var(--gutter-sm); border-radius: var(--r); background: var(--card); color: var(--on-surface-variant); }
   .search input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; outline: none; color: var(--on-surface); }
   .count { margin: var(--gutter-sm) 0; }

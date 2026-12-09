@@ -99,7 +99,7 @@
 <PageHeader title="Dieta" />
 
 {#if diet.status === 'loading'}
-  <p class="muted" role="status">Carregando sua dieta…</p>
+  <div class="skeleton" role="status" aria-label="Carregando sua dieta"><div></div><div></div><div></div></div>
 {:else if diet.status === 'error'}
   <section class="card" role="alert">
     <p>{diet.error}</p>
@@ -122,6 +122,7 @@
           <svg viewBox="0 0 36 36" class="ring" role="img" aria-label="{kcal(totals.kcal)} de {kcal(diet.goals.kcal)} kcal">
             <circle cx="18" cy="18" r="15.9" pathLength="100" class="track" />
             <circle cx="18" cy="18" r="15.9" pathLength="100" class="fill" opacity={totals.kcal > 0 ? 1 : 0} stroke-dasharray="{Math.min(100, (totals.kcal / diet.goals.kcal) * 100)} 100" />
+            {#if totals.kcal > diet.goals.kcal}<circle cx="18" cy="18" r="15.9" pathLength="100" class="over" stroke-dasharray="{Math.min(100, ((totals.kcal - diet.goals.kcal) / diet.goals.kcal) * 100)} 100" />{/if}
           </svg>
           <div>
             <p class="big num">{kcal(totals.kcal)} <span class="unit">kcal</span></p>
@@ -134,8 +135,8 @@
         <ul class="macros">
           {#each MACROS as macro (macro.label)}
             <li>
-              <span class="macro-head"><span>{macro.label}</span><span class="num muted">{rounded(macro.value)} / {macro.goal} g</span></span>
-              <progress max={macro.goal} value={Math.min(macro.value, macro.goal)} aria-label={macro.label}></progress>
+              <span class="macro-head"><span>{macro.label}</span><span class="num muted" class:over-text={macro.value > macro.goal}>{rounded(macro.value)} / {macro.goal} g{macro.value > macro.goal ? ` · +${rounded(macro.value - macro.goal)}` : ''}</span></span>
+              <progress class:over={macro.value > macro.goal} max={macro.goal} value={Math.min(macro.value, macro.goal)} aria-label={macro.label}></progress>
             </li>
           {/each}
         </ul>
@@ -149,7 +150,7 @@
       {#if consumedView}
         <section class="card water" aria-labelledby="dieta-agua">
           <div>
-            <h2 id="dieta-agua"><Icon name="Droplet" size={18} /> Água</h2>
+            <h2 id="dieta-agua">Água</h2>
             <p class="num"><strong>{liters(diet.diary.aguaMl)} L</strong> <span class="muted">de {liters(diet.waterGoal)} L · {plural(Math.round(diet.diary.aguaMl / DIARY_LIMITS.waterStep), 'copo', 'copos')}</span></p>
           </div>
           <div class="stepper">
@@ -160,18 +161,15 @@
       {/if}
 
       <button class="btn-primary" type="button" onclick={addFood}><Icon name="Plus" size={20} />{consumedView ? 'Registrar alimento' : 'Adicionar alimento'}</button>
-      <div class="secondary">
-        <button class="btn-text" type="button" onclick={() => { assistant = 'foto'; }}><Icon name="Camera" size={18} />Foto do prato</button>
-        <button class="btn-text" type="button" onclick={() => { assistant = 'dieta'; }}><Icon name="Sparkles" size={18} />Ajustar com o assistente</button>
-      </div>
+      <ul class="group">
+        <li><button class="row" type="button" onclick={() => { assistant = 'foto'; }}><span class="icon-tile"><Icon name="Camera" size={18} /></span><span>Foto do prato</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>
+        <li><button class="row" type="button" onclick={() => { assistant = 'dieta'; }}><span class="icon-tile"><Icon name="Sparkles" size={18} /></span><span>Ajustar com o assistente</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>
+      </ul>
     </div>
 
     <div class="col">
       <h2 class="section-title">Refeições · {DAY_LABELS[day]}</h2>
       {#if dayMeals.length}
-        {#if pending.length > 1}
-          <button class="log-all" type="button" onclick={logAll}><Icon name="CircleCheck" size={20} />Comi tudo do plano hoje</button>
-        {/if}
         <ul class="group">
           {#each dayMeals as meal (meal.id)}
             {@const total = nutritionTotals([meal])}
@@ -192,6 +190,9 @@
               {/if}
             </li>
           {/each}
+          {#if pending.length > 1}
+            <li><button class="row log-all" type="button" onclick={logAll}><span>Comi tudo do plano hoje</span><span class="trail"><Icon name="CircleCheck" size={22} /></span></button></li>
+          {/if}
         </ul>
       {:else}
         <section class="card">
@@ -259,7 +260,7 @@
   .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 2px; margin-bottom: var(--gutter-md); background: var(--outline-variant); border-radius: var(--r); }
   .days button {
     position: relative; min-height: 44px; border: 0; border-radius: 10px; background: none; cursor: pointer;
-    font-size: 0.875rem; color: var(--on-surface-variant); display: grid; place-items: center;
+    font-size: 0.9375rem; color: var(--on-surface-variant); display: grid; place-items: center;
   }
   .days button[aria-pressed='true'] { background: var(--card); color: var(--on-surface); font-weight: 600; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
   .dot { position: absolute; bottom: 5px; width: 4px; height: 4px; border-radius: 9999px; background: var(--primary-text); }
@@ -288,19 +289,18 @@
   .water p { margin: 0; }
   .stepper { display: flex; gap: var(--gutter-sm); flex: none; }
   .stepper button { width: 44px; height: 44px; border-radius: 9999px; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--outline-variant); color: var(--on-surface); }
-  .stepper button:last-child { background: var(--primary); color: var(--on-primary); }
+  .stepper button:last-child { background: var(--primary-tint); color: var(--primary-text); }
   .stepper button:disabled { opacity: 0.4; cursor: default; }
 
-  .secondary { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gutter-xs) var(--gutter-md); }
-  .secondary .btn-text { gap: var(--gutter-xs); }
-
-  .log-all {
-    display: flex; align-items: center; justify-content: center; gap: var(--gutter-sm); min-height: 48px; width: 100%;
-    border: 1px solid var(--primary-text); border-radius: var(--r); background: none; color: var(--primary-text); font-weight: 600; cursor: pointer;
-  }
+  .row.log-all { color: var(--primary-text); }
+  .row.log-all .trail { color: var(--primary-text); }
+  .over { stroke: var(--on-primary-tint); }
+  .over-text { color: var(--on-surface); font-weight: 600; }
+  progress.over::-webkit-progress-value { background: var(--on-primary-tint); }
+  progress.over::-moz-progress-bar { background: var(--on-primary-tint); }
   .meal { display: flex; align-items: center; }
   .meal > .row { flex: 1; min-width: 0; }
-  .time { flex: none; width: 3.25rem; color: var(--primary-text); font-weight: 600; font-size: 0.9375rem; }
+  .time { flex: none; width: 3.25rem; color: var(--on-surface-variant); font-weight: 500; font-size: 0.9375rem; }
   .name { font-weight: 500; }
   .check { flex: none; width: 52px; height: 52px; margin-right: var(--gutter-xs); display: grid; place-items: center; border: 0; background: none; cursor: pointer; color: var(--on-surface-variant); }
   .check[aria-pressed='true'] { color: var(--primary-text); }

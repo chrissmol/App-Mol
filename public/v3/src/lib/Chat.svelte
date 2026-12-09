@@ -302,8 +302,9 @@
 
 <style>
   .chat { display: flex; flex-direction: column; gap: var(--gutter-md); min-height: 100%; }
-  .notice { display: flex; gap: var(--gutter-sm); align-items: flex-start; padding: var(--gutter-md); border-radius: var(--r-lg); background: var(--card); box-shadow: var(--shadow-card); font-size: 0.875rem; color: var(--on-surface-variant); }
-  .notice p { flex: 1; margin: 0; }
+  .notice { display: grid; grid-template-columns: auto 1fr; gap: var(--gutter-xs) var(--gutter-sm); align-items: start; padding: var(--gutter-md); border-radius: var(--r-lg); background: var(--card); box-shadow: var(--shadow-card); font-size: 0.9375rem; color: var(--on-surface-variant); }
+  .notice p { margin: 0; line-height: 1.25rem; }
+  .notice .btn-text { grid-column: 2; justify-self: start; padding-left: 0; min-height: 36px; }
   .notice strong { color: var(--on-surface); }
   .notice :global(svg) { flex: none; margin-top: 2px; }
   .top { display: flex; justify-content: flex-end; }
@@ -334,7 +335,7 @@
   .proposal h3 { margin: 0; font-size: 1.0625rem; }
   .proposal p { margin: 0; }
   .eyebrow { display: inline-flex; align-items: center; gap: 6px; color: var(--primary-text); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
-  .block { padding: var(--gutter-sm) var(--gutter-md); border-radius: var(--r); background: var(--surface); font-size: 0.875rem; }
+  .block { padding: var(--gutter-sm) var(--gutter-md); border-radius: var(--r); background: var(--surface); font-size: 0.9375rem; }
   .block.before { opacity: 0.75; }
   .block ul { margin: 4px 0; padding-left: 18px; }
   .label { font-weight: 600; font-size: 0.8125rem; color: var(--on-surface-variant); }
@@ -343,7 +344,7 @@
   .status { display: inline-flex; align-items: center; gap: 6px; color: var(--on-surface-variant); font-size: 0.9375rem; }
   .status.ok { color: var(--primary-text); font-weight: 600; }
   .empty { flex: 1; display: grid; justify-items: center; align-content: center; gap: var(--gutter-md); padding: var(--gutter-xl) 0; text-align: center; }
-  .empty h2 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.3px; }
+  .empty h2 { margin: 0; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.3px; }
   .hero { border-radius: var(--r-xl); }
   .hero.mark { display: grid; place-items: center; width: 72px; height: 72px; }
   .intro { max-width: 46ch; color: var(--on-surface-variant); }
@@ -352,15 +353,15 @@
   .suggestions button { min-height: 40px; padding: 8px 14px; border: 1px solid var(--outline); border-radius: 9999px; background: var(--card); color: var(--on-surface); font-size: 0.9375rem; text-align: left; cursor: pointer; transition: transform 150ms var(--ease); }
   .suggestions button:active { transform: scale(0.97); }
   .disclaimer { margin: 0; max-width: 40ch; font-size: 0.75rem; color: var(--on-surface-variant); }
-  .composer { position: sticky; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gutter-xs); margin-top: auto; padding: var(--gutter-sm) 0 var(--gutter-xs); background: var(--surface); }
+  .composer { position: sticky; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gutter-xs); margin-top: auto; padding: var(--gutter-sm) 0 var(--gutter-xs); background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
   /* Na tela cheia do celular a caixa deixa livre o canto do botão flutuante. */
   @media (max-width: 1023px) { .page .composer { padding-right: calc(var(--fab) + var(--gutter-md)); padding-bottom: calc(var(--gutter-md) + env(safe-area-inset-bottom)); } }
-  .attachment { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 9999px; background: var(--card); font-size: 0.875rem; justify-self: start; max-width: 100%; }
+  .attachment { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 9999px; background: var(--card); font-size: 0.9375rem; justify-self: start; max-width: 100%; }
   .attachment span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .attachment button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 9999px; background: none; color: var(--on-surface-variant); cursor: pointer; }
   .row-in { display: flex; align-items: flex-end; gap: var(--gutter-xs); padding: 4px; border: 1px solid var(--outline); border-radius: 24px; background: var(--card); }
   textarea { flex: 1; min-width: 0; width: 100%; min-height: 40px; max-height: 160px; padding: 9px 4px; border: 0; background: none; color: var(--on-surface); resize: none; line-height: 1.35; outline-offset: 0; }
-  .icon, .send { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 9999px; cursor: pointer; }
+  .icon, .send { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 9999px; cursor: pointer; }
   .icon { background: none; color: var(--on-surface-variant); }
   .send { background: var(--primary); color: var(--on-primary); transition: transform 150ms var(--ease); }
   .send:active { transform: scale(0.94); }

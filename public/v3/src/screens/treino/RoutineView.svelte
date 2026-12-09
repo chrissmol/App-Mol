@@ -40,6 +40,12 @@
   let time = $state(routine?.horario ?? '');
   // svelte-ignore state_referenced_locally (idem)
   let days = $state<number[]>([...(routine?.diasSemana ?? [])]);
+  // A rotina pode chegar depois (link aberto direto): preenche o formulário quando ela aparece, senão o nome ficava vazio.
+  let loadedId = '';
+  $effect(() => {
+    if (!routine || routine.id === loadedId) return;
+    loadedId = routine.id; name = routine.nome; time = routine.horario ?? ''; days = [...routine.diasSemana];
+  });
   const dirty = $derived(routine && (name.trim() !== routine.nome || time !== routine.horario || [...days].sort().join() !== [...routine.diasSemana].sort().join()));
 
   const UNIT = weightUnit();
@@ -71,7 +77,7 @@
     <a class="btn-text" href="#/treino">Ver minhas rotinas</a>
   </section>
 {:else}
-  <PageHeader title={routine.nome} eyebrow={live ? 'Treino em andamento' : 'Rotina'} back={{ label: 'Treino', href: '#/treino' }} />
+  <PageHeader title={routine.nome} eyebrow={live ? 'Treino em andamento' : ''} back={{ label: 'Treino', href: '#/treino' }} />
 
   <div class="layout">
     <aside class="side">
@@ -79,7 +85,7 @@
         <section class="card stats" aria-label="Sessão">
           <div class="numbers">
             <div><small>Duração</small><strong class="num">{formatElapsed(workout.elapsed)}</strong></div>
-            <div><small>Volume</small><strong class="num accent">{formatWeight(Math.round(totals.volume))}</strong></div>
+            <div><small>Volume</small><strong class="num">{formatWeight(Math.round(totals.volume))}</strong></div>
             <div><small>Séries</small><strong class="num">{totals.completed}/{totals.total}</strong></div>
           </div>
           <Boneco scores={muscles} />
@@ -128,7 +134,7 @@
           {/each}
         </div>
         {#if dirty}
-          <button class="btn-primary save" type="button" onclick={() => workout.saveDetails(routine, { nome: name, horario: time, diasSemana: days })}>Salvar detalhes</button>
+          <button class="btn-secondary save" type="button" onclick={() => workout.saveDetails(routine, { nome: name, horario: time, diasSemana: days })}>Salvar detalhes</button>
         {/if}
       {/if}
     </aside>
@@ -182,9 +188,8 @@
   .stats { display: grid; grid-template-columns: 1fr; gap: var(--gutter-md); }
   .numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter-sm); }
   .numbers div { display: grid; gap: 2px; }
-  .numbers small, .segment small { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--on-surface-variant); }
+  .numbers small, .segment small { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--on-surface-variant); }
   .numbers strong { font-size: 1.125rem; font-weight: 700; white-space: nowrap; }
-  .accent { color: var(--primary-text); }
   .stats .btn-secondary { background: var(--surface); box-shadow: none; }
   .stats :global(.boneco) { width: 100%; max-width: 300px; }
   .stats p { margin: 0; }

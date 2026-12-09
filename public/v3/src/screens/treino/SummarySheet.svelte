@@ -93,7 +93,7 @@
   .stats small { font-size: 0.75rem; color: var(--on-surface-variant); }
   .accent { color: var(--primary-text); }
   .label { display: inline-flex; gap: var(--gutter-sm); align-items: center; }
-  .note { margin: var(--gutter-md) 0 0; padding: var(--gutter-md); border-radius: var(--r-lg); background: var(--card); font-size: 0.875rem; line-height: 1.4; }
+  .note { margin: var(--gutter-md) 0 0; padding: var(--gutter-md); border-radius: var(--r-lg); background: var(--card); font-size: 0.9375rem; line-height: 1.4; }
   .tint { background: var(--primary-tint); color: var(--on-primary-tint); }
   .center { text-align: center; margin: var(--gutter-sm) 0 0; }
   .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter-sm); margin-top: var(--section); }

@@ -14,7 +14,7 @@
   // Ordem das zonas no canal R do mapa (1..11), igual à de scripts/boneco/gerar-mapa.py.
   const ORDER = ['peito', 'costas', 'ombros', 'abdomen', 'biceps', 'triceps', 'antebraco', 'quadriceps', 'posterior', 'gluteo', 'panturrilha'];
   const PALETTES = {
-    dark: { back: [24, 29, 27], body: [46, 52, 50], neutral: [66, 72, 70], weak: [31, 143, 90], strong: [92, 242, 164], line: [10, 16, 13] },
+    dark: { back: [28, 28, 30], body: [72, 72, 76], neutral: [112, 112, 118], weak: [31, 143, 90], strong: [92, 242, 164], line: [18, 18, 20] },
     light: { back: [255, 255, 255], body: [236, 238, 240], neutral: [186, 190, 188], weak: [82, 196, 138], strong: [10, 107, 64], line: [52, 64, 78] },
   };
 
@@ -72,9 +72,9 @@
     <div role="img" aria-label="Mapa dos músculos treinados, frente e costas."><canvas bind:this={canvas}></canvas></div>
     <div class="sides muted" aria-hidden="true"><span>Frente</span><span>Costas</span></div>
     <ul class="legend muted">
-      <li><i style="background: var(--c-strong)"></i>Mais treinados</li>
-      <li><i style="background: var(--c-weak)"></i>Menos treinados</li>
-      <li><i style="background: var(--c-neutral)"></i>Sem treino</li>
+      <li><i style="background: var(--c-strong)"></i>Muito</li>
+      <li><i style="background: var(--c-weak)"></i>Pouco</li>
+      <li><i style="background: var(--c-neutral)"></i>Nenhum</li>
     </ul>
   </div>
 {/if}
@@ -83,7 +83,7 @@
   .boneco { max-width: 520px; margin-inline: auto; }
   canvas { display: block; width: 100%; height: auto; max-height: 440px; object-fit: contain; }
   .sides { display: grid; grid-template-columns: 1fr 1fr; text-align: center; font-size: 0.8125rem; margin-top: var(--gutter-xs); }
-  .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gutter-xs) var(--gutter-md); list-style: none; margin: var(--gutter-sm) 0 0; padding: 0; font-size: 0.8125rem; }
+  .legend { display: flex; flex-wrap: nowrap; white-space: nowrap; justify-content: center; gap: var(--gutter-xs) var(--gutter-md); list-style: none; margin: var(--gutter-sm) 0 0; padding: 0; font-size: 0.8125rem; }
   .legend li { display: inline-flex; align-items: center; gap: 6px; }
   .legend i { width: 12px; height: 12px; border-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 25%, transparent); }
 </style>

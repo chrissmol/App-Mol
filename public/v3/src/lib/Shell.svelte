@@ -8,6 +8,26 @@
   let menu: HTMLDialogElement;
   const close = () => menu?.close();
 
+  // Como no iOS: ao rolar para baixo o botão flutuante sai da frente do conteúdo e volta ao subir ou no fim da tela;
+  // passado o título grande, aparece a barra fina translúcida com o título pequeno.
+  let hidden = $state(false);
+  let compact = $state(false);
+  let title = $state('');
+  $effect(() => {
+    let last = scrollY;
+    const onScroll = () => {
+      const y = scrollY;
+      const end = y + innerHeight >= document.documentElement.scrollHeight - 8;
+      if (Math.abs(y - last) > 6) { hidden = y > last && y > 80 && !end; last = y; }
+      if (end) hidden = false;
+      const h1 = document.querySelector('main h1');
+      compact = Boolean(h1 && h1.getBoundingClientRect().bottom < 44);
+      if (compact) title = h1?.textContent || '';
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    return () => removeEventListener('scroll', onScroll);
+  });
+
   // TV e teclado: setas sobem e descem entre os itens da navegação.
   function arrows(event: KeyboardEvent) {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -32,7 +52,9 @@
   <main id="conteudo">{@render children()}</main>
 </div>
 
-<button class="fab" type="button" aria-label="Abrir menu" aria-haspopup="dialog" onclick={() => menu.showModal()}>
+<div class="bar" class:show={compact} aria-hidden="true"><span>{title}</span></div>
+
+<button class="fab" class:hidden type="button" aria-label="Abrir menu" aria-haspopup="dialog" onclick={() => menu.showModal()}>
   <Icon name="Menu" />
 </button>
 <WorkoutDock place="float" />
@@ -72,7 +94,19 @@
     width: var(--fab); height: var(--fab); border-radius: 9999px; border: 0;
     display: grid; place-items: center; cursor: pointer;
     background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-float);
+    transition: transform 260ms var(--ease-sheet), opacity 200ms var(--ease);
   }
+  .fab.hidden { transform: translateY(calc(100% + var(--gutter-xl) + env(safe-area-inset-bottom))); opacity: 0; pointer-events: none; }
+  .fab:focus-visible { transform: none; opacity: 1; }
+  /* Barra do topo: cobre a área do relógio sempre (o texto não passa cortado por baixo dele) e mostra o título ao rolar. */
+  .bar {
+    position: fixed; z-index: 15; inset: 0 0 auto; height: env(safe-area-inset-top); display: grid; place-items: end center;
+    background: color-mix(in srgb, var(--surface) 72%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+    transition: height 200ms var(--ease);
+  }
+  .bar span { opacity: 0; font-size: 1.0625rem; font-weight: 600; line-height: 44px; transition: opacity 200ms var(--ease); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
+  .bar.show { height: calc(44px + env(safe-area-inset-top)); border-bottom: 0.5px solid var(--outline); }
+  .bar.show span { opacity: 1; }
 
   dialog { border: 0; padding: 0; margin: auto 0 0; width: 100%; max-width: 100%; background: transparent; color: inherit; }
   dialog::backdrop { background: rgba(0, 0, 0, 0.32); }
@@ -87,7 +121,7 @@
   .row[aria-current='page'] { color: var(--primary-text); font-weight: 600; }
 
   @media (min-width: 1024px) {
-    .fab { display: none; }
+    .fab, .bar { display: none; }
     .layout { display: grid; grid-template-columns: 240px 1fr; }
     .sidebar {
       display: flex; flex-direction: column; gap: var(--gutter-xs);
