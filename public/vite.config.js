@@ -18,10 +18,11 @@ const brandPlugin = {
   transformIndexHtml: {
     order: 'pre',
     // No HTML o Vite processa a logo como asset, então o caminho aponta direto para o arquivo da marca.
-    handler: html => ({
+    // O Mol novo (/v3/) tem manifesto próprio: o atalho da tela de início abre /v3/, não o app antigo.
+    handler: (html, { path }) => ({
       html: brandText(hasBrandLogo ? html.replace(/(?:\.{1,2}\/)*assets\/mol-mark\.svg/g, `/brands/${brand.id}/logo.svg`) : html),
       tags: [
-        { tag: 'link', attrs: { rel: 'manifest', href: '/manifest.webmanifest' }, injectTo: 'head' },
+        { tag: 'link', attrs: { rel: 'manifest', href: path.startsWith('/v3/') ? '/manifest-v3.webmanifest' : '/manifest.webmanifest' }, injectTo: 'head' },
         ...(brand.id === 'mol' ? [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/assets/apple-touch-icon.png' }, injectTo: 'head' }] : []),
       ],
     }),
@@ -33,6 +34,7 @@ const brandPlugin = {
   // Cópia estática (pwa/assets) usada pelos caminhos fixos em JS, favicon e service worker.
   writeBundle({ dir }) {
     writeFileSync(resolve(dir, 'manifest.webmanifest'), JSON.stringify(manifestFor(brand, brand.id === 'mol')));
+    writeFileSync(resolve(dir, 'manifest-v3.webmanifest'), JSON.stringify(manifestFor(brand, brand.id === 'mol', '/v3/')));
     if (hasBrandLogo) cpSync(brandLogo, resolve(dir, 'assets/mol-mark.svg'));
     // Arte dos pets da marca (brands/<marca>/pets/<id>/<estado>.webp) em /assets/pets/<id>/.
     if (existsSync(brandPets)) cpSync(brandPets, resolve(dir, 'assets/pets'), { recursive: true });

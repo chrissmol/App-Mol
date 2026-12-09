@@ -49,10 +49,10 @@ export function brandReplacer(brand, base) {
 export const workerOrigins = brands => [...new Set(brands.flatMap(brand => [`https://${brand.firebase.authDomain}`, ...(brand.allowedOrigins ?? [])]))];
 
 /** Manifest do PWA da marca. Os PNGs (192, 512) são só do Mol; outras marcas usam o SVG até terem os seus. */
-export const manifestFor = (brand, pngs) => ({
+export const manifestFor = (brand, pngs, startUrl = '/index.html') => ({
   name: brand.name,
   short_name: brand.name,
-  start_url: '/index.html',
+  start_url: startUrl,
   scope: '/',
   display: 'standalone',
   lang: 'pt-BR',
