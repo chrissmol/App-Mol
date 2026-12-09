@@ -36,3 +36,10 @@ export async function savePet(uid: string, pet: string) {
   const { setDoc } = await import('firebase/firestore');
   await setDoc(doc(await getDb(), 'users', uid), { assistentePet: pet }, { merge: true });
 }
+
+/** Treinos feitos (mesma coleção e filtro da tela Progresso), para o boneco dos músculos. */
+export async function loadSessions(uid: string): Promise<Record<string, unknown>[]> {
+  const db = await getDb();
+  const snap = await getDocs(query(collection(db, 'sessoes'), where('userId', '==', uid)));
+  return snap.docs.map(item => ({ id: item.id, ...item.data() }));
+}

@@ -11,7 +11,7 @@ const ZONE_LABELS = {
 
 export const MUSCLE_ZONES = Object.keys(ZONE_LABELS);
 
-function zoneIntensity(score, maxScore) {
+export function zoneIntensity(score, maxScore) {
   if (!score || !maxScore) return 0;
   return Math.max(0.28, Math.min(1, score / maxScore));
 }
