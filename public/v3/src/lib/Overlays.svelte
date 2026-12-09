@@ -59,7 +59,13 @@
 </dialog>
 
 {#if overlay.toast}
-  <p class="toast" role="status">{overlay.toast}</p>
+  <p class="toast" role="status">
+    <span>{overlay.toast}</span>
+    {#if overlay.toastAction}
+      {@const action = overlay.toastAction}
+      <button type="button" onclick={() => { overlay.toast = ''; overlay.toastAction = null; action.run(); }}>{action.label}</button>
+    {/if}
+  </p>
 {/if}
 
 <style>
@@ -103,7 +109,9 @@
     max-width: calc(100% - 32px); margin: 0; padding: var(--gutter-sm) var(--gutter-lg); border-radius: 9999px;
     background: var(--on-surface); color: var(--surface); font-size: 0.9375rem; box-shadow: var(--shadow-float);
     animation: toast-in 220ms var(--ease-sheet);
+    display: flex; align-items: center; gap: var(--gutter-md);
   }
+  .toast button { min-height: 36px; border: 0; background: none; color: var(--primary-tint); font-weight: 700; cursor: pointer; padding: 0 var(--gutter-xs); }
   @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
   @media (min-width: 1024px) { .toast { bottom: var(--gutter-xl); } }
 </style>
