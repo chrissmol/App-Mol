@@ -188,7 +188,7 @@
   .numbers strong { font-size: 1.125rem; font-weight: 700; white-space: nowrap; }
   .accent { color: var(--primary-text); }
   .stats .btn-secondary { background: var(--surface); box-shadow: none; }
-  .stats :global(.boneco) { width: 100%; }
+  .stats :global(.boneco) { width: 100%; max-width: 300px; }
   .stats p { margin: 0; }
   progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 3px; background: var(--outline); overflow: hidden; }
   progress::-webkit-progress-bar { background: var(--outline); }
