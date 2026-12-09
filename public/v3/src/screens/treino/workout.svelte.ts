@@ -529,7 +529,7 @@ export class WorkoutState {
   async discard() {
     const session = this.session;
     if (!session) return true;
-    if (!await confirmAction({ title: 'Descartar treino?', message: 'Todos os dados preenchidos nesta sessão serão apagados.', confirmText: 'Descartar', danger: true })) return false;
+    if (!await confirmAction({ title: 'Cancelar treino?', message: 'Tudo que você preencheu nesta sessão será apagado e nada será salvo no histórico.', confirmText: 'Cancelar treino', danger: true })) return false;
     const routine = this.routine(session.routineId);
     this.stop();
     if (routine) {

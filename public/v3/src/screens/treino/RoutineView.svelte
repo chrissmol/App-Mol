@@ -88,6 +88,7 @@
             <button class={totals.completed ? 'btn-primary' : 'btn-secondary'} type="button" disabled={workout.finishing} onclick={finish}><Icon name="Check" size={20} />{workout.finishing ? 'Salvando…' : finishLabel}</button>
             <button class="toggle" type="button" aria-pressed={workout.compact} onclick={() => workout.toggleCompact()}>{workout.compact ? 'Mostrar todos' : 'Modo foco'}</button>
           </div>
+          <button class="btn-text btn-danger-text discard" type="button" onclick={discard}>Cancelar treino</button>
           <p class="muted">A tela fica acesa durante o treino. Pode sair: o treino continua e volta com um toque.</p>
         </section>
 
@@ -153,9 +154,6 @@
       </div>
       {#if !(live && workout.compact)}
         <button class="btn-secondary" type="button" onclick={() => { sheet = { kind: 'library', replace: null }; }}><Icon name="Plus" size={20} />Adicionar exercício</button>
-      {/if}
-      {#if live}
-        <button class="btn-text btn-danger-text discard" type="button" onclick={discard}>Descartar treino</button>
       {/if}
     </div>
   </div>
