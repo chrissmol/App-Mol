@@ -8,6 +8,7 @@
 
   let { scores = {} }: { scores?: Record<string, number> } = $props();
   let canvas = $state() as HTMLCanvasElement;
+  let legend = $state<HTMLElement>();
   let angle = $state(0);
   let failed = $state(false);
   let draw = () => {};
@@ -53,12 +54,14 @@
       const dpr = Math.min(devicePixelRatio || 1, 2);
       const width = Math.round(canvas.clientWidth * dpr); const height = Math.round(canvas.clientHeight * dpr);
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-      const neutral = mix(cssColor('--outline'), cssColor('--on-surface-variant'), 0.3);
-      const green = cssColor('--primary-text');
-      // Verde do destaque: no tema claro vai de verde claro (pouco treino) a verde escuro (mais treino);
-      // no escuro, de verde apagado a verde vivo. Sem misturar com o cinza, para a cor não ficar suja.
+      // Três cores chapadas, como nos mapas de músculos de apps de treino: mais treinado (verde forte),
+      // menos treinado (verde médio) e sem treino (cinza). Cada tema tem o seu trio, com brilho bem diferente.
       const dark = document.documentElement.dataset.theme === 'dark';
-      const weak = dark ? [0.1, 0.36, 0.25] : [0.5, 0.84, 0.64];
+      const palette = dark
+        ? { neutral: [0.23, 0.25, 0.24], weak: [0.12, 0.56, 0.35], strong: [0.36, 0.95, 0.64] }
+        : { neutral: [0.77, 0.78, 0.78], weak: [0.32, 0.77, 0.54], strong: [0.04, 0.42, 0.25] };
+      const css = (c: number[]) => `rgb(${c.map(v => Math.round(v * 255)).join(',')})`;
+      legend?.style.setProperty('--c-neutral', css(palette.neutral)); legend?.style.setProperty('--c-weak', css(palette.weak)); legend?.style.setProperty('--c-strong', css(palette.strong));
       const max = Math.max(0, ...Object.values(scores));
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -71,10 +74,10 @@
         gl.uniform3f(un.k, kx, ky, 2);
         meshes.forEach(mesh => {
           const level = mesh.name === 'neutro' ? 0 : zoneIntensity(scores[mesh.name] || 0, max);
-          gl.uniform3fv(un.color, level ? mix(weak, green, (level - 0.28) / 0.72) : neutral);
-          gl.uniform3fv(un.glow, green);
-          gl.uniform1f(un.level, level);
-          gl.uniform1f(un.shade, level && !dark ? 0.62 : 0.45);
+          gl.uniform3fv(un.color, !level ? palette.neutral : level >= 0.6 ? palette.strong : palette.weak);
+          gl.uniform3fv(un.glow, palette.strong);
+          gl.uniform1f(un.level, 0);
+          gl.uniform1f(un.shade, level ? 0.72 : 0.58);
           gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pos); gl.vertexAttribPointer(at.p, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(at.p);
           gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nor); gl.vertexAttribPointer(at.n, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(at.n);
           gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idx);
@@ -118,11 +121,16 @@
 </script>
 
 {#if !failed}
-  <div class="boneco">
+  <div class="boneco" bind:this={legend}>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <canvas bind:this={canvas} tabindex="0" aria-label="Boneco 3D dos músculos treinados. Arraste ou use as setas para girar."
       onpointerdown={down} onpointermove={move} onpointerup={() => (dragX = null)} onpointercancel={() => (dragX = null)} onkeydown={key}></canvas>
     <div class="sides muted" aria-hidden="true" class:hidden={!facingFront}><span>Frente</span><span>Costas</span></div>
+    <ul class="legend muted">
+      <li><i style="background: var(--c-strong)"></i>Mais treinados</li>
+      <li><i style="background: var(--c-weak)"></i>Menos treinados</li>
+      <li><i style="background: var(--c-neutral)"></i>Sem treino</li>
+    </ul>
   </div>
 {/if}
 
@@ -133,4 +141,7 @@
   canvas:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
   .sides { display: grid; grid-template-columns: 1fr 1fr; text-align: center; font-size: 0.8125rem; margin-top: var(--gutter-xs); transition: opacity 0.2s; }
   .hidden { opacity: 0; }
+  .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gutter-xs) var(--gutter-md); list-style: none; margin: var(--gutter-sm) 0 0; padding: 0; font-size: 0.8125rem; }
+  .legend li { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 12px; height: 12px; border-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 25%, transparent); }
 </style>
