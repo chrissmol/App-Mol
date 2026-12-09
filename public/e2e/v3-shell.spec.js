@@ -223,7 +223,10 @@ test('Mol novo: assistente responde na tela e abre em folha na Dieta e no Treino
   await expect(page.getByRole('dialog', { name: 'Assistente do treino' })).toBeVisible();
 });
 
-test('Mol novo: botão flutuante sai da frente ao rolar para baixo e o topo ganha o título pequeno', async ({ page }) => {
+// O botão flutuante e a barra do topo só existem no celular (no PC e na TV a navegação fica na lateral).
+test.describe('Mol novo no tamanho de celular', () => {
+  test.use({ viewport: { width: 393, height: 852 } });
+  test('botão flutuante sai da frente ao rolar para baixo e o topo ganha o título pequeno', async ({ page }) => {
   await page.goto('/v3/#/dieta');
   await expect(page.locator('h1')).toHaveText('Dieta');
   await page.mouse.wheel(0, 500);
@@ -231,6 +234,7 @@ test('Mol novo: botão flutuante sai da frente ao rolar para baixo e o topo ganh
   await expect(page.locator('.bar')).toHaveClass(/show/);
   await page.mouse.wheel(0, -200);
   await expect(page.locator('.fab')).not.toHaveClass(/hidden/);
+  });
 });
 
 test('Mol novo: rotina aberta por link direto já mostra o nome e não pede para salvar', async ({ page }) => {
