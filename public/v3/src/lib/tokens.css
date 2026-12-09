@@ -65,6 +65,8 @@ html { -webkit-text-size-adjust: 100%; }
 /* Ajustes > Acessibilidade (mesma chave do app atual). */
 :root[data-large-text='true'] { font-size: 112.5%; }
 @media (min-width: 1800px) { :root[data-large-text='true'] { font-size: 140%; } }
+/* PC com mouse: escala menor (tudo em rem), sem afetar celular nem TV (sem mouse). */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) { html { font-size: 87.5%; } :root[data-large-text='true'] { font-size: 100%; } }
 :root[data-high-contrast='true'] { --on-surface-variant: #3A3D3C; --outline: #A9AEAC; }
 :root[data-high-contrast='true'][data-theme='dark'] { --on-surface-variant: #D0D5D2; --outline: #5A615E; }
 :root[data-reduce-motion='true'] *, :root[data-reduce-motion='true'] *::before, :root[data-reduce-motion='true'] *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }

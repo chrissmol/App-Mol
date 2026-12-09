@@ -19,7 +19,7 @@ tailwind.config = {
         'success':    '#00e08a',   // Confirmações
       },
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ["system-ui", "-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "Roboto", "Helvetica Neue", "sans-serif"],
       },
       boxShadow: {
         'glow-sm': '0 0 12px 0 rgba(30, 115, 73, 0.40)',
