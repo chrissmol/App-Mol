@@ -23,6 +23,7 @@
     let source: Uint8ClampedArray | null = null;
     const image = new Image();
     image.onload = () => {
+      if (!canvas) return; // saiu da tela antes da imagem carregar
       canvas.width = image.width; canvas.height = image.height;
       context.drawImage(image, 0, 0);
       source = context.getImageData(0, 0, image.width, image.height).data;

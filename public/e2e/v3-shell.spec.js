@@ -242,3 +242,13 @@ test('Mol novo: rotina aberta por link direto já mostra o nome e não pede para
   await expect(page.getByRole('textbox', { name: 'Nome' })).toHaveValue('Upper');
   await expect(page.getByRole('button', { name: 'Salvar detalhes' })).toHaveCount(0);
 });
+
+test('Mol novo: botão flutuante sai da frente enquanto o teclado está aberto', async ({ page }) => {
+  await page.goto('/v3/#/assistente');
+  const fab = page.getByRole('button', { name: 'Abrir menu' });
+  await expect(fab).not.toHaveClass(/hidden/);
+  await page.getByRole('textbox').last().focus();
+  await expect(fab).toHaveClass(/hidden/);
+  await page.locator('h1').click();
+  await expect(fab).not.toHaveClass(/hidden/);
+});
