@@ -19,13 +19,14 @@
 </dialog>
 
 <style>
-  dialog { border: 0; padding: 0; margin: auto 0 0; width: 100%; max-width: 100%; max-height: 92dvh; background: transparent; color: inherit; }
+  dialog { border: 0; padding: 0; margin: auto 0 0; width: 100%; max-width: 100%; max-height: 92dvh; background: transparent; color: inherit; overflow: visible; }
+  /* overflow visível: o dialog padrão corta o que passa da caixa, e a folha subia "recortada" em vez de deslizar. */
   dialog::backdrop { background: rgba(0, 0, 0, 0.32); }
   .sheet {
     display: flex; flex-direction: column; max-height: 92dvh;
     background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0;
   }
-  dialog[open] .sheet { animation: up 300ms var(--ease-sheet); }
+  dialog[open] .sheet { animation: up 380ms var(--ease-sheet); }
   @keyframes up { from { transform: translateY(100%); } }
   .head {
     display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--gutter-sm);

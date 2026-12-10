@@ -94,7 +94,7 @@
     background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0;
     padding: var(--gutter-sm) var(--gutter-lg) calc(var(--gutter-xl) + env(safe-area-inset-bottom));
   }
-  .sheet[open] { animation: up 280ms var(--ease-sheet); }
+  .sheet[open] { animation: up 380ms var(--ease-sheet); }
   @keyframes up { from { transform: translateY(100%); } }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-md); min-height: 52px; }
   .sheet h2 { margin: 0; font-size: 1.25rem; font-weight: 700; }
