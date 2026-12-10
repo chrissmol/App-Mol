@@ -163,14 +163,17 @@ test('Mol novo: Você abre Evolução, Histórico, Progresso e Dados pessoais no
   await expect(page.getByRole('link', { name: 'Treinar de novo' })).toHaveAttribute('href', '#/treino?rotina=routine-upper');
   await page.goto('/v3/#/voce/progresso');
   await expect(page.getByText('Supino reto').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Meta da semana' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Volume semanal' })).toBeVisible();
   await page.goto('/v3/#/voce/evolucao/peso');
   await expect(page.getByText('80 kg').first()).toBeVisible();
-  for (const tab of ['Medidas', 'Treino', 'Conquistas']) {
+  for (const tab of ['Medidas', 'Conquistas']) {
     await page.getByRole('tab', { name: tab }).click();
     await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
   }
   await expect(page.getByText(/desbloqueadas/)).toBeVisible();
   await page.goto('/v3/#/voce/dados');
+  await expect(page.getByRole('link', { name: /Peso atual\s*80 kg/ })).toHaveAttribute('href', '#/voce/evolucao/peso');
   await page.getByRole('combobox', { name: 'Objetivo' }).selectOption('Hipertrofia');
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByRole('status').filter({ hasText: /Dados salvos|Selecione/ })).toBeVisible();

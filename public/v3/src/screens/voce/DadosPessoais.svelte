@@ -1,18 +1,19 @@
 <script lang="ts">
-  import { addDoc, collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
+  import { doc, setDoc } from 'firebase/firestore';
   import PageHeader from '../../lib/PageHeader.svelte';
+  import Icon from '../../lib/Icon.svelte';
   import { toast } from '../../lib/overlay.svelte';
   import { cachedProfile, clearCaches, fetchProfile, fetchWeights } from './data';
   import { getDb } from '../../../../js/config/firebase-config.js';
   import { parsePersonalData } from '../../../../js/modules/personal-data.js';
   import { recentWeightTrend } from '../../../../js/modules/dashboard-analytics.js';
   import { ACTIVITY_LEVELS, calculateNutritionGoals, missingGoalInputs, normalizeActivity, paceApplies } from '../../../../js/modules/nutrition-goals.js';
-  import { fromDisplayLength, fromDisplayWeight, lengthUnit, toDisplayLength, toDisplayWeight, weightUnit } from '../../../../js/utils/units.js';
+  import { formatWeight, fromDisplayLength, fromDisplayWeight, lengthUnit, toDisplayLength, toDisplayWeight, weightUnit } from '../../../../js/utils/units.js';
 
   let { uid, back }: { uid: string; back: { label: string; href: string } } = $props();
 
   const imperial = weightUnit() === 'lb';
-  let form = $state({ sex: '', birth: '', height: '', weight: '', goalWeight: '', goal: '', pace: '', activity: '', weekly: '' });
+  let form = $state({ sex: '', birth: '', height: '', goalWeight: '', goal: '', pace: '', activity: '', weekly: '' });
   let latest = $state<number | null>(null);
   let ready = $state(false);
   let failed = $state(false);
@@ -42,14 +43,13 @@
     }
     try {
       latest = (recentWeightTrend(await fetchWeights(uid)) as { last?: { pesoKg: number } }).last?.pesoKg ?? null;
-      if (latest && !form.weight) form.weight = shown(toDisplayWeight(latest));
     } catch (error) { console.warn('Peso atual não carregado:', (error as Error).message); }
   }
   $effect(() => { load(); });
 
   // Altura é gravada em cm inteiro; vazio continua vazio para o validador.
   const heightCm = () => { const cm = fromDisplayLength(form.height); return cm === '' ? '' : Math.round(Number(cm)); };
-  const inputs = $derived({ sexo: form.sex, nascimento: form.birth, alturaCm: Number(heightCm()), pesoKg: Number(fromDisplayWeight(form.weight)), nivelAtividade: form.activity, treinosSemana: Number(form.weekly) || 0, objetivo: form.goal, ritmoMetaKg: Number(form.pace) || null });
+  const inputs = $derived({ sexo: form.sex, nascimento: form.birth, alturaCm: Number(heightCm()), pesoKg: latest ?? 0, nivelAtividade: form.activity, treinosSemana: Number(form.weekly) || 0, objetivo: form.goal, ritmoMetaKg: Number(form.pace) || null });
   const goals = $derived(calculateNutritionGoals(inputs) as { kcal: number; macroGoals: { protein: number; carbs: number; fat: number }; explicacao: string } | null);
   const missing = $derived(missingGoalInputs(inputs) as string[]);
 
@@ -59,18 +59,11 @@
     try {
       data = parsePersonalData({ sex: form.sex, birth: form.birth, activity: form.activity, height: heightCm(), goalWeight: fromDisplayWeight(form.goalWeight), goal: form.goal, weekly: form.weekly, pace: paceApplies(form.goal) ? form.pace : '' });
     } catch (error) { return toast((error as Error).message); }
-    const weightText = form.weight.trim();
-    const weight = Number(fromDisplayWeight(weightText));
-    if (weightText && !(weight >= 20 && weight <= 400)) return toast('O peso atual deve estar entre 20 e 400 kg.');
     if (goals) Object.assign(data, { metaCalorias: goals.kcal, dailyCalorieGoal: goals.kcal, macroGoals: goals.macroGoals });
     saving = true;
     try {
       const db = await getDb();
       await setDoc(doc(db, 'users', uid), data, { merge: true });
-      if (weightText && toDisplayWeight(weight) !== toDisplayWeight(latest)) {
-        await addDoc(collection(db, 'pesos'), { userId: uid, pesoKg: weight, registradoEm: serverTimestamp() });
-        latest = weight;
-      }
       clearCaches(uid);
       toast(goals ? `Dados salvos. Meta diária: ${goals.kcal.toLocaleString('pt-BR')} kcal.` : 'Dados salvos.');
     } catch (error) {
@@ -96,7 +89,8 @@
         <!-- O iPhone deixa o campo de data vazio sem dica: mostramos "Selecione" como nas outras linhas. -->
         <li><label class="row"><span>Nascimento</span><span class="date-wrap"><input class="inline" class:blank={!form.birth} type="date" min="1920-01-01" autocomplete="bday" bind:value={form.birth} />{#if !form.birth}<span class="hint" aria-hidden="true">Selecione</span>{/if}</span></label></li>
         <li><label class="row"><span>Altura</span><input class="inline num" inputmode="decimal" placeholder={imperial ? 'Ex.: 69' : 'Ex.: 175'} autocomplete="off" bind:value={form.height} /><span class="unit">{lengthUnit()}</span></label></li>
-        <li><label class="row"><span>Peso atual</span><input class="inline num" inputmode="decimal" placeholder={imperial ? 'Ex.: 176' : 'Ex.: 80'} autocomplete="off" bind:value={form.weight} /><span class="unit">{weightUnit()}</span></label></li>
+        <!-- Peso vem do último registro; registrar e editar fica só na Evolução. -->
+        <li><a class="row" href="#/voce/evolucao/peso"><span>Peso atual</span><span class="trail end num">{latest ? formatWeight(latest) : 'Registrar'}<Icon name="ChevronRight" size={18} /></span></a></li>
         <li><label class="row"><span>Meta de peso</span><input class="inline num" inputmode="decimal" placeholder={imperial ? 'Ex.: 165' : 'Ex.: 75,5'} autocomplete="off" bind:value={form.goalWeight} /><span class="unit">{weightUnit()}</span></label></li>
       </ul>
 
@@ -142,6 +136,7 @@
   /* PC: o ícone do calendário ficava por cima do "Selecione"; some enquanto vazio (tocar ali continua abrindo). */
   .blank::-webkit-calendar-picker-indicator { opacity: 0; }
   .hint { position: absolute; right: 0; top: 50%; transform: translateY(-50%); color: var(--primary-text); pointer-events: none; }
+  .end { margin-left: auto; }
   .unit { flex: none; color: var(--on-surface-variant); }
   .result p { margin: 0; }
   .kcal { font-size: 2rem; font-weight: 700; letter-spacing: -0.4px; }
