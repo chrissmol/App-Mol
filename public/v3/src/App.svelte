@@ -3,6 +3,7 @@
   import { watchAuthState } from '../../js/modules/auth.js';
   import Shell from './lib/Shell.svelte';
   import { routeFrom, subFrom } from './lib/route';
+  import { loadModules, routeOn } from './lib/modules.svelte';
   import Overlays from './lib/Overlays.svelte';
   import Hoje from './screens/Hoje.svelte';
   import Treino from './screens/treino/Treino.svelte';
@@ -22,11 +23,12 @@
   // Dados de saúde só depois do "Concordo" (guardado neste aparelho, como antes era a caixa da entrada).
   let consented = $state(Boolean(getLocalItem('mol-consent-at')));
   let hash = $state(location.hash);
-  const current = $derived(routeFrom(hash));
+  // Aba desligada pelo modo de uso (ex.: #/treino em só dieta) abre o Hoje.
+  const current = $derived(routeOn(routeFrom(hash)) ? routeFrom(hash) : 'hoje');
   const path = $derived(subFrom(hash));
   const welcome = $derived(/^#\/boas-vindas/.test(hash));
 
-  $effect(() => watchAuthState((next: User | null) => { user = next; }));
+  $effect(() => watchAuthState((next: User | null) => { user = next; if (next) loadModules(next.uid); }));
   // Entrar numa tela interna (#/voce → #/voce/historico) desliza como o push do iOS; trocar de aba não anima.
   let push = $state(false);
   const depth = (value: string) => value.split('?')[0].split('/').filter(Boolean).length;

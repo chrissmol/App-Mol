@@ -77,8 +77,10 @@ service cloud.firestore {
     function validAppModules() {
       return !('appModules' in request.resource.data)
         || (request.resource.data.appModules is map
-          && request.resource.data.appModules.keys().hasOnly(['treino', 'dieta', 'progresso', 'evolucao', 'conquistas'])
-          && (!('treino' in request.resource.data.appModules) || request.resource.data.appModules.treino == true)
+          && request.resource.data.appModules.keys().hasOnly(['treino', 'dieta', 'progresso', 'evolucao', 'conquistas', 'assistente'])
+          && (!('treino' in request.resource.data.appModules) || request.resource.data.appModules.treino is bool)
+          && (request.resource.data.appModules.get('treino', true) == true || request.resource.data.appModules.get('dieta', true) == true)
+          && (!('assistente' in request.resource.data.appModules) || request.resource.data.appModules.assistente is bool)
           && (!('dieta' in request.resource.data.appModules) || request.resource.data.appModules.dieta is bool)
           && (!('progresso' in request.resource.data.appModules) || request.resource.data.appModules.progresso is bool)
           && (!('evolucao' in request.resource.data.appModules) || request.resource.data.appModules.evolucao is bool)

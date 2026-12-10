@@ -3,8 +3,10 @@
   import Icon from './Icon.svelte';
   import { ROUTES, type RouteId } from './route';
   import WorkoutDock from './WorkoutDock.svelte';
+  import { routeOn } from './modules.svelte';
   let { current, children }: { current: RouteId; children: Snippet } = $props();
 
+  const routes = $derived(ROUTES.filter(route => routeOn(route.id)));
   let menu: HTMLDialogElement;
   const close = () => menu?.close();
   // O iOS tira a "foto" da tela anterior (a do gesto de voltar) no instante da troca: fecha o menu e espera ele sumir da tela antes de trocar.
@@ -62,7 +64,7 @@
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions (setas só movem o foco entre os links) -->
   <nav class="sidebar" aria-label="Principal" onkeydown={arrows}>
     <a class="brand" href="#/hoje"><img src="/assets/mol-mark.svg" width="28" height="28" alt="" />Mol</a>
-    {#each ROUTES as route (route.id)}
+    {#each routes as route (route.id)}
       <a href="#/{route.id}" aria-current={current === route.id ? 'page' : undefined}><Icon name={route.icon} />{route.label}</a>
     {/each}
     <WorkoutDock place="sidebar" />
@@ -90,7 +92,7 @@
       <button class="btn-text" type="button" aria-label="Fechar menu" onclick={close}><Icon name="X" /></button>
     </div>
     <ul class="group" onkeydown={arrows}>
-      {#each ROUTES as route (route.id)}
+      {#each routes as route (route.id)}
         <li>
           <a class="row" href="#/{route.id}" aria-current={current === route.id ? 'page' : undefined} onclick={go}>
             <span class="label"><Icon name={route.icon} />{route.label}</span>

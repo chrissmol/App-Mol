@@ -168,9 +168,9 @@ const languageChoices = [
   ...supportedLanguages.map(language => [language.code, 'languages', language.label])
 ];
 const modulePresetChoices = [
-  ['complete', 'sparkles', 'Completo', 'Tudo ativo: treino, dieta, progresso, evolução e conquistas.'],
-  ['training', 'dumbbell', 'Modo caverna', 'Só o essencial para abrir, treinar e registrar.'],
-  ['trainingDiet', 'apple', 'Treino + dieta', 'Mantém treino e alimentação, sem módulos extras.'],
+  ['complete', 'sparkles', 'Treino e dieta', 'Tudo ativo: treino, dieta, progresso, evolução e conquistas.'],
+  ['training', 'dumbbell', 'Só treino', 'Esconde a dieta e o que é de alimentação.'],
+  ['diet', 'apple', 'Só dieta', 'Esconde o treino e o que é de academia.'],
   ['custom', 'sliders-horizontal', 'Personalizado', 'Você escolhe exatamente o que aparece no app.'],
 ];
 let appModules = normalizeAppModules();

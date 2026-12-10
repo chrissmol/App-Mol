@@ -12,6 +12,7 @@
   import { getLocalItem } from '../../../js/utils/storage.js';
   import { currentWorkout } from './treino/workout.svelte';
   import { workoutOnDay } from '../../../js/modules/food-diary.js';
+  import { modules } from '../lib/modules.svelte';
 
   let { user }: { user: User } = $props();
   const firstName = $derived((user.displayName || '').split(' ')[0]);
@@ -30,6 +31,7 @@
 {:then [day, list]}
   {@const done = list ? workoutOnDay(list) : ''}
   <div class="grid">
+    {#if modules.treino}
     <section class="card workout" aria-labelledby="hoje-treino">
       <h2 id="hoje-treino" class="label"><Icon name="Dumbbell" size={18} />Treino de hoje</h2>
       {#if done && !live}
@@ -46,7 +48,9 @@
         <a class="btn-text flush" href="#/treino">Montar rotina</a>
       {/if}
     </section>
+    {/if}
 
+    {#if modules.dieta}
     <a class="card food link" href="#/dieta" aria-labelledby="hoje-comida">
       <h2 id="hoje-comida" class="label"><Icon name="Utensils" size={18} />Comida<span class="chev"><Icon name="ChevronRight" size={18} /></span></h2>
       <!-- Correção 5: o total aparece uma vez só, ao lado do anel. -->
@@ -66,7 +70,9 @@
       <p class="value num"><span class="big">{liters(day.waterMl)}</span> <span class="muted">de {liters(day.waterGoalMl)} L</span></p>
       <progress max={day.waterGoalMl} value={Math.min(day.waterMl, day.waterGoalMl)} aria-label="Água do dia"></progress>
     </a>
+    {/if}
 
+    {#if modules.treino}
     <section class="card muscles" aria-labelledby="hoje-musculos">
       <h2 id="hoje-musculos" class="label"><Icon name="Flame" size={18} />Músculos treinados</h2>
       <div class="segmented" role="group" aria-label="Período">
@@ -87,6 +93,7 @@
         <p class="muted" role="alert">Não deu para carregar os treinos.</p>
       {/if}
     </section>
+    {/if}
   </div>
 {:catch}
   <p class="card" role="alert">Não deu para carregar o seu dia. Confira a internet e abra de novo.</p>

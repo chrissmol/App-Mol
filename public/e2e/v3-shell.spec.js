@@ -210,6 +210,8 @@ test('Mol novo: conta nova passa pelas boas-vindas e chega ao plano', async ({ p
   await page.goto('/v3/#/hoje');
   await expect(page.getByRole('heading', { name: 'Quem vai te acompanhar?' })).toBeVisible();
   await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByRole('heading', { name: 'Para que você vai usar o Mol?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByText('Ganhar massa').click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByText('Masculino').click();
@@ -270,4 +272,15 @@ test('Mol novo: rotina aberta por link direto já mostra o nome e não pede para
   await page.goto('/v3/#/treino/rotina/routine-upper');
   await expect(page.getByRole('textbox', { name: 'Nome' })).toHaveValue('Upper');
   await expect(page.getByRole('button', { name: 'Salvar detalhes' })).toHaveCount(0);
+});
+
+test('Mol novo: modo só dieta esconde o treino no menu, no Hoje e no endereço', async ({ page }) => {
+  await page.goto('/v3/#/voce/ajustes/experiencia');
+  await page.getByRole('radio', { name: /Só dieta/ }).click();
+  await page.goto('/v3/#/treino');
+  await expect(page.locator('h1')).toContainText(/Olá|Hoje/);
+  await expect(page.getByRole('heading', { name: 'Treino de hoje' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Comida' })).toBeVisible();
+  await expect(page.locator('a[href="#/treino"]')).toHaveCount(0);
+  await expect(page.locator('a[href="#/dieta"]').first()).toBeAttached();
 });

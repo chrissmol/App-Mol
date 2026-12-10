@@ -46,9 +46,9 @@
   let customOpen = $state(false);
   const preset = $derived(customOpen ? 'custom' : presetFromModules(modules));
   const PRESETS = [
-    { id: 'complete', label: 'Completo', hint: 'Treino, dieta, progresso, evolução, conquistas e assistente.' },
-    { id: 'training', label: 'Só treino', hint: 'O essencial para abrir, treinar e registrar.' },
-    { id: 'trainingDiet', label: 'Treino e dieta', hint: 'Treino e alimentação, sem módulos extras.' },
+    { id: 'complete', label: 'Treino e dieta', hint: 'Tudo o que o Mol tem.' },
+    { id: 'training', label: 'Só treino', hint: 'Esconde a dieta e o que é de alimentação.' },
+    { id: 'diet', label: 'Só dieta', hint: 'Esconde o treino e o que é de academia.' },
     { id: 'custom', label: 'Personalizado', hint: 'Você escolhe o que aparece.' },
   ] as const;
 
@@ -283,7 +283,7 @@
   {#if preset === 'custom'}
     <ul class="group spaced">
       {#each MODULE_DEFINITIONS as item (item.id)}
-        {@render toggle(`module-${item.id}`, item.label, modules[item.id] !== false, on => setModules({ ...modules, [item.id]: on }), item.required ? 'Sempre ligado para o Mol funcionar.' : item.description, Boolean(item.required))}
+        {@render toggle(`module-${item.id}`, item.label, modules[item.id] !== false, on => setModules({ ...modules, [item.id]: on }), item.description)}
       {/each}
     </ul>
   {/if}

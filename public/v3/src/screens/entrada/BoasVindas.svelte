@@ -11,12 +11,14 @@
   import { ACTIVITY_LEVELS, calculateNutritionGoals, missingGoalInputs } from '../../../../js/modules/nutrition-goals.js';
   import { PETS, getPet, petImageSrc, rememberPet } from '../../../../js/utils/pet.js';
   import { removeSessionItems, setLocalItem } from '../../../../js/utils/storage.js';
+  import { MODULE_PRESETS, saveAppModules } from '../../../../js/utils/app-modules.js';
 
   let { user }: { user: User } = $props();
 
   type Pet = { id: string; name: string; hint?: string; lines: { welcome: string; plan: string } };
-  const STEPS = ['pet', 'goal', 'body', 'routine', 'plan'] as const;
+  const STEPS = ['pet', 'use', 'goal', 'body', 'routine', 'plan'] as const;
   const GOALS = [['Emagrecimento', 'Emagrecer', 'Perder gordura sem perder força'], ['Hipertrofia', 'Ganhar massa', 'Hipertrofia com dieta e treino alinhados'], ['Força', 'Ficar mais forte', 'Subir carga e bater recordes'], ['Saúde', 'Saúde e bem-estar', 'Manter o peso e criar constância']] as const;
+  const USES = [['complete', 'Treino e dieta', 'Acompanhar os dois'], ['training', 'Só treino', 'Esconde a parte de dieta'], ['diet', 'Só dieta', 'Esconde a parte de treino']] as const;
   const pets = Object.values(PETS) as Pet[];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -24,6 +26,7 @@
   let petChoice = $state((getPet() as Pet).id);
   let form = $state({ goal: '', sex: '', birth: '', height: '', weight: '', activity: '' });
   let weekly = $state(3);
+  let use = $state<(typeof USES)[number][0]>('complete');
   let saving = $state(false);
   let saved = false;
   let assistant = $state<'treino' | 'dieta' | null>(null);
@@ -33,8 +36,8 @@
   const pet = $derived((PETS as Record<string, Pet>)[petChoice]);
   const inputs = $derived({ sexo: form.sex, nascimento: form.birth, alturaCm: Number(form.height), pesoKg: Number(form.weight.replace(',', '.')), nivelAtividade: form.activity, treinosSemana: weekly, objetivo: form.goal });
   const goals = $derived(calculateNutritionGoals(inputs) as { kcal: number; macroGoals: { protein: number; carbs: number; fat: number }; explicacao: string } | null);
-  const speech = $derived({ pet: pet.lines.welcome, goal: 'Me conta: o que você quer conquistar?', body: 'Agora uns dados rápidos para eu calcular sua meta.', routine: 'Quase lá. Como é o seu dia a dia?', plan: pet.lines.plan }[name]);
-  const petState = $derived({ pet: 'principal', goal: 'curioso', body: 'focado', routine: 'pronto', plan: 'conquista' }[name]);
+  const speech = $derived({ pet: pet.lines.welcome, use: 'O que você quer acompanhar aqui?', goal: 'Me conta: o que você quer conquistar?', body: 'Agora uns dados rápidos para eu calcular sua meta.', routine: 'Quase lá. Como é o seu dia a dia?', plan: pet.lines.plan }[name]);
+  const petState = $derived({ pet: 'principal', use: 'curioso', goal: 'curioso', body: 'focado', routine: 'pronto', plan: 'conquista' }[name]);
   const who = $derived(pet.id === 'nenhum' ? 'o assistente' : pet.name);
 
   function go(next: number) {
@@ -72,6 +75,8 @@
     event.preventDefault();
     const issue = problem();
     if (issue) return toast(issue);
+    // Sem await: sem internet a conta só confirma depois, e o aparelho já guardou o modo.
+    if (name === 'use') saveAppModules(MODULE_PRESETS[use]).catch((error: Error) => console.warn('Modo de uso:', error.message));
     if (STEPS[step + 1] === 'plan') {
       saving = true;
       try { await save(true); }
@@ -123,6 +128,14 @@
                 </label>
               {/each}
             </div>
+          {:else if name === 'use'}
+            <h1 bind:this={heading} tabindex="-1">Para que você vai usar o Mol?</h1>
+            <p class="muted">O app mostra só o que você usa. Dá para trocar depois em Ajustes.</p>
+            <div class="choices" role="radiogroup" aria-label="Para que você vai usar o Mol">
+              {#each USES as [value, label, hint] (value)}
+                <label class="choice"><input type="radio" name="use" {value} bind:group={use} /><span class="stack"><strong>{label}</strong><small>{hint}</small></span><span class="tick"><Icon name="Check" size={18} /></span></label>
+              {/each}
+            </div>
           {:else if name === 'goal'}
             <h1 bind:this={heading} tabindex="-1">Qual é o seu objetivo?</h1>
             <div class="choices" role="radiogroup" aria-label="Objetivo">
@@ -144,14 +157,15 @@
               <li><label class="row"><span>Peso atual</span><input class="inline num" inputmode="decimal" placeholder="80" bind:value={form.weight} /><span class="unit">kg</span></label></li>
             </ul>
           {:else if name === 'routine'}
-            <h1 bind:this={heading} tabindex="-1">Como é sua rotina fora do treino?</h1>
+            <h1 bind:this={heading} tabindex="-1">{use === 'diet' ? 'Como é sua rotina no dia a dia?' : 'Como é sua rotina fora do treino?'}</h1>
             <div class="choices" role="radiogroup" aria-label="Rotina fora do treino">
               {#each ACTIVITY_LEVELS as level (level.id)}
                 <label class="choice"><input type="radio" name="activity" value={level.id} bind:group={form.activity} /><span class="stack"><strong>{level.label}</strong></span><span class="tick"><Icon name="Check" size={18} /></span></label>
               {/each}
             </div>
             <div class="card weekly">
-              <span>Treinos por semana</span>
+              <!-- Também entra no cálculo das calorias, então fica no só dieta com outro nome. -->
+              <span>{use === 'diet' ? 'Dias de exercício por semana' : 'Treinos por semana'}</span>
               <div class="stepper">
                 <button type="button" aria-label="Menos um treino" disabled={weekly <= 1} onclick={() => { weekly = Math.max(1, weekly - 1); }}><Icon name="Minus" size={18} /></button>
                 <strong class="num" aria-live="polite">{weekly}</strong>
@@ -169,12 +183,12 @@
               {:else}
                 <p class="muted">Para calcular sua meta, preencha: {(missingGoalInputs(inputs) as string[]).join(', ')}. Você pode completar depois em Você › Dados pessoais.</p>
               {/if}
-              <p class="train">Meta de treino: <strong>{weekly} {weekly === 1 ? 'treino' : 'treinos'} por semana</strong>.</p>
+              {#if use !== 'diet'}<p class="train">Meta de treino: <strong>{weekly} {weekly === 1 ? 'treino' : 'treinos'} por semana</strong>.</p>{/if}
             </section>
             <div class="plan-actions">
               <a class="btn-primary" href="#/hoje">Começar a usar o Mol</a>
-              <button class="btn-secondary" type="button" onclick={() => { assistant = 'treino'; }}><Icon name="Sparkles" size={18} />Montar meu treino com {who}</button>
-              <button class="btn-secondary" type="button" onclick={() => { assistant = 'dieta'; }}><Icon name="Sparkles" size={18} />Montar minha dieta com {who}</button>
+              {#if use !== 'diet'}<button class="btn-secondary" type="button" onclick={() => { assistant = 'treino'; }}><Icon name="Sparkles" size={18} />Montar meu treino com {who}</button>{/if}
+              {#if use !== 'training'}<button class="btn-secondary" type="button" onclick={() => { assistant = 'dieta'; }}><Icon name="Sparkles" size={18} />Montar minha dieta com {who}</button>{/if}
             </div>
           {/if}
         </section>
