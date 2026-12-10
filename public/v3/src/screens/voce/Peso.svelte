@@ -30,18 +30,21 @@
   const hasTarget = $derived(Number.isFinite(target) && target >= 20 && target <= 400);
   const kg1 = (value: number) => formatWeight(value, { maximumFractionDigits: 1 });
 
-  // Gráfico: últimos 12 registros em barras, média de 7 dias em linha e a meta tracejada.
+  // Gráfico no estilo do app Saúde: linha com pontos por data, escala em kg inteiros e a meta tracejada.
   const chart = $derived.by(() => {
-    const points = ordered.map(item => ({ date: item.date!, kg: item.kg }));
-    const averages = (sevenDayAverage(points) as number[]).slice(-12);
-    const values = points.slice(-12).map(point => point.kg);
-    if (values.length < 2) return null;
-    const scale = [...values, ...averages, ...(hasTarget ? [target] : [])];
-    const low = Math.min(...scale) - 0.5; const high = Math.max(...scale) + 0.5;
-    const y = (value: number) => 38 - ((value - low) / (high - low)) * 36;
-    const step = 100 / values.length;
-    return { values, averages, y, step, line: averages.map((value, index) => `${index * step + step / 2},${y(value)}`).join(' ') };
+    const points = ordered.slice(-30).map(item => ({ date: item.date!, kg: item.kg }));
+    if (points.length < 2) return null;
+    const average = (sevenDayAverage(ordered.map(item => ({ date: item.date!, kg: item.kg }))) as number[]).at(-1)!;
+    const scale = [...points.map(point => point.kg), ...(hasTarget ? [target] : [])];
+    const low = Math.floor(Math.min(...scale) - 0.5); const high = Math.ceil(Math.max(...scale) + 0.5);
+    const t0 = points[0].date.getTime(); const span = Math.max(1, points.at(-1)!.date.getTime() - t0);
+    const x = (date: Date) => 3 + ((date.getTime() - t0) / span) * 94;
+    const y = (value: number) => 100 - ((value - low) / (high - low)) * 100;
+    const dots = points.map(point => ({ x: x(point.date), y: y(point.kg), kg: point.kg, date: point.date }));
+    const line = dots.map(dot => `${dot.x},${dot.y}`).join(' ');
+    return { dots, line, area: `${dots[0].x},100 ${line} ${dots.at(-1)!.x},100`, ticks: [high, (high + low) / 2, low], goalY: hasTarget ? y(target) : null, average, from: points[0].date, to: points.at(-1)!.date };
   });
+  const day = (date: Date) => date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '');
 
   const body = $derived.by(() => {
     if (!last || !hasTarget) return { status: 'Sem meta', text: 'Registre o peso e uma meta em Dados pessoais para ver sua trajetória.' };
@@ -127,15 +130,21 @@
     <section class="card">
       <h2>Tendência</h2>
       {#if chart}
-        <svg class="trend" viewBox="0 0 100 40" preserveAspectRatio="none" role="img"
-          aria-label="Peso de {kg1(chart.values[0])} para {kg1(chart.values.at(-1)!)} em {chart.values.length} registros. Média de 7 dias: {kg1(chart.averages.at(-1)!)}{hasTarget ? `. Meta: ${kg1(target)}` : ''}.">
-          {#each chart.values as value, index (index)}
-            <rect x={index * chart.step + chart.step * 0.15} y={chart.y(value)} width={chart.step * 0.7} height={40 - chart.y(value)} rx="1"><title>{kg1(value)}</title></rect>
-          {/each}
-          {#if hasTarget}<line class="goal" x1="0" x2="100" y1={chart.y(target)} y2={chart.y(target)} vector-effect="non-scaling-stroke" />{/if}
-          <polyline points={chart.line} vector-effect="non-scaling-stroke" />
-        </svg>
-        <p class="muted">Barras: registros. Linha: média de 7 dias ({kg1(chart.averages.at(-1)!)}).{hasTarget ? ` Tracejado: meta (${kg1(target)}).` : ''}</p>
+        <div class="plot" role="img" aria-label="Peso de {kg1(chart.dots[0].kg)} em {day(chart.from)} para {kg1(chart.dots.at(-1)!.kg)} em {day(chart.to)}, {chart.dots.length} registros. Média de 7 dias: {kg1(chart.average)}{hasTarget ? `. Meta: ${kg1(target)}` : ''}.">
+          <div class="area">
+            {#each chart.ticks as tick, i (i)}<span class="grid" style:top="{i * 50}%"></span>{/each}
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <defs><linearGradient id="peso-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity="0.18" /><stop offset="1" stop-color="currentColor" stop-opacity="0" /></linearGradient></defs>
+              <polygon points={chart.area} fill="url(#peso-fill)" />
+              {#if chart.goalY !== null}<line class="goal" x1="0" x2="100" y1={chart.goalY} y2={chart.goalY} vector-effect="non-scaling-stroke" />{/if}
+              <polyline points={chart.line} vector-effect="non-scaling-stroke" />
+            </svg>
+            {#each chart.dots as dot, i (i)}<span class="dot" class:last={i === chart.dots.length - 1} style:left="{dot.x}%" style:top="{dot.y}%" title="{dot.date.toLocaleDateString('pt-BR')}: {kg1(dot.kg)}"></span>{/each}
+          </div>
+          <div class="axis num" aria-hidden="true">{#each chart.ticks as tick, i (i)}<span style:top="{i * 50}%">{Number.isInteger(tick) ? tick : tick.toLocaleString('pt-BR')}</span>{/each}</div>
+          <p class="dates muted" aria-hidden="true"><span>{day(chart.from)}</span><span>{day(chart.to)}</span></p>
+        </div>
+        <p class="muted">Média de 7 dias: {kg1(chart.average)}.{hasTarget ? ` Tracejado: meta (${kg1(target)}).` : ''}</p>
       {:else}
         <p class="muted">O gráfico aparece depois de 2 registros de peso.</p>
       {/if}
@@ -199,10 +208,17 @@
   .field-box { min-width: 0; display: flex; align-items: center; min-height: 50px; padding: 0 var(--gutter-md); border-radius: var(--r); background: var(--surface); border: 1px solid var(--outline); }
   .field-box input { flex: 1; min-width: 0; width: 100%; min-height: 48px; border: 0; background: none; color: var(--on-surface); font-size: 1.0625rem; outline-offset: 0; }
   .unit { color: var(--on-surface-variant); }
-  .trend { display: block; width: 100%; height: 120px; margin-bottom: var(--gutter-sm); color: var(--primary-text); }
-  .trend rect { fill: currentColor; fill-opacity: 0.25; }
-  .trend polyline { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-  .trend .goal { stroke: var(--on-surface-variant); stroke-dasharray: 3 3; }
+  .plot { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--gutter-sm); margin: var(--gutter-md) 0 var(--gutter-sm); color: var(--primary-text); }
+  .area { position: relative; height: 150px; margin: 8px 0; }
+  .area svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .area polyline { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+  .area .goal { stroke: var(--on-surface-variant); stroke-width: 1.5; stroke-dasharray: 4 4; }
+  .grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--outline); }
+  .dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 9999px; background: var(--card); border: 2px solid currentColor; box-sizing: border-box; }
+  .dot.last { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: currentColor; border-color: var(--card); box-shadow: 0 0 0 1.5px currentColor; }
+  .axis { position: relative; margin: 8px 0; width: 2.5em; color: var(--on-surface-variant); font-size: 0.75rem; }
+  .axis span { position: absolute; right: 0; transform: translateY(-50%); }
+  .dates { grid-column: 1; display: flex; justify-content: space-between; margin: 0; font-size: 0.75rem; }
   .title-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm); }
   .title-row h2 { margin: 0; }
   .pill { padding: 4px 10px; border-radius: 9999px; background: var(--primary-tint); color: var(--on-primary-tint); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
