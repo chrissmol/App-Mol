@@ -122,9 +122,10 @@
   /* A compensação da rolagem é feita acima; a do navegador somaria em dobro. */
   :global(html) { overflow-anchor: none; }
 
-  dialog { border: 0; padding: 0; margin: auto 0 0; width: 100%; max-width: 100%; background: transparent; color: inherit; }
+  /* overflow visível: o dialog padrão corta o que passa da caixa, e o menu subia "recortado" em vez de deslizar. */
+  dialog { border: 0; padding: 0; margin: auto 0 0; width: 100%; max-width: 100%; background: transparent; color: inherit; overflow: visible; }
   dialog::backdrop { background: rgba(0, 0, 0, 0.32); }
-  dialog[open] .sheet { animation: up 280ms var(--ease-sheet); }
+  dialog[open] .sheet { animation: up 380ms var(--ease-sheet); }
   @keyframes up { from { transform: translateY(100%); } }
   .sheet {
     background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0;

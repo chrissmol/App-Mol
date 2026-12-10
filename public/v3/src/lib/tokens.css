@@ -37,7 +37,8 @@
   --r-xl: 28px;
 
   --ease: cubic-bezier(0.2, 0, 0, 1);
-  --ease-sheet: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Curva das folhas do iOS: sobe rápido mas sem "saltar" (a anterior fazia 75% do caminho no 1º quadro). */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   color-scheme: light;
 }
 
