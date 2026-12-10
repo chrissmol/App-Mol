@@ -15,7 +15,7 @@
 
 <div class="head">
   <button class="nav" type="button" aria-label="Mês anterior" onclick={() => onmonth(-1)}><Icon name="ChevronLeft" size={20} /></button>
-  <h3>{month.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h3>
+  <h2>{month.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h2>
   <button class="nav" type="button" aria-label="Próximo mês" disabled={isCurrent} onclick={() => onmonth(1)}><Icon name="ChevronRight" size={20} /></button>
 </div>
 <div class="grid" aria-hidden="true">{#each ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] as letter, i (i)}<span class="wd">{letter}</span>{/each}</div>
@@ -33,8 +33,8 @@
 
 <style>
   .head { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm); margin-bottom: var(--gutter-sm); }
-  h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
-  h3::first-letter { text-transform: uppercase; }
+  h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
+  h2::first-letter { text-transform: uppercase; }
   .nav { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 9999px; background: none; color: var(--primary-text); cursor: pointer; }
   .nav:disabled { color: var(--on-surface-variant); opacity: 0.4; cursor: default; }
   .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }

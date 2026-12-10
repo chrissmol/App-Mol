@@ -11,6 +11,8 @@
   // svelte-ignore state_referenced_locally (a tela é recriada ao trocar de conta)
   const workout = workoutFor(user.uid);
   const params = new URLSearchParams(location.hash.split('?')[1] || '');
+  // Vindo do Hoje com "Começar"/"Continuar": espera decidir em vez de mostrar a lista e pular para a sessão.
+  let routing = $state(Boolean(params.get('rotina') || params.get('retomar')));
 
   // Atalhos que vêm de fora (Hoje, lembretes, app antigo): ?rotina=<id> começa, ?retomar=1 volta, ?acao=nova cria.
   $effect(() => {
@@ -24,12 +26,15 @@
       const requested = params.get('rotina');
       if (requested && workout.routine(requested)) location.hash = `#/treino/rotina/${workout.start(requested)}`;
       else if (params.get('retomar') === '1' && workout.session) location.hash = `#/treino/rotina/${workout.session.routineId}`;
-    })();
+      else routing = false;
+    })().catch(() => { routing = false; });
   });
 </script>
 
 {#if path[0] === 'rotina' && path[1]}
   <RoutineView {workout} id={path[1]} />
+{:else if routing}
+  <div class="skeleton" role="status" aria-label="Abrindo o treino"><div></div><div></div></div>
 {:else}
   <RoutineList {workout} create={params.get('acao') === 'nova'} />
 {/if}

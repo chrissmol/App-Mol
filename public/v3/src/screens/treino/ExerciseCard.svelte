@@ -44,27 +44,29 @@
     <span><strong>{advice.title}.</strong> {hint || advice.message}</span>
   </p>
 
-  <div class="sets" role="table" aria-label="Séries de {exercise.nome}">
-    <div class="head" role="row">
-      <button type="button" role="columnheader" onclick={() => oninfo('serie')}>Série</button>
-      <button type="button" role="columnheader" onclick={() => oninfo('anterior')}>Anterior</button>
-      <button type="button" role="columnheader" onclick={() => oninfo('kg')}>{unit}</button>
-      <button type="button" role="columnheader" onclick={() => oninfo('reps')}>Reps</button>
-      <button type="button" role="columnheader" onclick={() => oninfo('rir')}>RIR</button>
-      <button type="button" role="columnheader" aria-label="O que é concluir série" onclick={() => oninfo('check')}><Icon name="Check" size={16} /></button>
+  <div class="sets" role="group" aria-label="Séries de {exercise.nome}">
+    <!-- Cabeçalho: cada coluna explica o que é ao tocar. Cada série é um grupo com nome (o leitor de tela lê "Série 1"). -->
+    <div class="head">
+      <button type="button" aria-label="O que é série" onclick={() => oninfo('serie')}>Série</button>
+      <button type="button" aria-label="O que é anterior" onclick={() => oninfo('anterior')}>Anterior</button>
+      <button type="button" aria-label="O que é {unit}" onclick={() => oninfo('kg')}>{unit}</button>
+      <button type="button" aria-label="O que é reps" onclick={() => oninfo('reps')}>Reps</button>
+      <button type="button" aria-label="O que é RIR" onclick={() => oninfo('rir')}>RIR</button>
+      <button type="button" aria-label="O que é concluir série" onclick={() => oninfo('check')}><Icon name="Check" size={16} /></button>
     </div>
     {#each exercise.series as set, setIndex (setIndex)}
       {@const method = meta(set.method !== SET_METHODS.NORMAL ? set.method : '')}
       {@const previous = previousSet(exercise, setIndex, latest)}
-      <div class="set" class:done={set.concluida} role="row">
+      <div class="set" class:done={set.concluida} role="group" aria-label="Série {labels[setIndex]}">
         <button class="kind" class:special={Boolean(method) || !/^\d+$/.test(labels[setIndex])} type="button" aria-label="Tipo da série {labels[setIndex]}" onclick={() => onsettype(setIndex)}>{method && method.badge !== 'D' ? method.badge : labels[setIndex]}</button>
         {#if method}
           <button class="method" type="button" onclick={() => onmethod(setIndex)}>
             <small>{method.label}</small><span class="num">{setSummary(set)}</span>
           </button>
         {:else}
-          <button class="previous num" type="button" aria-label="Copiar carga anterior" onclick={() => workout.copyPrevious(routine, index, setIndex)}>
-            {previous ? `${formatWeight(previous.kg)} × ${previous.reps}` : '–'}
+          <!-- Sem a unidade (a coluna já diz {unit}): "40,5 kg × 10" não cabia no celular e virava "40,5 k…". -->
+          <button class="previous num" type="button" aria-label={previous ? `Copiar anterior: ${formatWeight(previous.kg)} × ${previous.reps}` : 'Sem série anterior'} onclick={() => workout.copyPrevious(routine, index, setIndex)}>
+            {previous ? `${String(toDisplayWeight(previous.kg)).replace('.', ',')} ×${previous.reps}` : '–'}
           </button>
           <input class="num" type="text" inputmode="decimal" aria-label="Carga em {unit} da série {labels[setIndex]}"
             placeholder={previous ? String(toDisplayWeight(previous.kg)).replace('.', ',') : '–'} value={String(toDisplayWeight(set.kg)).replace('.', ',')}
@@ -105,7 +107,7 @@
   .set.done { background: var(--primary-tint); }
   .kind { height: 44px; border: 0; border-radius: var(--r-sm); background: var(--surface); color: var(--on-surface); font-weight: 700; cursor: pointer; }
   .kind.special { color: var(--primary-text); }
-  .previous { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--on-surface-variant); font-size: 0.8125rem; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .previous { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.15; cursor: pointer; overflow-wrap: anywhere; }
   input { width: 100%; min-width: 0; height: 44px; padding: 0 2px; border: 1px solid transparent; border-radius: var(--r-sm); background: var(--surface); text-align: center; font-weight: 600; outline: none; }
   input:focus { border-color: var(--primary-text); }
   input::placeholder { color: var(--on-surface-variant); opacity: 0.6; font-weight: 400; }

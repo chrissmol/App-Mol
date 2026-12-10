@@ -139,6 +139,8 @@
   .date-wrap { flex: 1; min-width: 0; position: relative; display: flex; }
   .date-wrap input { width: 100%; }
   .blank { color: transparent; }
+  /* PC: o ícone do calendário ficava por cima do "Selecione"; some enquanto vazio (tocar ali continua abrindo). */
+  .blank::-webkit-calendar-picker-indicator { opacity: 0; }
   .hint { position: absolute; right: 0; top: 50%; transform: translateY(-50%); color: var(--primary-text); pointer-events: none; }
   .unit { flex: none; color: var(--on-surface-variant); }
   .result p { margin: 0; }

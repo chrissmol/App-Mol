@@ -69,6 +69,8 @@
   }
   const checkin = (key: string) => workout.session?.checkin?.[key as keyof Checkin];
   const answered = (key: string) => workout.session?.answered.includes(key);
+  // No celular o mapa e o "Como você está hoje?" começam recolhidos: o primeiro exercício aparece sem rolar a tela.
+  const wide = matchMedia('(min-width: 1024px)').matches;
 </script>
 
 {#if !routine}
@@ -89,7 +91,10 @@
             <div><small>Volume</small><strong class="num">{formatWeight(Math.round(totals.volume))}</strong></div>
             <div><small>Séries</small><strong class="num">{totals.completed}/{totals.total}</strong></div>
           </div>
-          <Boneco scores={muscles} />
+          <details class="map" open={wide}>
+            <summary>Músculos da sessão<Icon name="ChevronDown" size={18} /></summary>
+            <Boneco scores={muscles} />
+          </details>
           <progress max={totals.total || 1} value={totals.completed} aria-label="Progresso da sessão"></progress>
           <div class="session-actions">
             <button class={totals.completed ? 'btn-primary' : 'btn-secondary'} type="button" disabled={workout.finishing} onclick={finish}><Icon name="Check" size={20} />{workout.finishing ? 'Salvando…' : finishLabel}</button>
@@ -100,11 +105,11 @@
         </section>
 
         {#if workout.session && !workout.session.checkinDone}
-          <section class="card checkin" aria-labelledby="checkin-title">
-            <div class="checkin-head">
-              <div><h2 id="checkin-title">Como você está hoje?</h2><p class="muted">Opcional. Ajuda a ajustar a intensidade.</p></div>
-              <button class="btn-text" type="button" onclick={() => { if (workout.session) workout.session.checkinDone = true; workout.saveDraft(true); }}>Pular</button>
-            </div>
+          <details class="card checkin" open={wide}>
+            <summary class="checkin-head">
+              <span><strong id="checkin-title">Como você está hoje?</strong><span class="muted">Opcional. Ajuda a ajustar a intensidade.</span></span>
+              <Icon name="ChevronDown" size={18} />
+            </summary>
             {#each CHECKIN_OPTIONS as group (group.key)}
               <div class="segment" role="group" aria-label={group.title}>
                 <small>{group.title}</small>
@@ -115,7 +120,8 @@
                 </div>
               </div>
             {/each}
-          </section>
+            <button class="btn-text skip" type="button" onclick={() => { if (workout.session) workout.session.checkinDone = true; workout.saveDraft(true); }}>Pular</button>
+          </details>
         {/if}
       {:else}
         <section class="card ready">
@@ -199,15 +205,25 @@
   progress::-webkit-progress-value { background: var(--primary-text); border-radius: 3px; transition: width 300ms var(--ease); }
   progress::-moz-progress-bar { background: var(--primary-text); }
   .session-actions { display: grid; grid-template-columns: 1fr auto; gap: var(--gutter-sm); }
-  .toggle { min-height: 50px; padding: 0 var(--gutter-md); border: 0; border-radius: var(--r); background: var(--surface); font-weight: 600; cursor: pointer; }
+  .toggle { min-height: 50px; padding: 0 var(--gutter-md); border: 0; border-radius: var(--r); background: var(--surface); font-weight: 600; white-space: nowrap; cursor: pointer; }
   .toggle[aria-pressed='true'] { background: var(--primary-tint); color: var(--on-primary-tint); }
-  .checkin { display: grid; gap: var(--gutter-md); }
-  .checkin-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--gutter-sm); }
-  .checkin h2, .ready h2 { margin: 0; }
-  .checkin p, .ready p { margin: 2px 0 0; }
+  .checkin[open] { display: grid; gap: var(--gutter-md); }
+  summary { list-style: none; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary :global(svg) { flex: none; color: var(--on-surface-variant); transition: transform 200ms var(--ease); }
+  details[open] > summary :global(svg) { transform: rotate(180deg); }
+  .checkin-head { display: flex; justify-content: space-between; align-items: center; gap: var(--gutter-sm); min-height: 44px; }
+  .checkin-head > span { display: grid; gap: 2px; }
+  .checkin-head strong { font-size: 1.0625rem; font-weight: 600; }
+  .checkin-head .muted { font-size: 0.8125rem; }
+  .checkin .skip { justify-self: center; }
+  .map summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--primary-text); font-weight: 600; }
+  .map[open] summary { margin-bottom: var(--gutter-sm); }
+  .ready h2 { margin: 0; }
+  .ready p { margin: 2px 0 0; }
   .segment { display: grid; gap: var(--gutter-xs); }
   .segment div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; border-radius: var(--r); background: var(--surface); }
-  .segment button { min-height: 40px; border: 0; border-radius: calc(var(--r) - 2px); background: none; font-weight: 500; cursor: pointer; }
+  .segment button { min-height: 44px; border: 0; border-radius: calc(var(--r) - 2px); background: none; font-weight: 500; cursor: pointer; }
   .segment button[aria-pressed='true'] { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; color: var(--primary-text); }
   .ready { display: grid; gap: var(--gutter-md); }
   .save { margin-top: var(--gutter-md); }

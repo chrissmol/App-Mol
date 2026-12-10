@@ -181,7 +181,7 @@
 </script>
 
 {#snippet radio(checked: boolean, text: string, choose: () => void, hint = '')}
-  <li>
+  <li role="none">
     <button class="row" type="button" role="radio" aria-checked={checked} onclick={choose}>
       {#if hint}<span class="stack"><span>{text}</span><small>{hint}</small></span>{:else}<span>{text}</span>{/if}
       <span class="trail">{#if checked}<Icon name="Check" size={20} />{/if}</span>
@@ -251,7 +251,7 @@
   <h2 class="section-title">Quem te acompanha</h2>
   <ul class="group" role="radiogroup" aria-label="Pet">
     {#each Object.values(PETS) as item (item.id)}
-      <li>
+      <li role="none">
         <button class="row" type="button" role="radio" aria-checked={pet === item.id} onclick={() => choosePet(item.id)}>
           <span class="pet"><img src={petAvatarSrc(item)} alt="" width="32" height="32" />{item.id === 'nenhum' ? 'Sem pet' : item.name}</span>
           <span class="trail">{#if pet === item.id}<Icon name="Check" size={20} />{/if}</span>

@@ -98,7 +98,7 @@
 
 <style>
   .segmented { display: grid; grid-template-columns: repeat(4, 1fr); padding: 2px; border-radius: 10px; background: var(--outline-variant); max-width: 560px; }
-  .segmented button { min-height: 40px; padding: 0 var(--gutter-xs); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); white-space: nowrap; }
+  .segmented button { min-height: 44px; padding: 0 var(--gutter-xs); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); white-space: nowrap; }
   .segmented button[aria-selected='true'] { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; }
   .panel { margin-top: var(--gutter-lg); animation: fade 220ms var(--ease); }
   @keyframes fade { from { opacity: 0; } }

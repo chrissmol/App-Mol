@@ -37,7 +37,6 @@
 </script>
 
 <Sheet title="Treino concluído" {onclose}>
-  {#snippet action()}<button class="btn-text" type="button" onclick={onclose}>OK</button>{/snippet}
   <div class="hero">
     {#if pet.id !== 'nenhum'}<img src={petImageSrc(pet, 'conquista')} width="112" height="112" alt="" />{:else}<span class="trophy"><Icon name="Trophy" size={32} /></span>{/if}
     <h3>{pet.lines.workoutDone}</h3>

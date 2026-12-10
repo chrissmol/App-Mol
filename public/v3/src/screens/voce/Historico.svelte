@@ -147,7 +147,7 @@
                   {@const sets = list<Record<string, unknown>>(exercise.series)}
                   {@const labels = setLabels(sets)}
                   <section class="exercise">
-                    <h3>{exercise.nome || 'Exercício'}</h3>
+                    <h2>{exercise.nome || 'Exercício'}</h2>
                     <p class="muted group">{exercise.grupo || 'Outros'}</p>
                     {#if sets.length}
                       <ul class="sets">
@@ -207,7 +207,7 @@
   .checkin { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter-sm); text-align: center; font-size: 0.8125rem; color: var(--on-surface-variant); }
   .checkin span { padding: var(--gutter-sm); border-radius: var(--r); background: var(--surface); }
   .checkin strong { display: block; margin-top: 2px; color: var(--on-surface); font-size: 1.0625rem; }
-  .exercise h3 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .exercise h2 { margin: 0; font-size: 1rem; font-weight: 600; }
   .exercise .group { margin: 2px 0 var(--gutter-sm); }
   .sets { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
   .sets li { display: flex; align-items: center; gap: var(--gutter-sm); min-height: 40px; padding: 0 var(--gutter-sm); border-radius: var(--r-sm); background: var(--surface); font-size: 0.9375rem; }

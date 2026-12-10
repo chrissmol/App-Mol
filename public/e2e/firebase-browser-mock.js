@@ -1,4 +1,6 @@
 const listeners = new Set();
+// __mol_e2e_latency (ms): atraso de rede simulado, para ver carregamentos e telas que se mexem ao chegar os dados.
+const latency = () => new Promise(resolve => setTimeout(resolve, Number(localStorage.getItem('__mol_e2e_latency')) || 0));
 
 function readUser() {
   try {
@@ -31,7 +33,7 @@ export const initializeAppCheck = () => ({});
 export const initializeAuth = () => authInstance;
 export const onAuthStateChanged = (_auth, listener) => {
   listeners.add(listener);
-  queueMicrotask(() => listener(authInstance.currentUser));
+  latency().then(() => listener(authInstance.currentUser));
   return () => listeners.delete(listener);
 };
 export const signInWithRedirect = async () => {
@@ -134,6 +136,7 @@ function referencePath(reference) {
   return [...raw, ...nested].flatMap(item => item?.path ? item.path : item);
 }
 export const getDoc = async reference => {
+  await latency();
   const path = referencePath(reference);
   if (path.includes('dietas')) {
     return documentSnapshot(mockDiet);
@@ -144,6 +147,7 @@ export const getDoc = async reference => {
   return documentSnapshot(null);
 };
 export const getDocs = async reference => {
+  await latency();
   const path = referencePath(reference);
   if (path.includes('customFoods')) {
     return querySnapshot(JSON.parse(localStorage.getItem('__mol_e2e_custom_foods') || '[]'));
@@ -181,10 +185,18 @@ export const onSnapshot = (reference, next) => {
 };
 export const updateDoc = async () => {};
 export const deleteDoc = async () => {};
-export const addDoc = async () => ({ id: 'e2e-document' });
+// Sessões e pesos gravados ficam no aparelho, para o fluxo completo (treinar e ver no histórico) funcionar no simulado.
+const keep = (path, value) => {
+  const key = { sessoes: '__mol_e2e_sessions', pesos: '__mol_e2e_weights' }[path.find(part => typeof part === 'string' && ['sessoes', 'pesos'].includes(part))];
+  if (!key) return;
+  const rows = JSON.parse(localStorage.getItem(key) || '[]');
+  rows.push([`${key}-${rows.length}`, value]);
+  localStorage.setItem(key, JSON.stringify(rows));
+};
+export const addDoc = async (reference, value) => { keep(referencePath(reference), value); return { id: 'e2e-document' }; };
 export const serverTimestamp = () => new Date();
 export const Timestamp = { now: () => new Date(), fromDate: date => date };
-export const writeBatch = () => ({ delete() {}, set() {}, update() {}, commit: async () => {} });
+export const writeBatch = () => ({ delete() {}, set(reference, value) { keep(referencePath(reference), value); }, update() {}, commit: async () => {} });
 export const waitForPendingWrites = async () => {};
 export const terminate = async () => {};
 export const clearIndexedDbPersistence = async () => {};

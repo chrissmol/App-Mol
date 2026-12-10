@@ -56,7 +56,9 @@
 </div>
 
 {#if workout.status === 'loading'}
-  <div class="skeleton" role="status" aria-label="Carregando suas rotinas"><div></div><div></div></div>
+  <!-- Título de verdade e um bloco do tamanho de uma rotina: o que vem embaixo não pula quando a lista chega. -->
+  <h2 class="section-title">Minhas rotinas</h2>
+  <div class="skeleton routines" role="status" aria-label="Carregando suas rotinas"><div></div></div>
 {:else if workout.status === 'error'}
   <section class="card" role="alert">
     <p>Não foi possível carregar suas rotinas.</p>
@@ -120,6 +122,7 @@
 {/if}
 
 <style>
+  .routines > div { min-height: 64px; }
   .actions { display: grid; gap: var(--gutter-sm); }
   .live { display: flex; align-items: center; gap: var(--gutter-md); margin-bottom: var(--gutter-md); text-decoration: none; color: inherit; }
   .live .stack { flex: 1; display: flex; flex-direction: column; min-width: 0; }
