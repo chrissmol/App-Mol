@@ -40,6 +40,10 @@ describe('perfil', () => {
     expect(achievements.find(item => item.id === 'centurion').unlocked).toBe(false);
   });
 
+  it('mostra o tempo investido em horas, não em segundos', () => {
+    expect(profileAchievements({ seconds: 5400 }).find(item => item.id === 'time-invested').progressLabel).toBe('1,5 / 10 h');
+  });
+
   it('descarta cache inválido ou vencido', () => {
     expect(readProfileCache('{erro')).toBeNull();
     expect(readProfileCache(JSON.stringify({ savedAt: 1000, stats: { workouts: 2 } }), 2000, 5000)).toEqual({ workouts: 2, sets: 0, volume: 0, seconds: 0, weekly: 0, goal: 3, percent: 0 });

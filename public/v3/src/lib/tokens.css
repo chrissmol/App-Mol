@@ -163,8 +163,9 @@ a { color: var(--primary-text); }
 @media (hover: hover) { .row:not(:disabled):hover { background: color-mix(in srgb, var(--on-surface) 4%, transparent); } }
 .row:not(:disabled):active { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
 
-/* Entrada de tela: desliza de leve, como o "push" do iOS. */
-.screen { animation: screen-in 280ms var(--ease-sheet); }
+/* Entrada de tela como no iOS: só desliza ao entrar numa tela interna (push); entre abas troca sem movimento.
+   Ao abrir o app não anima, senão a tela nascia torta e se ajeitava. */
+.screen.push { animation: screen-in 280ms var(--ease-sheet); }
 @keyframes screen-in { from { opacity: 0; transform: translateX(12px); } }
 
 /* Campos dentro das listas (formulários estilo Ajustes). */
@@ -201,7 +202,9 @@ textarea.block { display: block; width: 100%; min-height: 96px; padding: var(--g
 .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.6; cursor: default; }
 
 /* Esqueleto de carregamento: a forma da tela aparece antes dos dados (sem frase "Carregando…"). */
-.skeleton { display: grid; gap: var(--gutter-md); }
+.skeleton { display: grid; gap: var(--gutter-md); animation: skeleton-in 200ms 450ms both; }
+/* Só aparece se a espera passar de quase meio segundo: carga rápida não pisca o esqueleto. */
+@keyframes skeleton-in { from { opacity: 0; } }
 .skeleton > * { border-radius: var(--r-lg); background: var(--card); min-height: 120px; position: relative; overflow: hidden; }
 .skeleton > *::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--on-surface) 5%, transparent), transparent); animation: shimmer 1.2s infinite; transform: translateX(-100%); }
 @keyframes shimmer { to { transform: translateX(100%); } }
@@ -213,6 +216,6 @@ textarea.block { display: block; width: 100%; min-height: 96px; padding: var(--g
 .empty-state .btn-text { margin-top: var(--gutter-xs); }
 /* Seletor segmentado do iOS: fundo cinza e a opção escolhida em branco. */
 .segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: 10px; background: var(--outline-variant); }
-.segmented button { min-height: 40px; min-width: 76px; padding: 0 var(--gutter-md); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); }
+.segmented button { min-height: 44px; min-width: 76px; padding: 0 var(--gutter-md); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); }
 .segmented button[aria-pressed='true'] { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; }
 :root[data-theme='dark'] .segmented button[aria-pressed='true'] { background: #636366; }

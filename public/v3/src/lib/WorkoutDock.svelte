@@ -87,6 +87,8 @@
   .title { font-size: 0.9375rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pill strong { font-size: 1.125rem; font-weight: 700; }
   .sidebar .pill strong { font-size: 1rem; }
+  /* Na lateral do PC/TV cabe pouco: o nome do exercício quebra a linha em vez de virar "Supino ...". */
+  .sidebar .title { white-space: normal; overflow-wrap: anywhere; }
   .rest.ending strong { color: var(--primary-text); animation: blink 1s steps(2) infinite; }
   @keyframes blink { 50% { opacity: 0.4; } }
   .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--primary-text); transform-origin: left; transition: transform 1s linear; }

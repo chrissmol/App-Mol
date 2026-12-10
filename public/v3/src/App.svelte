@@ -27,8 +27,14 @@
   const welcome = $derived(/^#\/boas-vindas/.test(hash));
 
   $effect(() => watchAuthState((next: User | null) => { user = next; }));
+  // Entrar numa tela interna (#/voce → #/voce/historico) desliza como o push do iOS; trocar de aba não anima.
+  let push = $state(false);
+  const depth = (value: string) => value.split('?')[0].split('/').filter(Boolean).length;
   $effect(() => {
-    const sync = () => { hash = location.hash; scrollTo(0, 0); };
+    const sync = () => {
+      push = routeFrom(location.hash) === routeFrom(hash) && depth(location.hash) > depth(hash);
+      hash = location.hash; scrollTo(0, 0);
+    };
     addEventListener('hashchange', sync);
     return () => removeEventListener('hashchange', sync);
   });
@@ -58,16 +64,18 @@
 {:else if user}
   <Shell {current}>
     {#key hash.split('?')[0]}
-      <div class="screen">
+      <div class="screen" class:push>
         {#if current === 'voce'}<Voce {user} {path} />{:else if current === 'treino'}<Treino {user} {path} />{:else}<Screen {user} />{/if}
       </div>
     {/key}
   </Shell>
 {:else}
-  <p class="loading" role="status">Abrindo o Mol…</p>
+  <!-- Abertura como a de um app do iPhone: só a marca, e só se a conta demorar (abrir rápido não pisca nada). -->
+  <div class="launch" role="status" aria-label="Abrindo o Mol"><img src="/assets/mol-mark.svg" width="64" height="64" alt="" /></div>
 {/if}
 <Overlays />
 
 <style>
-  .loading { display: grid; place-items: center; min-height: 100dvh; margin: 0; color: var(--on-surface-variant); }
+  .launch { display: grid; place-items: center; min-height: 100dvh; animation: launch-in 300ms 500ms both; }
+  @keyframes launch-in { from { opacity: 0; } }
 </style>

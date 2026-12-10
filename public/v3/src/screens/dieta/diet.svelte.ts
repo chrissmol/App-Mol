@@ -34,6 +34,8 @@ export class DietState {
   diaryReady = $state(false);
   waterGoal = $state(2000);
   private profileKg: unknown;
+  private lastKg: unknown = null;
+  private weightsLoaded = false;
   workoutToday = $state('');
   private diaryKey = dayKey();
   private diaryVersion = 0;
@@ -41,17 +43,23 @@ export class DietState {
   constructor(uid: string) { this.uid = uid; }
 
   private get cacheKey() { return `mol-diet-cache-${this.uid}`; }
+  private get diaryCacheKey() { return `mol-diary-cache-${this.uid}`; }
 
   async load() {
     try {
       const cached = JSON.parse(getLocalItem(this.cacheKey) || 'null');
+      const diary = JSON.parse(getLocalItem(this.diaryCacheKey) || 'null');
       if (cached && Array.isArray(cached.meals)) {
         this.meals = normalizeDietMeals(cached.meals);
         if (cached.goals) this.goals = cached.goals;
         this.fasting = normalizeFastingSettings(cached.fasting);
+        // Diário de hoje guardado: a tela já abre em "Consumido hoje", sem passar por "Planejado".
+        if (diary?.key === dayKey() && !this.diaryReady) { this.diary = normalizeDiary(diary.diary); this.waterGoal = diary.waterGoal || this.waterGoal; this.diaryReady = true; }
         this.status = 'ready';
       }
     } catch { /* cache estragado: espera a rede */ }
+    // Diário junto com a dieta (antes vinha depois): a tela não troca de "Planejado" para "Consumido" na frente da pessoa.
+    const diaryLoad = this.loadDiary();
     const db = await getDb();
     const [dietResult, profileResult] = await Promise.allSettled([
       withTimeout(getDoc(doc(db, 'dietas', this.uid)), 'A dieta'),
@@ -78,13 +86,16 @@ export class DietState {
       };
     }
     this.writeCache();
+    await diaryLoad;
+    // O perfil pode chegar depois do diário: a meta de água sem peso registrado usa o peso do perfil.
+    if (this.weightsLoaded && this.lastKg == null && this.profileKg != null) { this.waterGoal = waterGoalMl(this.profileKg); this.writeDiaryCache(); }
     this.status = 'ready';
-    void this.loadDiary();
   }
 
   async loadDiary() {
     this.diaryKey = dayKey();
     const db = await getDb();
+    const version = this.diaryVersion;
     try {
       const [snapshot, weights, sessions] = await Promise.all([
         withTimeout(getDoc(doc(db, 'diario', diaryDocId(this.uid, this.diaryKey))), 'O diário'),
@@ -92,10 +103,20 @@ export class DietState {
         withTimeout(getDocs(query(collection(db, 'sessoes'), where('userId', '==', this.uid))), 'O histórico').catch(() => null),
       ]);
       if (sessions) this.workoutToday = workoutOnDay(sessions.docs.map((item: { data: () => unknown }) => item.data()), this.diaryKey);
-      this.diary = normalizeDiary(snapshot.data());
-      if (weights) this.waterGoal = waterGoalMl(recentWeightTrend(weights.docs.map((item: { data: () => unknown }) => item.data())).last?.pesoKg ?? this.profileKg);
+      // Se a pessoa já registrou algo enquanto carregava, a gravação dela vale mais que a leitura antiga.
+      if (version === this.diaryVersion) this.diary = normalizeDiary(snapshot.data());
+      if (weights) {
+        this.weightsLoaded = true;
+        this.lastKg = recentWeightTrend(weights.docs.map((item: { data: () => unknown }) => item.data())).last?.pesoKg ?? null;
+        this.waterGoal = waterGoalMl(this.lastKg ?? this.profileKg);
+      }
       this.diaryReady = true;
+      this.writeDiaryCache();
     } catch (error) { console.warn('Diário não carregado:', (error as Error).message); }
+  }
+
+  private writeDiaryCache() {
+    setLocalItem(this.diaryCacheKey, JSON.stringify({ key: this.diaryKey, diary: this.diary, waterGoal: this.waterGoal }));
   }
 
   private writeCache() {
@@ -125,6 +146,7 @@ export class DietState {
     const version = ++this.diaryVersion;
     try {
       await setDoc(doc(await getDb(), 'diario', diaryDocId(this.uid, this.diaryKey)), { userId: this.uid, data: this.diaryKey, ...this.diary, atualizadoEm: serverTimestamp() });
+      this.writeDiaryCache();
       if (message) toast(message);
       return true;
     } catch (error) {

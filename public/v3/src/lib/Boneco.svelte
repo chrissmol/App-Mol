@@ -11,6 +11,7 @@
   let failed = $state(false);
   let paint = () => {};
 
+  // width/height do canvas = tamanho do mapa: o espaço fica reservado antes da imagem chegar (o card não cresce depois).
   // Ordem das zonas no canal R do mapa (1..11), igual à de scripts/boneco/gerar-mapa.py.
   const ORDER = ['peito', 'costas', 'ombros', 'abdomen', 'biceps', 'triceps', 'antebraco', 'quadriceps', 'posterior', 'gluteo', 'panturrilha'];
   const PALETTES = {
@@ -70,7 +71,7 @@
 
 {#if !failed}
   <div class="boneco" bind:this={box}>
-    <div role="img" aria-label="Mapa dos músculos treinados, frente e costas."><canvas bind:this={canvas}></canvas></div>
+    <div role="img" aria-label="Mapa dos músculos treinados, frente e costas."><canvas bind:this={canvas} width="1132" height="1041"></canvas></div>
     <div class="sides muted" aria-hidden="true"><span>Frente</span><span>Costas</span></div>
     <ul class="legend muted">
       <li><i style="background: var(--c-strong)"></i>Muito</li>

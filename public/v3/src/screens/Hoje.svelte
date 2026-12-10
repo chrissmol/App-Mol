@@ -11,11 +11,12 @@
   import { activeWorkoutFrom } from '../../../js/utils/active-workout.js';
   import { getLocalItem } from '../../../js/utils/storage.js';
   import { currentWorkout } from './treino/workout.svelte';
+  import { workoutOnDay } from '../../../js/modules/food-diary.js';
 
   let { user }: { user: User } = $props();
-  const today = $derived(loadToday(user.uid));
   const firstName = $derived((user.displayName || '').split(' ')[0]);
-  const sessions = $derived(loadSessions(user.uid));
+  // Dia e treinos chegam juntos: um carregamento só, sem o card dos músculos aparecer depois.
+  const today = $derived(Promise.all([loadToday(user.uid), loadSessions(user.uid).catch(() => null)]));
   let days = $state(7);
   // Treino em andamento (neste app ou no antigo, mesmo rascunho): o cartão vira "Continuar".
   const live = $derived(currentWorkout()?.session ? true : Boolean(activeWorkoutFrom(getLocalItem(`mol-workout-draft-${user.uid}`))));
@@ -26,11 +27,17 @@
 
 {#await today}
   <div class="skeleton" role="status" aria-label="Carregando o seu dia"><div></div><div></div><div></div></div>
-{:then day}
+{:then [day, list]}
+  {@const done = list ? workoutOnDay(list) : ''}
   <div class="grid">
     <section class="card workout" aria-labelledby="hoje-treino">
       <h2 id="hoje-treino" class="label"><Icon name="Dumbbell" size={18} />Treino de hoje</h2>
-      {#if day.routine}
+      {#if done && !live}
+        <!-- Já treinou hoje: o card comemora em vez de pedir para começar de novo. -->
+        <p class="big">{done}</p>
+        <p class="done"><Icon name="CircleCheck" size={18} />Feito hoje</p>
+        <a class="btn-text flush" href="#/voce/historico">Ver no histórico</a>
+      {:else if day.routine}
         <p class="big">{day.routine.name}</p>
         <p class="muted num">{plural(day.routine.exercises, 'exercício', 'exercícios')} · cerca de {day.routine.minutes} min</p>
         <a class="btn-primary" href={live ? '#/treino?retomar=1' : `#/treino?rotina=${day.routine.id}`}><Icon name="Play" size={20} />{live ? 'Continuar treino' : 'Começar treino'}</a>
@@ -67,7 +74,7 @@
           <button type="button" aria-pressed={days === period} onclick={() => (days = period)}>{period} dias</button>
         {/each}
       </div>
-      {#await sessions then list}
+      {#if list}
         {@const scores = volumeByMuscleZone(list, days) as Record<string, number>}
         {@const trained = muscleMapLegendEntries(scores)}
         <Boneco {scores} />
@@ -76,9 +83,9 @@
         {:else}
           <p class="muted">Nenhum treino nos últimos {days} dias. Os músculos acendem em verde conforme você treina.</p>
         {/if}
-      {:catch}
+      {:else}
         <p class="muted" role="alert">Não deu para carregar os treinos.</p>
-      {/await}
+      {/if}
     </section>
   </div>
 {:catch}
@@ -96,6 +103,7 @@
   .link { display: block; color: inherit; text-decoration: none; }
   .link:active { transform: scale(0.99); }
   .flush { padding-left: 0; }
+  .done { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: var(--primary-text); font-weight: 600; }
   .workout .btn-primary { margin-top: var(--gutter-md); }
   .ring-row { display: flex; align-items: center; gap: var(--gutter-md); }
   .ring { width: 64px; height: 64px; transform: rotate(-90deg); flex: none; }

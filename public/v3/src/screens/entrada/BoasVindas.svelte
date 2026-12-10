@@ -224,7 +224,7 @@
   .segmented { display: grid; grid-template-columns: 1fr 1fr; padding: 2px; border-radius: 10px; background: var(--outline-variant); }
   .segmented label { position: relative; cursor: pointer; }
   .segmented input { position: absolute; opacity: 0; }
-  .segmented span { display: grid; place-items: center; min-height: 40px; border-radius: 8px; font-weight: 500; transition: background 200ms var(--ease); }
+  .segmented span { display: grid; place-items: center; min-height: 44px; border-radius: 8px; font-weight: 500; transition: background 200ms var(--ease); }
   .segmented input:checked + span { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; }
   .segmented input:focus-visible + span { outline: 3px solid var(--primary-text); }
   .unit { flex: none; color: var(--on-surface-variant); }

@@ -107,6 +107,8 @@ test('Mol novo: Treino começa, registra série, descansa, troca tipo e finaliza
   await expect(page.getByRole('heading', { name: 'Upper' })).toBeVisible();
   await page.getByRole('button', { name: 'Começar' }).click();
   await expect(page.locator('h1')).toHaveText('Upper');
+  // No celular o "Como você está hoje?" começa recolhido.
+  if (!await page.getByRole('group', { name: 'Energia' }).isVisible()) await page.getByText('Como você está hoje?').click();
   await page.getByRole('group', { name: 'Energia' }).getByRole('button', { name: 'Alta' }).click();
   await expect(page.getByRole('group', { name: 'Energia' }).getByRole('button', { name: 'Alta' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByLabel(/Carga em kg da série 1/).fill('80');
