@@ -44,7 +44,7 @@ function renderSummary(volume, records) {
 function renderVolume(volume, previous = {}) {
   const entries = Object.entries(volume).sort((a, b) => b[1] - a[1]);
   if (!entries.length) {
-    $('volume').innerHTML = `<div class="mol-state"><p class="mol-state-title">Nenhuma série nos últimos ${selectedDays} dias</p><p class="mol-state-copy">Conclua um treino para visualizar a distribuição.</p><a href="./treino.html" class="mol-state-action mt-4">Ir para treinos</a></div>`;
+    $('volume').innerHTML = `<div class="mol-state"><p class="mol-state-title">Nenhuma série nos últimos ${selectedDays} dias</p><p class="mol-state-copy">Conclua um treino para visualizar a distribuição.</p><a href="./treino.html" class="mol-state-action mt-4">Ir para Treino</a></div>`;
     return;
   }
   const max = Math.max(...entries.map(([, sets]) => sets), 1);
