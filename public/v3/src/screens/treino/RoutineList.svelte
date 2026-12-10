@@ -3,6 +3,7 @@
   import Icon from '../../lib/Icon.svelte';
   import Pet from '../../lib/Pet.svelte';
   import Sheet from '../../lib/Sheet.svelte';
+  import { leaveTo } from '../../lib/route';
   import AssistantSheet from '../../lib/AssistantSheet.svelte';
   import { confirmAction } from '../../lib/overlay.svelte';
   import { WEEKDAYS, type Routine, type WorkoutState } from './workout.svelte';
@@ -114,7 +115,7 @@
   {@const routine = menu}
   <Sheet title={routine.nome} onclose={() => { menu = null; }}>
     <ul class="group">
-      <li><a class="row" href="#/treino/rotina/{routine.id}" onclick={() => { menu = null; }}><span class="label"><Icon name="Pencil" size={20} />Editar</span></a></li>
+      <li><a class="row" href="#/treino/rotina/{routine.id}" onclick={event => leaveTo(event, () => { menu = null; })}><span class="label"><Icon name="Pencil" size={20} />Editar</span></a></li>
       <li><button class="row" type="button" onclick={() => { menu = null; void workout.duplicate(routine.id); }}><span class="label"><Icon name="Copy" size={20} />Duplicar</span></button></li>
       <li><button class="row danger" type="button" onclick={() => remove(routine)}><span class="label"><Icon name="Trash2" size={20} />Excluir</span></button></li>
     </ul>

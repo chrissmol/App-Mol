@@ -3,6 +3,7 @@
   // (nunca em barra inferior), no PC e na TV fica no pé da lateral. Some quando não há sessão.
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
+  import { leaveTo } from './route';
   import { currentWorkout } from '../screens/treino/workout.svelte';
   import { formatElapsed } from '../../../js/utils/active-workout.js';
 
@@ -57,7 +58,7 @@
     </div>
     <p class="exercise">{rest.title}</p>
     <p class="muted next">{rest.next}</p>
-    {#if routine && !onSession}<a class="btn-text back" href="#/treino/rotina/{routine.id}" onclick={() => { open = false; }}>Voltar para o treino</a>{/if}
+    {#if routine && !onSession}<a class="btn-text back" href="#/treino/rotina/{routine.id}" onclick={event => leaveTo(event, () => { open = false; })}>Voltar para o treino</a>{/if}
     <div class="controls">
       <button type="button" aria-label="Tirar 15 segundos" onclick={() => workout.adjustRest(-15)}><Icon name="Minus" size={20} /><span>15s</span></button>
       <button type="button" onclick={() => workout.toggleRestPause()}><Icon name={rest.paused ? 'Play' : 'Pause'} size={20} /><span>{rest.paused ? 'Retomar' : 'Pausar'}</span></button>
