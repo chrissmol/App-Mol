@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
-  import { ROUTES, type RouteId } from './route';
+  import { ROUTES, leaveTo, type RouteId } from './route';
   import WorkoutDock from './WorkoutDock.svelte';
   import { routeOn } from './modules.svelte';
   let { current, children }: { current: RouteId; children: Snippet } = $props();
@@ -9,14 +9,6 @@
   const routes = $derived(ROUTES.filter(route => routeOn(route.id)));
   let menu: HTMLDialogElement;
   const close = () => menu?.close();
-  // O iOS tira a "foto" da tela anterior (a do gesto de voltar) no instante da troca: fecha o menu e espera ele sumir da tela antes de trocar.
-  function go(event: MouseEvent) {
-    const link = event.currentTarget as HTMLAnchorElement;
-    if (event.metaKey || event.ctrlKey || event.shiftKey || link.hash === location.hash) return close();
-    event.preventDefault();
-    close();
-    requestAnimationFrame(() => requestAnimationFrame(() => { location.hash = link.hash; }));
-  }
 
   // Como no iOS: barra do topo com o botão de menu à direita, transparente no topo da tela e translúcida ao rolar;
   // passado o título grande, mostra o título pequeno. Nada flutua por cima do conteúdo.
@@ -94,7 +86,7 @@
     <ul class="group" onkeydown={arrows}>
       {#each routes as route (route.id)}
         <li>
-          <a class="row" href="#/{route.id}" aria-current={current === route.id ? 'page' : undefined} onclick={go}>
+          <a class="row" href="#/{route.id}" aria-current={current === route.id ? 'page' : undefined} onclick={event => leaveTo(event, close)}>
             <span class="label"><Icon name={route.icon} />{route.label}</span>
             <span class="trail"><Icon name="ChevronRight" size={18} /></span>
           </a>

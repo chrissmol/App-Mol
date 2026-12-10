@@ -1,5 +1,6 @@
 <script lang="ts">
   import Sheet from '../../lib/Sheet.svelte';
+  import { goAfterPaint } from '../../lib/route';
   import { WEEKDAYS, type WorkoutState } from './workout.svelte';
 
   let { workout, onclose }: { workout: WorkoutState; onclose: () => void } = $props();
@@ -13,7 +14,7 @@
     const id = await workout.create({ nome: name, horario: time, diasSemana: days });
     saving = false;
     // Rotina nova já abre para receber exercícios.
-    if (id) { onclose(); location.hash = `#/treino/rotina/${id}`; }
+    if (id) { onclose(); goAfterPaint(`#/treino/rotina/${id}`); }
   }
 </script>
 

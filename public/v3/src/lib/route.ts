@@ -16,5 +16,17 @@ export function routeFrom(hash: string): RouteId {
   return ROUTES.find(route => route.id === id)?.id ?? 'hoje';
 }
 
+/** Troca de tela só depois do menu/folha sumir da tela: o iOS tira a "foto" da tela anterior (a do gesto de voltar) na troca. */
+export const goAfterPaint = (hash: string) => requestAnimationFrame(() => requestAnimationFrame(() => { location.hash = hash; }));
+
+/** Clique num link dentro de menu/folha: fecha primeiro e troca depois (ver goAfterPaint). */
+export function leaveTo(event: MouseEvent, close: () => void) {
+  const link = event.currentTarget as HTMLAnchorElement;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || link.hash === location.hash) return close();
+  event.preventDefault();
+  close();
+  goAfterPaint(link.hash);
+}
+
 /** "#/voce/ajustes/conta" → ["ajustes", "conta"]: o caminho dentro da tela. */
 export const subFrom = (hash: string) => hash.replace(/^#\/?/, '').split('?')[0].split('/').slice(1).filter(Boolean);
