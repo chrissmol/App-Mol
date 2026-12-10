@@ -8,13 +8,14 @@ import { withTimeout } from './timeout.js';
 export const APP_MODULE_FIELD = 'appModules';
 export const MODULE_PRESETS = {
   complete: { treino: true, dieta: true, progresso: true, evolucao: true, conquistas: true, assistente: true },
-  training: { treino: true, dieta: false, progresso: false, evolucao: false, conquistas: false, assistente: true },
-  trainingDiet: { treino: true, dieta: true, progresso: false, evolucao: false, conquistas: false, assistente: true },
+  training: { treino: true, dieta: false, progresso: true, evolucao: true, conquistas: true, assistente: true },
+  // Só dieta: sem treino não há histórico, cargas nem músculos para mostrar.
+  diet: { treino: false, dieta: true, progresso: false, evolucao: true, conquistas: true, assistente: true },
   custom: null,
 };
 
 export const MODULE_DEFINITIONS = [
-  { id: 'treino', label: 'Treino', description: 'Rotinas, séries, descanso, histórico e execução na academia.', icon: 'dumbbell', required: true },
+  { id: 'treino', label: 'Treino', description: 'Rotinas, séries, descanso, histórico e execução na academia.', icon: 'dumbbell' },
   { id: 'dieta', label: 'Dieta', description: 'Refeições, jejum e acompanhamento nutricional.', icon: 'apple' },
   { id: 'progresso', label: 'Progresso', description: 'Métricas, volume, tendências e evolução por exercício.', icon: 'chart-no-axes-combined' },
   { id: 'evolucao', label: 'Evolução corporal', description: 'Peso, medidas, consistência e evolução corporal.', icon: 'scale' },
@@ -29,10 +30,13 @@ const VALID_IDS = MODULE_DEFINITIONS.map(item => item.id);
 
 export function normalizeAppModules(value = {}) {
   const source = value && typeof value === 'object' ? value : {};
-  return VALID_IDS.reduce((result, id) => {
-    result[id] = id === 'treino' ? true : source[id] !== false;
+  const modules = VALID_IDS.reduce((result, id) => {
+    result[id] = source[id] !== false;
     return result;
-  }, {});
+  }, /** @type {Record<string, boolean>} */ ({}));
+  // Treino e dieta desligados juntos deixariam o app vazio: o treino volta.
+  if (!modules.treino && !modules.dieta) modules.treino = true;
+  return modules;
 }
 
 export function presetFromModules(value = {}) {
@@ -40,7 +44,7 @@ export function presetFromModules(value = {}) {
   const same = preset => Object.entries(preset).every(([key, enabled]) => modules[key] === enabled);
   if (same(MODULE_PRESETS.complete)) return 'complete';
   if (same(MODULE_PRESETS.training)) return 'training';
-  if (same(MODULE_PRESETS.trainingDiet)) return 'trainingDiet';
+  if (same(MODULE_PRESETS.diet)) return 'diet';
   return 'custom';
 }
 
@@ -75,6 +79,7 @@ export async function saveAppModules(value, user = auth.currentUser) {
 export function pageModule(page = location.pathname.split('/').pop() || 'index.html') {
   const normalized = page === '' ? 'index.html' : page;
   if (normalized === 'dieta.html') return 'dieta';
+  if (normalized === 'treino.html') return 'treino';
   if (['progresso.html', 'historico.html'].includes(normalized)) return 'progresso';
   if (['evolucao.html'].includes(normalized)) return 'evolucao';
   if (normalized === 'assistente.html') return 'assistente';
@@ -88,6 +93,7 @@ export function isPageAllowed(page, modules = getStoredAppModules()) {
 
 export function cardAllowed(cardId, modules = getStoredAppModules()) {
   const m = normalizeAppModules(modules);
+  if (cardId === 'today-card') return m.treino;
   if (['next-meal-card', 'fasting-card'].includes(cardId)) return m.dieta;
   if (['weekly-card', 'last-session-card', 'insights-card'].includes(cardId)) return m.progresso;
   if (cardId === 'weight-card') return m.evolucao;

@@ -16,6 +16,7 @@
   import BarcodeSheet from './BarcodeSheet.svelte';
   import ChooseMeal from './ChooseMeal.svelte';
   import { dietPlanText, foodNutrients, mealFoods, mealIsOutsideFastingWindow, mealsForDay, nutritionTotals } from '../../../../js/modules/nutrition.js';
+  import { modules } from '../../lib/modules.svelte';
   import { DIARY_LIMITS, changeWater, diaryTotals, logAllMeals, mealLogged, removeItem, toggleMeal } from '../../../../js/modules/food-diary.js';
   import { getPet } from '../../../../js/utils/pet.js';
   import { plural } from '../../../../js/utils/plural.js';
@@ -140,7 +141,7 @@
             </li>
           {/each}
         </ul>
-        {#if consumedView && diet.workoutToday}
+        {#if consumedView && diet.workoutToday && modules.treino}
           <p class="focus"><Icon name="Dumbbell" size={18} />
             <span>Você treinou {diet.workoutToday} hoje. {proteinLeft ? `Faltam ${rounded(proteinLeft)} g de proteína para a recuperação.` : 'Meta de proteína batida.'}</span>
           </p>

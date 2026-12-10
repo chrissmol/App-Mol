@@ -92,23 +92,23 @@ function getDailyFocus() {
   if (candidates[0]) return candidates[0];
   if (preset === 'training') return {
     id: 'training-default',
-    eyebrow: 'Modo caverna',
+    eyebrow: 'Só treino',
     title: 'Foco no treino',
-    subtitle: 'Seu início mostra só o essencial para abrir, executar e registrar.',
-    context: 'Ative outros módulos nas Configurações quando quiser ver dieta, evolução ou progresso.',
+    subtitle: 'Seu início mostra só o que é de treino.',
+    context: 'Para ver a dieta também, troque o modo nas Configurações.',
     href: './pages/treino.html',
     label: 'Abrir treino',
     icon: 'dumbbell',
     cardId: null
   };
-  if (preset === 'trainingDiet') return {
-    id: 'training-diet-default',
-    eyebrow: 'Treino + dieta',
-    title: 'Rotina enxuta',
-    subtitle: 'O início prioriza treino e alimentação, sem cards extras de acompanhamento.',
-    context: '',
-    href: './pages/treino.html',
-    label: 'Começar',
+  if (preset === 'diet') return {
+    id: 'diet-default',
+    eyebrow: 'Só dieta',
+    title: 'Foco na alimentação',
+    subtitle: 'Seu início mostra só o que é de dieta.',
+    context: 'Para ver o treino também, troque o modo nas Configurações.',
+    href: './pages/dieta.html',
+    label: 'Abrir dieta',
     icon: 'apple',
     cardId: null
   };

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { User } from 'firebase/auth';
   import PageHeader from '../lib/PageHeader.svelte';
+  import { modules } from '../lib/modules.svelte';
   import Icon from '../lib/Icon.svelte';
   import type { IconName } from '../lib/icons';
   import Ajustes from './ajustes/Ajustes.svelte';
@@ -18,7 +19,6 @@
   import brand from '@brand';
   import { getDb } from '../../../js/config/firebase-config.js';
   import { recentWeightTrend } from '../../../js/modules/dashboard-analytics.js';
-  import { normalizeAppModules } from '../../../js/utils/app-modules.js';
   import { formatWeight } from '../../../js/utils/units.js';
 
   let { user, path = [] }: { user: User; path?: string[] } = $props();
@@ -55,7 +55,7 @@
     if (admin) return FRAMES.at(-1)!;
     return FRAMES.filter(item => !item.adminOnly && (workouts ?? 0) >= item.required).at(-1)!;
   });
-  const showEvolution = $derived((normalizeAppModules(profile.appModules) as Record<string, boolean>).evolucao !== false);
+  const showEvolution = $derived(modules.evolucao !== false);
   const back = $derived(location.hash.includes('de=treino') ? { label: 'Treino', href: '#/treino' } : { label: 'Você', href: '#/voce' });
 
   $effect(() => {
@@ -128,8 +128,10 @@
     {#if showEvolution}
       <li><a class="row" href="#/voce/evolucao"><span class="icon-tile"><Icon name="Scale" size={18} /></span><span class="stack"><span>Evolução</span><small>Peso, medidas e conquistas</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
     {/if}
+    {#if modules.treino}
     <li><a class="row" href="#/voce/historico"><span class="icon-tile"><Icon name="CalendarDays" size={18} /></span><span class="stack"><span>Histórico</span><small>Todas as sessões de treino</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
     <li><a class="row" href="#/voce/progresso"><span class="icon-tile"><Icon name="TrendingUp" size={18} /></span><span class="stack"><span>Progresso</span><small>Meta da semana, músculos, cargas e recordes</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
+    {/if}
     <li><a class="row" href="#/voce/dados"><span class="icon-tile"><Icon name="User" size={18} /></span><span class="stack"><span>Dados pessoais</span><small>Corpo, objetivo e meta diária</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
     <li><button class="row" type="button" onclick={() => { picking = true; }}><span class="icon-tile"><Icon name="Frame" size={18} /></span><span class="stack"><span>Moldura do avatar</span><small>{frame.label}</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>
     {#if admin}

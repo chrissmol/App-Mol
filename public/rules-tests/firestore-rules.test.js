@@ -84,7 +84,8 @@ describe('regras do Firestore', () => {
     await assertFails(updateDoc(reference, { preferenciasAcessibilidade: { language: { mode: 'fr-FR', value: 'fr-FR' } } }));
     await assertFails(updateDoc(reference, { dashboardCards: Array.from({ length: 11 }, (_, index) => ({ id: `card-${index}`, visible: true })) }));
     await assertFails(updateDoc(reference, { exerciseLibraryPreferences: { favoritosExercicios: Array.from({ length: 301 }, (_, index) => `ex-${index}`) } }));
-    await assertFails(updateDoc(reference, { appModules: { treino: false, dieta: true } }));
+    await assertSucceeds(updateDoc(reference, { appModules: { treino: false, dieta: true, assistente: true } }));
+    await assertFails(updateDoc(reference, { appModules: { treino: false, dieta: false } }));
     await assertFails(updateDoc(reference, { appModules: { treino: true, financeiro: true } }));
   });
 
