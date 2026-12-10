@@ -126,7 +126,7 @@ function renderSessions() {
   const filtered = filteredSessions();
   $('session-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'sessão' : 'sessões'}`;
   if (!sessions.length) {
-    $('sessions').innerHTML = '<div class="mol-state"><span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-neon/10 text-neon"><i data-lucide="calendar-check" class="h-6 w-6"></i></span><h3 class="mol-state-title mt-4">Seu histórico começa no primeiro treino</h3><p class="mol-state-copy">Ao concluir uma sessão, os detalhes aparecerão aqui.</p><a href="./treino.html" class="mol-state-action mt-5">Ir para treinos</a></div>';
+    $('sessions').innerHTML = '<div class="mol-state"><span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-neon/10 text-neon"><i data-lucide="calendar-check" class="h-6 w-6"></i></span><h3 class="mol-state-title mt-4">Seu histórico começa no primeiro treino</h3><p class="mol-state-copy">Ao concluir uma sessão, os detalhes aparecerão aqui.</p><a href="./treino.html" class="mol-state-action mt-5">Ir para Treino</a></div>';
   } else if (!filtered.length) {
     $('sessions').innerHTML = '<div class="mol-state"><p class="mol-state-title">Nenhuma sessão encontrada</p><p class="mol-state-copy">Altere o mês, o dia selecionado ou a busca.</p></div>';
   } else {

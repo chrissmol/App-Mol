@@ -150,7 +150,7 @@ describe('regras do Firestore', () => {
 
   it('limita expiresAt de clientErrors a até um ano no futuro e mantém isolamento entre contas', async () => {
     const owner = user('user-a');
-    const admin = environment.authenticatedContext('admin-uid', { email: 'chrisouzamol@gmail.com' }).firestore();
+    const admin = environment.authenticatedContext('admin-uid', { email: 'chrisouzamol@gmail.com', email_verified: true }).firestore();
     const days = value => Timestamp.fromMillis(Date.now() + value * 24 * 60 * 60 * 1000);
     await assertSucceeds(setDoc(doc(owner, 'clientErrors', 'erro-a'), { userId: 'user-a', message: 'falha', createdAt: days(0), expiresAt: days(90) }));
     await assertFails(setDoc(doc(owner, 'clientErrors', 'erro-longo'), { userId: 'user-a', message: 'falha', createdAt: days(0), expiresAt: days(400) }));
@@ -164,7 +164,7 @@ describe('regras do Firestore', () => {
   it('permite ao dono apagar o próprio presence e bloqueia acesso alheio', async () => {
     const owner = user('user-a');
     const other = user('user-b');
-    const admin = environment.authenticatedContext('admin-uid', { email: 'chrisouzamol@gmail.com' }).firestore();
+    const admin = environment.authenticatedContext('admin-uid', { email: 'chrisouzamol@gmail.com', email_verified: true }).firestore();
     const reference = doc(owner, 'presence', 'user-a');
     await assertSucceeds(setDoc(reference, { userId: 'user-a', online: true }));
     await assertFails(getDoc(doc(other, 'presence', 'user-a')));

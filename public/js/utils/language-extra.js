@@ -108,7 +108,7 @@ const ROWS = [
   ['Sessão concluída', 'Session complete', 'Sesión terminada'],
   ['Seu histórico começa no primeiro treino', 'Your history starts with your first workout', 'Tu historial empieza con tu primer entrenamiento'],
   ['Ao concluir uma sessão, os detalhes aparecerão aqui.', 'When you finish a session, the details will show here.', 'Al terminar una sesión, los detalles aparecerán aquí.'],
-  ['Ir para treinos', 'Go to workouts', 'Ir a entrenamientos'],
+  ['Ir para Treino', 'Go to workouts', 'Ir a entrenamientos'],
   ['Buscar rotina ou exercício', 'Search routine or exercise', 'Buscar rutina o ejercicio'],
   ['sessões registradas', 'sessions logged', 'sesiones registradas'],
 
