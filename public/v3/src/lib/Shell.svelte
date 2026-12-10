@@ -7,6 +7,14 @@
 
   let menu: HTMLDialogElement;
   const close = () => menu?.close();
+  // O iOS tira a "foto" da tela anterior (a do gesto de voltar) no instante da troca: fecha o menu e espera ele sumir da tela antes de trocar.
+  function go(event: MouseEvent) {
+    const link = event.currentTarget as HTMLAnchorElement;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || link.hash === location.hash) return close();
+    event.preventDefault();
+    close();
+    requestAnimationFrame(() => requestAnimationFrame(() => { location.hash = link.hash; }));
+  }
 
   // Como no iOS: barra do topo com o botão de menu à direita, transparente no topo da tela e translúcida ao rolar;
   // passado o título grande, mostra o título pequeno. Nada flutua por cima do conteúdo.
@@ -84,7 +92,7 @@
     <ul class="group" onkeydown={arrows}>
       {#each ROUTES as route (route.id)}
         <li>
-          <a class="row" href="#/{route.id}" aria-current={current === route.id ? 'page' : undefined} onclick={close}>
+          <a class="row" href="#/{route.id}" aria-current={current === route.id ? 'page' : undefined} onclick={go}>
             <span class="label"><Icon name={route.icon} />{route.label}</span>
             <span class="trail"><Icon name="ChevronRight" size={18} /></span>
           </a>
