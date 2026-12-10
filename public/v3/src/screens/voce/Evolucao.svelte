@@ -4,7 +4,6 @@
   import type { IconName } from '../../lib/icons';
   import Peso from './Peso.svelte';
   import Medidas from './Medidas.svelte';
-  import TreinoEvo from './TreinoEvo.svelte';
   import { toast } from '../../lib/overlay.svelte';
   import { fetchProfile, fetchSessions, fetchWeights, type Doc } from './data';
   import { workoutStats } from '../../../../js/modules/evolution-analytics.js';
@@ -13,7 +12,7 @@
 
   let { uid, tab = 'peso', back }: { uid: string; tab?: string; back: { label: string; href: string } } = $props();
 
-  const TABS = [['peso', 'Peso'], ['medidas', 'Medidas'], ['treino', 'Treino'], ['conquistas', 'Conquistas']] as const;
+  const TABS = [['peso', 'Peso'], ['medidas', 'Medidas'], ['conquistas', 'Conquistas']] as const;
   type Tab = (typeof TABS)[number][0];
   type Data = { profile: Record<string, any>; sessions: Doc[]; weights: Doc[] };
   type Badge = { id: string; icon: string; title: string; description: string; unlocked: boolean; progress: number; progressLabel: string };
@@ -76,8 +75,6 @@
     <Peso {uid} profile={data.profile} weights={data.weights} onchange={load} />
   {:else if current === 'medidas'}
     <Medidas {uid} profile={data.profile} onchange={load} />
-  {:else if current === 'treino'}
-    <TreinoEvo {uid} sessions={data.sessions} {stats} {goal} ongoal={value => { data = { ...data!, profile: { ...data!.profile, metaSemanal: value } }; setSessionItem(cacheKey, JSON.stringify(data)); }} />
   {:else}
     <p class="section-title first">{unlocked} de {badges.length} desbloqueadas</p>
     <ul class="badges">
@@ -97,7 +94,7 @@
 </div>
 
 <style>
-  .segmented { display: grid; grid-template-columns: repeat(4, 1fr); padding: 2px; border-radius: 10px; background: var(--outline-variant); max-width: 560px; }
+  .segmented { display: grid; grid-template-columns: repeat(3, 1fr); padding: 2px; border-radius: 10px; background: var(--outline-variant); max-width: 560px; }
   .segmented button { min-height: 44px; padding: 0 var(--gutter-xs); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); white-space: nowrap; }
   .segmented button[aria-selected='true'] { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; }
   .panel { margin-top: var(--gutter-lg); animation: fade 220ms var(--ease); }

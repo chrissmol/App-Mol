@@ -89,7 +89,7 @@
 
 {#if path[0] === 'historico'}
   <Historico uid={user.uid} {back} />
-{:else if path[0] === 'progresso'}
+{:else if path[0] === 'progresso' || (path[0] === 'evolucao' && path[1] === 'treino')}
   <Progresso uid={user.uid} {back} />
 {:else if path[0] === 'evolucao'}
   <Evolucao uid={user.uid} tab={path[1]} {back} />
@@ -126,10 +126,10 @@
   <h2 class="section-title">Seu progresso</h2>
   <ul class="group">
     {#if showEvolution}
-      <li><a class="row" href="#/voce/evolucao"><span class="icon-tile"><Icon name="Scale" size={18} /></span><span class="stack"><span>Evolução</span><small>Peso, medidas, metas e conquistas</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
+      <li><a class="row" href="#/voce/evolucao"><span class="icon-tile"><Icon name="Scale" size={18} /></span><span class="stack"><span>Evolução</span><small>Peso, medidas e conquistas</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
     {/if}
     <li><a class="row" href="#/voce/historico"><span class="icon-tile"><Icon name="CalendarDays" size={18} /></span><span class="stack"><span>Histórico</span><small>Todas as sessões de treino</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
-    <li><a class="row" href="#/voce/progresso"><span class="icon-tile"><Icon name="TrendingUp" size={18} /></span><span class="stack"><span>Progresso</span><small>Músculos, recordes e tendências</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
+    <li><a class="row" href="#/voce/progresso"><span class="icon-tile"><Icon name="TrendingUp" size={18} /></span><span class="stack"><span>Progresso</span><small>Meta da semana, músculos, cargas e recordes</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
     <li><a class="row" href="#/voce/dados"><span class="icon-tile"><Icon name="User" size={18} /></span><span class="stack"><span>Dados pessoais</span><small>Corpo, objetivo e meta diária</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
     <li><button class="row" type="button" onclick={() => { picking = true; }}><span class="icon-tile"><Icon name="Frame" size={18} /></span><span class="stack"><span>Moldura do avatar</span><small>{frame.label}</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>
     {#if admin}

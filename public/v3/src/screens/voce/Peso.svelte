@@ -145,7 +145,6 @@
       <div class="title-row"><h2>Peso e meta</h2><span class="pill">{body.status}</span></div>
       <div class="trio">
         <div><p class="muted">Início</p><p class="num strong">{first ? formatWeight(first.kg) : '—'}</p></div>
-        <div><p class="muted">Atual</p><p class="num strong">{last ? formatWeight(last.kg) : '—'}</p></div>
         <div><p class="muted">Meta</p><p class="num strong">{hasTarget ? formatWeight(target) : '—'}</p></div>
       </div>
       <p class="muted">{body.text}</p>
@@ -207,7 +206,7 @@
   .title-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm); }
   .title-row h2 { margin: 0; }
   .pill { padding: 4px 10px; border-radius: 9999px; background: var(--primary-tint); color: var(--on-primary-tint); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
-  .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter-sm); margin: var(--gutter-md) 0; text-align: center; }
+  .trio { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gutter-sm); margin: var(--gutter-md) 0; text-align: center; }
   .trio p { margin: 0; }
   .strong { font-weight: 600; font-size: 1.0625rem; }
   .first { margin-top: 0; }

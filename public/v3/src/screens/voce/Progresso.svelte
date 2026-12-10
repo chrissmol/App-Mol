@@ -4,7 +4,8 @@
   import Bars from './Bars.svelte';
   import Boneco from '../../lib/Boneco.svelte';
   import { toast } from '../../lib/overlay.svelte';
-  import { cachedSessions, fetchSessions, shortDate, type Doc } from './data';
+  import { cachedProfile, cachedSessions, fetchProfile, fetchSessions, shortDate, type Doc } from './data';
+  import { workoutStats } from '../../../../js/modules/evolution-analytics.js';
   import { exerciseProgress, exerciseTrends, personalRecords, sessionMetrics, trainingBalance, volumeByGroup, volumeByMuscleZone, workoutDate } from '../../../../js/modules/workout-analytics.js';
   import { muscleMapLegendEntries } from '../../../../js/modules/muscle-map.js';
   import { formatWeight } from '../../../../js/utils/units.js';
@@ -20,6 +21,8 @@
   let failed = $state(false);
   let days = $state(7);
   let allRecords = $state(false);
+  // svelte-ignore state_referenced_locally (meta só é editada em Dados pessoais)
+  let goalSetting = $state(cachedProfile(uid).metaSemanal);
 
   const list = $derived(sessions ?? []);
   const volume = $derived(volumeByGroup(list, days) as { [group: string]: number });
@@ -31,6 +34,16 @@
   const legend = $derived(muscleMapLegendEntries(scores) as { zone: string; label: string; score: number }[]);
   const records = $derived(personalRecords(list) as Record[]);
   const trends = $derived((exerciseTrends(list, Math.max(days, 30)) as Trend[]).slice(0, 8));
+  // Semana: meta e volume não dependem do período escolhido acima.
+  const goal = $derived(Math.max(1, Math.min(7, Number(goalSetting) || 3)));
+  const week = $derived(workoutStats(list, goal) as { weekly: number; streak: number; weeklyVolume: { start: Date; kg: number }[] });
+  const percent = $derived(Math.min(100, Math.round((week.weekly / goal) * 100)));
+  const volumeText = $derived.by(() => {
+    const weeks = week.weeklyVolume;
+    const before = weeks.slice(0, -1).filter(item => item.kg > 0);
+    const average = before.length ? Math.round(before.reduce((sum, item) => sum + item.kg, 0) / before.length) : 0;
+    return Math.max(...weeks.map(item => item.kg)) ? `Esta semana: ${formatWeight(weeks.at(-1)!.kg)}${average ? ` · média das anteriores: ${formatWeight(average)}` : ''}.` : 'Conclua séries com carga para ver o volume.';
+  });
   const insight = $derived(trainingBalance(volume) as { state: string; title: string; message: string });
 
   async function load() {
@@ -42,7 +55,7 @@
       toast('Não foi possível carregar seu progresso.');
     }
   }
-  $effect(() => { load(); });
+  $effect(() => { load(); fetchProfile(uid).then(profile => { goalSetting = profile.metaSemanal; }).catch(() => {}); });
 
   const TREND = { improving: ['Evoluindo', 'TrendingUp'], stable: ['Estável', 'Minus'], declining: ['Atenção', 'TrendingDown'] } as const;
   const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toLocaleString('pt-BR')}%`;
@@ -82,6 +95,16 @@
 {:else}
   <div class="layout">
     <div class="col">
+      <section class="card">
+        <div class="goal-head">
+          <h2>Meta da semana</h2>
+          <a class="btn-text" href="#/voce/dados">Mudar</a>
+        </div>
+        <p class="muted">{week.weekly} de {plural(goal, 'treino', 'treinos')}{week.streak ? ` · sequência de ${plural(week.streak, 'semana', 'semanas')}` : ''}</p>
+        <div class="track goal" role="progressbar" aria-label="Meta da semana" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent}><span style:width="{percent}%"></span></div>
+        <p class="muted">{week.weekly >= goal ? 'Meta da semana concluída. Mantenha o ritmo.' : `${goal - week.weekly === 1 ? 'Falta' : 'Faltam'} ${plural(goal - week.weekly, 'treino', 'treinos')} nesta semana.`}</p>
+      </section>
+
       <section class="card stats">
         <div><p class="big num">{totalSets.toLocaleString('pt-BR')}</p><p class="muted">séries</p></div>
         <div><p class="big num">{groups.length}</p><p class="muted">grupos</p></div>
@@ -131,6 +154,15 @@
     </div>
 
     <div class="col">
+      <section class="card">
+        <h2>Volume semanal</h2>
+        <p class="muted">{volumeText}</p>
+        <div class="weeks">
+          <Bars label="Volume das últimas 8 semanas: {week.weeklyVolume.map(item => formatWeight(item.kg)).join(', ')}" points={week.weeklyVolume.map((item, i) => ({ value: item.kg, title: formatWeight(item.kg), strong: i === week.weeklyVolume.length - 1 }))} />
+          <p class="muted ticks">{#each week.weeklyVolume as item, i (i)}<span>{item.start.getDate()}/{item.start.getMonth() + 1}</span>{/each}</p>
+        </div>
+      </section>
+
       <section class="card">
         <h2>Tendência por exercício</h2>
         {#if trends.length}
@@ -233,6 +265,12 @@
   .rm { flex: none; display: grid; text-align: right; }
   .rm strong { color: var(--primary-text); font-size: 1.0625rem; }
   .full { width: 100%; justify-content: center; }
+  .goal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-md); }
+  .goal-head h2 { margin: 0; }
+  .track.goal { margin: var(--gutter-md) 0 var(--gutter-sm); }
+  .weeks { margin-top: var(--gutter-md); }
+  .ticks { display: flex; justify-content: space-between; gap: 4px; margin: 6px 0 0; font-size: 0.75rem; }
+  .ticks span { flex: 1; text-align: center; }
   .empty { display: grid; gap: var(--gutter-sm); justify-items: center; text-align: center; padding: var(--gutter-xl) var(--gutter-lg); }
   .empty p { margin: 0; }
   .empty .btn-secondary { max-width: 320px; }
