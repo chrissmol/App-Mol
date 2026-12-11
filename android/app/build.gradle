@@ -1,5 +1,7 @@
 plugins { id 'com.android.application' }
 
+def code = (System.getenv('VERSION_CODE') ?: '1') as int
+
 android {
     namespace 'app.mol.android'
     compileSdk 36
@@ -7,8 +9,8 @@ android {
         applicationId 'app.mol.android' // provisório: tem que ser igual ao pacote criado no Play Console
         minSdk 24
         targetSdk 36
-        versionCode (System.getenv('VERSION_CODE') ?: '1') as int
-        versionName '1.0.' + versionCode
+        versionCode code
+        versionName "1.0.${code}"
     }
     signingConfigs {
         release {
