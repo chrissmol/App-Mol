@@ -3,7 +3,7 @@
   import Icon from '../../lib/Icon.svelte';
   import Pet from '../../lib/Pet.svelte';
   import Sheet from '../../lib/Sheet.svelte';
-  import { leaveTo } from '../../lib/route';
+  import { leaveTo, goAfterPaint } from '../../lib/route';
   import AssistantSheet from '../../lib/AssistantSheet.svelte';
   import { confirmAction } from '../../lib/overlay.svelte';
   import { WEEKDAYS, type Routine, type WorkoutState } from './workout.svelte';
@@ -29,7 +29,7 @@
   const sessionRoutine = $derived(workout.session && workout.routine(workout.session.routineId));
   const daysLabel = (days: number[]) => (days.length === 7 ? 'Todo dia' : WEEKDAYS.filter(([day]) => days.includes(day)).map(([, label]) => label).join(', '));
 
-  function start(id: string) { location.hash = `#/treino/rotina/${workout.start(id)}`; }
+  function start(id: string) { goAfterPaint(`#/treino/rotina/${workout.start(id)}`); }
   async function remove(routine: Routine) {
     menu = null;
     if (await confirmAction({ title: `Excluir "${routine.nome}"?`, message: 'Você ainda pode desfazer logo depois.', confirmText: 'Excluir', danger: true })) await workout.remove(routine.id);

@@ -284,3 +284,17 @@ test('Mol novo: modo só dieta esconde o treino no menu, no Hoje e no endereço'
   await expect(page.locator('a[href="#/treino"]')).toHaveCount(0);
   await expect(page.locator('a[href="#/dieta"]').first()).toBeAttached();
 });
+
+test('Mol novo: link interno só troca de tela depois de soltar (sem botão marcado na foto do voltar)', async ({ page }) => {
+  await page.goto('/v3/#/voce');
+  const link = page.getByRole('link', { name: /Aparência/ });
+  const seen = await link.evaluate(el => new Promise(resolve => {
+    const before = location.hash;
+    el.click();
+    const sync = location.hash;
+    addEventListener('hashchange', () => resolve({ before, sync, after: location.hash }), { once: true });
+  }));
+  expect(seen.sync).toBe(seen.before);
+  expect(seen.after).not.toBe(seen.before);
+  await expect(page.locator('h1')).toHaveText('Aparência');
+});

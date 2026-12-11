@@ -18,6 +18,7 @@
   import { formatWeight, weightUnit } from '../../../../js/utils/units.js';
   import { plural } from '../../../../js/utils/plural.js';
   import { estimatedWorkoutMinutes } from '../../../../js/modules/dashboard-analytics.js';
+  import { goAfterPaint } from '../../lib/route';
 
   let { workout, id }: { workout: WorkoutState; id: string } = $props();
 
@@ -60,9 +61,9 @@
   };
 
   const close = () => { sheet = null; };
-  function start() { location.hash = `#/treino/rotina/${workout.start(id)}`; }
-  async function finish() { if (await workout.finish()) location.hash = '#/treino'; }
-  async function discard() { if (await workout.discard()) location.hash = '#/treino'; }
+  function start() { goAfterPaint(`#/treino/rotina/${workout.start(id)}`); }
+  async function finish() { if (await workout.finish()) goAfterPaint('#/treino'); }
+  async function discard() { if (await workout.discard()) goAfterPaint('#/treino'); }
   function replace(index: number) {
     if (routine?.exercicios[index]?.series.some(set => set.concluida)) return toast('Conclua o treino antes de trocar um exercício que já tem séries registradas.');
     sheet = { kind: 'library', replace: index };
