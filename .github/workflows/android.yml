@@ -35,7 +35,7 @@ jobs:
             echo "KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
             echo "KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
           fi
-      - run: gradle bundleRelease --no-daemon
+      - run: gradle bundleRelease --no-daemon --stacktrace
         env:
           VERSION_CODE: ${{ github.run_number }}
       - uses: actions/upload-artifact@v5
