@@ -152,9 +152,6 @@
     {/each}
   </ul>
 
-  <ul class="group spaced">
-    <li><a class="row" href="/"><span>Voltar para o Mol de sempre</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
-  </ul>
   <!-- Como nos Ajustes do iOS: sair é uma linha sozinha, texto vermelho centralizado. -->
   <ul class="group spaced">
     <li><button class="row danger exit" type="button" onclick={exit}>Sair</button></li>
