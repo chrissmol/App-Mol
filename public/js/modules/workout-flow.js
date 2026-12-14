@@ -129,7 +129,7 @@ export function sessionHighlight(exercises = []) {
 
 export function volumeComparison(volume) {
   const match = [[2500, 'um carro compacto'], [1200, 'um piano de cauda'], [600, 'um dinossauro pequeno'], [250, 'um gorila adulto'], [100, 'um halter pesado']].find(([threshold]) => volume >= threshold);
-  return match ? `Seu volume foi equivalente a levantar ${match[1]} (comparação divertida).` : 'Cada quilo conta: hoje você colocou a força em movimento.';
+  return match ? `Seu volume foi equivalente a levantar ${match[1]}.` : 'Cada quilo conta: hoje você colocou a força em movimento.';
 }
 
 /** Sugestão para a próxima série a partir do conselho de progressão e da última vez. */
