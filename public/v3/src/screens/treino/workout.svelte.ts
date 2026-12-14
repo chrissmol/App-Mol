@@ -36,7 +36,7 @@ type Latest = { kg: number; reps: number; sets: PerfSet[] };
 type HistoryItem = { kg: number; reps: number; rir?: number };
 export type Checkin = { energia: number; sono: number; dor: number };
 export interface Summary {
-  series: number; volume: number; exercises: number; minutes: number; records: { nome: string; e1rm: number }[];
+  name: string; groups: string[]; series: number; volume: number; exercises: number; minutes: number; records: { nome: string; e1rm: number }[];
   highlight: ReturnType<typeof sessionHighlight>; comparison: string; snapshot: Exercise[];
 }
 
@@ -582,6 +582,7 @@ export class WorkoutState {
       removeSessionItems(`mol-progress-cache-${this.uid}`, `mol-history-cache-${this.uid}`, `mol-profile-cache-${this.uid}`);
       const records = sessionRecords(snapshot, this.history);
       this.summary = {
+        name: routine.nome, groups: [...new Set(snapshot.filter(exercise => exercise.series.some(set => set.concluida) && exercise.grupo).map(exercise => exercise.grupo))],
         series: totals.completed, volume: totals.volume, minutes: Math.max(1, Math.round(duration / 60)), records, snapshot,
         exercises: snapshot.filter(exercise => exercise.series.some(set => set.concluida)).length,
         highlight: sessionHighlight(snapshot), comparison: volumeComparison(totals.volume),

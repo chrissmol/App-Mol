@@ -39,7 +39,9 @@
 <Sheet title="Treino concluído" {onclose}>
   <div class="hero">
     {#if pet.id !== 'nenhum'}<img src={petImageSrc(pet, 'conquista')} width="112" height="112" alt="" />{:else}<span class="trophy"><Icon name="Trophy" size={32} /></span>{/if}
-    <h3>{pet.lines.workoutDone}</h3>
+    <h3>{summary.name}</h3>
+    {#if summary.groups.length}<p class="groups">{summary.groups.join(' · ')}</p>{/if}
+    <p class="muted">{pet.lines.workoutDone}</p>
     <p class="muted">{plural(summary.exercises, 'exercício registrado', 'exercícios registrados')} no seu histórico.</p>
   </div>
 
@@ -86,6 +88,7 @@
   @keyframes pop { from { transform: scale(0.6); opacity: 0; } }
   .hero h3 { margin: 0; font-size: 1.375rem; font-weight: 700; }
   .hero p { margin: 0; }
+  .hero .groups { font-weight: 600; color: var(--primary-text); }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter-sm); }
   .stats div { display: grid; gap: 2px; padding: var(--gutter-md); border-radius: var(--r-lg); background: var(--card); }
   .stats strong { font-size: 1.375rem; font-weight: 700; }
