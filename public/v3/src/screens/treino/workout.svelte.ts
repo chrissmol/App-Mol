@@ -478,7 +478,7 @@ export class WorkoutState {
     this.rest = null;
     navigator.vibrate?.([200, 100, 200]);
     toast('Descanso concluído. Vamos para a próxima!');
-    if (alertDevice) notify('Descanso concluído', `Hora de voltar para ${rest.title}.`, { vibrate: [300, 150, 300, 150, 300] }).catch(() => {});
+    if (alertDevice) notify('Descanso concluído', `Hora de voltar para ${rest.title}.`, { vibrate: [300, 150, 300, 150, 300], autoCloseMs: 30000 }).catch(() => {});
   }
 
   private startRest(routine: Routine, index: number, setIndex: number) {

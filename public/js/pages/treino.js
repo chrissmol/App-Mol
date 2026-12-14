@@ -556,7 +556,7 @@ function tickDescanso() {
   navigator.vibrate?.([200, 100, 200]);
   showToast('Descanso concluído. Vamos para a próxima!', 'success');
   if (avisarDispositivo) {
-    notifyDevice('Descanso concluído', exercicioEmDescanso ? `Hora de voltar para ${exercicioEmDescanso}.` : 'Hora de continuar o treino.', { vibrate: [300, 150, 300, 150, 300] }).catch(() => {});
+    notifyDevice('Descanso concluído', exercicioEmDescanso ? `Hora de voltar para ${exercicioEmDescanso}.` : 'Hora de continuar o treino.', { vibrate: [300, 150, 300, 150, 300], autoCloseMs: 30000 }).catch(() => {});
   }
 }
 
