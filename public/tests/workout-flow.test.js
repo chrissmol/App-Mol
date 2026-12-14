@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fillFromPrevious, isPersonalRecord, nextOpenSet, previousSet, restContext, sessionHighlight, sessionRecords, setLabels, suggestedRest, syncSetLegacyFields } from '../js/modules/workout-flow.js';
+import { fillFromPrevious, isPersonalRecord, nextOpenSet, previousSet, restContext, sessionHighlight, sessionRecords, setLabels, suggestNextSet, suggestedRest, syncSetLegacyFields } from '../js/modules/workout-flow.js';
 
 describe('regras da sessão de treino', () => {
   it('numera só as séries normais', () => {
@@ -53,5 +53,16 @@ describe('regras da sessão de treino', () => {
     ];
     expect(sessionRecords(exercises, history).map(item => item.nome)).toEqual(['Supino', 'Rosca']);
     expect(sessionHighlight(exercises)?.nome).toBe('Supino');
+  });
+
+  it('sugere a carga da série nova seguindo o padrão de hoje', () => {
+    const set = (kg, reps, tipo = 'N') => ({ tipo, kg, reps, anteriorKg: '', anteriorReps: '' });
+    expect(suggestNextSet([set('120', '12'), set('160', '10'), set('200', '8')])).toEqual({ kg: '240', reps: '8' });
+    expect(suggestNextSet([set('60', '10'), set('60', '8')])).toEqual({ kg: '60', reps: '8' });
+    expect(suggestNextSet([set('20', '10', 'W'), set('40', '10')])).toEqual({ kg: '40', reps: '10' });
+    expect(suggestNextSet([set('100', '10'), set('200', '8')])).toEqual({ kg: '250', reps: '8' });
+    expect(suggestNextSet([set('80', '10'), set('70', '10')])).toEqual({ kg: '60', reps: '10' });
+    expect(suggestNextSet([{ tipo: 'N', kg: '', reps: '', anteriorKg: '50', anteriorReps: '9' }])).toEqual({ kg: '50', reps: '9' });
+    expect(suggestNextSet([set('', '')])).toBeNull();
   });
 });

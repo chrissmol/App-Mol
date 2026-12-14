@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from '../../lib/Icon.svelte';
   import type { Routine, WorkoutState } from './workout.svelte';
-  import { METHOD_META, nextSetHint, previousSet, setLabels } from '../../../../js/modules/workout-flow.js';
+  import { METHOD_META, previousSet, setLabels } from '../../../../js/modules/workout-flow.js';
   import { progressionAdvice } from '../../../../js/modules/workout-coach.js';
   import { SET_METHODS, setSummary } from '../../../../js/modules/workout-session.js';
   import { formatWeight, fromDisplayWeight, toDisplayWeight, weightUnit } from '../../../../js/utils/units.js';
@@ -14,7 +14,6 @@
   const exercise = $derived(routine.exercicios[index]);
   const latest = $derived(workout.latest.get(exercise.nome));
   const advice = $derived(progressionAdvice(exercise, workout.history.get(exercise.nome) || []));
-  const hint = $derived(nextSetHint(exercise, advice, latest));
   const labels = $derived(setLabels(exercise.series));
   const linked = $derived(routine.exercicios[index - 1]?.supersetComProximo === true);
   const unit = weightUnit();
@@ -39,10 +38,10 @@
     <p class="note"><Icon name="ClipboardList" size={16} /><span>{exercise.notas}</span></p>
   {/if}
 
-  <p class="advice" class:up={advice.state === 'increase'}>
-    <Icon name={advice.state === 'increase' ? 'TrendingUp' : advice.state === 'reduce' ? 'TrendingDown' : 'Sparkles'} size={16} />
-    <span><strong>{advice.title}.</strong> {hint || advice.message}</span>
-  </p>
+  <!-- O Mol não sabe o objetivo do treino: só avisa a estagnação, sem mandar subir ou baixar carga (pedido do Chris). -->
+  {#if advice.state === 'plateau'}
+    <p class="advice"><Icon name="Sparkles" size={16} /><span><strong>{advice.title}.</strong> {advice.message}</span></p>
+  {/if}
 
   <div class="sets" role="group" aria-label="Séries de {exercise.nome}">
     <!-- Cabeçalho: cada coluna explica o que é ao tocar. Cada série é um grupo com nome (o leitor de tela lê "Série 1"). -->
@@ -65,8 +64,9 @@
           </button>
         {:else}
           <!-- Sem a unidade (a coluna já diz {unit}): "40,5 kg × 10" não cabia no celular e virava "40,5 k…". -->
-          <button class="previous num" type="button" aria-label={previous ? `Copiar anterior: ${formatWeight(previous.kg)} × ${previous.reps}` : 'Sem série anterior'} onclick={() => workout.copyPrevious(routine, index, setIndex)}>
-            {previous ? `${String(toDisplayWeight(previous.kg)).replace('.', ',')} ×${previous.reps}` : '–'}
+          <button class="previous num" type="button" aria-label={previous ? `${set.sugerida ? 'Usar sugestão' : 'Copiar anterior'}: ${formatWeight(previous.kg)} × ${previous.reps}` : 'Sem série anterior'} onclick={() => workout.copyPrevious(routine, index, setIndex)}>
+            <!-- Série nova: a carga em cinza é sugestão pelo padrão de hoje, não algo já feito. -->
+            {#if set.sugerida && set.kg === '' && set.reps === ''}<Icon name="Sparkles" size={16} />{:else if set.sugerida}–{:else}{previous ? `${String(toDisplayWeight(previous.kg)).replace('.', ',')} ×${previous.reps}` : '–'}{/if}
           </button>
           <input class="num" type="text" inputmode="decimal" aria-label="Carga em {unit} da série {labels[setIndex]}"
             placeholder={previous ? String(toDisplayWeight(previous.kg)).replace('.', ',') : '–'} value={String(toDisplayWeight(set.kg)).replace('.', ',')}
@@ -99,7 +99,6 @@
   .icon { flex: 0 0 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: var(--r); background: none; color: var(--on-surface-variant); cursor: pointer; }
   .note, .advice { display: flex; gap: var(--gutter-sm); margin: 0; padding: var(--gutter-sm) var(--gutter-md); border-radius: var(--r); font-size: 0.8125rem; line-height: 1.125rem; background: var(--surface); color: var(--on-surface-variant); }
   .note :global(svg), .advice :global(svg) { flex: 0 0 auto; margin-top: 1px; }
-  .advice.up { background: var(--primary-tint); color: var(--on-primary-tint); }
   .sets { display: grid; gap: var(--gutter-xs); }
   .head, .set { display: grid; grid-template-columns: 40px minmax(0, 1.2fr) minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) 44px; gap: var(--gutter-xs); align-items: center; }
   .head button { min-height: 44px; padding: 0; border: 0; background: none; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--on-surface-variant); cursor: pointer; display: grid; place-items: center; }

@@ -709,7 +709,7 @@ function resumoComparativo(volume) {
     [100, 'um halter pesado']
   ];
   const match = comparisons.find(([threshold]) => volume >= threshold);
-  return match ? `Seu volume foi equivalente a levantar ${match[1]} (comparação divertida).` : 'Cada quilo conta — hoje você colocou a força em movimento.';
+  return match ? `Seu volume foi equivalente a levantar ${match[1]}.` : 'Cada quilo conta — hoje você colocou a força em movimento.';
 }
 
 function melhorE1rmHistorico(nomeExercicio) {

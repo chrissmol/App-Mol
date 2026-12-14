@@ -53,7 +53,7 @@
   const UNIT = weightUnit();
   const INFO: Record<string, [string, string]> = {
     serie: ['Série', 'Uma tentativa do exercício. W é aquecimento, os números são séries de trabalho, F indica falha e D, drop set. Toque no rótulo para trocar o tipo.'],
-    anterior: ['Anterior', 'A última carga e repetições registradas para esta série. Toque no valor para copiar.'],
+    anterior: ['Anterior', 'A última carga e repetições registradas para esta série. Toque no valor para copiar. Numa série nova, a estrelinha indica que a carga em cinza é uma sugestão pelo padrão das suas séries de hoje: toque para usar ou digite outra.'],
     kg: [UNIT.toUpperCase(), `A carga usada na série, em ${UNIT === 'lb' ? 'libras' : 'quilogramas'}.`],
     reps: ['Repetições', 'Quantas repetições você fez com a carga informada.'],
     rir: ['RIR: repetições em reserva', 'Quantas repetições você ainda conseguiria fazer antes da falha. RIR 2 significa que sobrariam cerca de duas.'],
