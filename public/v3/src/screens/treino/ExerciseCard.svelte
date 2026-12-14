@@ -116,9 +116,9 @@
   .method small { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--primary-text); }
   .method span { font-size: 0.9375rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .set.done .method { background: transparent; }
-  .check { width: 44px; height: 44px; display: grid; place-items: center; border: 1.5px solid var(--outline); border-radius: var(--r); background: var(--card); color: transparent; cursor: pointer; transition: background 150ms var(--ease), transform 150ms var(--ease); }
+  .check { width: 44px; height: 44px; display: grid; place-items: center; border: 1.5px solid var(--outline); border-radius: var(--r); background: var(--card); color: var(--primary-text); opacity: 1; cursor: pointer; transition: background 150ms var(--ease), transform 150ms var(--ease); }
   .check:active { transform: scale(0.92); }
   .check[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-  .check.idle { opacity: 0.45; }
+  .check.idle { opacity: 0.55; }
   .add { justify-self: center; gap: var(--gutter-xs); }
 </style>
