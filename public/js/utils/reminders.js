@@ -60,8 +60,8 @@ export async function syncRemindersForUser(user) {
   return saved;
 }
 
-/** @param {string} title @param {string} body @param {{ petState?: string, vibrate?: number[] }} [options] Com pet, o ícone é ele no estado do lembrete. */
-export async function notify(title, body, { petState, vibrate } = {}) {
+/** @param {string} title @param {string} body @param {{ petState?: string, vibrate?: number[], autoCloseMs?: number }} [options] Com pet, o ícone é ele no estado do lembrete. */
+export async function notify(title, body, { petState, vibrate, autoCloseMs } = {}) {
   if (!('Notification' in window)) throw new Error('Este navegador não oferece notificações.');
   if (Notification.permission !== 'granted') throw new Error('Permissão de notificações não concedida.');
   const pet = getPet();
@@ -70,6 +70,12 @@ export async function notify(title, body, { petState, vibrate } = {}) {
   const registration = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
   if (registration?.showNotification) {
     await registration.showNotification(title, options);
+    // Some sozinho: no celular, fecha o aviso depois do prazo ou assim que o app volta à tela.
+    if (autoCloseMs) {
+      const close = async () => (await registration.getNotifications({ tag: options.tag })).forEach((n) => n.close());
+      setTimeout(() => close().catch(() => {}), autoCloseMs);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) close().catch(() => {}); }, { once: true });
+    }
     return;
   }
   try { new Notification(title, options); }
