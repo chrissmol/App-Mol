@@ -15,6 +15,7 @@ describe('treinador de progressão', () => {
 
   it('identifica estabilidade sem inventar precisão clínica', () => {
     expect(progressionAdvice(target, [{ kg: 40, reps: 9, rir: 2 }, { kg: 40, reps: 9, rir: 2 }, { kg: 40, reps: 9, rir: 2 }]).state).toBe('plateau');
+    expect(progressionAdvice(target, [{ kg: 40, reps: 9, rir: 2 }, { kg: 40, reps: 9, rir: 2 }, { kg: 40, reps: 9, rir: 2 }]).message).toMatch(/1RM estimada é 52 kg/);
   });
 
   it('classifica equipamento e prioriza substituto do mesmo tipo', () => {
