@@ -3,14 +3,12 @@
   import type { WorkoutState } from './workout.svelte';
   import { rankExerciseSubstitutes } from '../../../../js/modules/workout-coach.js';
   import { detailedExerciseGroup, exerciseEquipment, exerciseGuidance } from '../../../../js/modules/exercise-presentation.js';
-  import { exercisePoseFrames, exercisePoseLabel } from '../../../../js/modules/exercise-poses.js';
   import { formatWeight } from '../../../../js/utils/units.js';
 
   let { workout, name, onclose, onadd }: { workout: WorkoutState; name: string; onclose: () => void; onadd?: () => void } = $props();
 
   // svelte-ignore state_referenced_locally (a folha mostra um exercício só)
   const exercise = workout.catalog.find(item => item.nome === name) || { nome: name, grupo: 'Outros' };
-  const frames = exercisePoseFrames(exercise);
   const guide = exerciseGuidance(exercise);
   // svelte-ignore state_referenced_locally (idem)
   const substitutes = rankExerciseSubstitutes(exercise, workout.catalog, detailedExerciseGroup).slice(0, 3);
@@ -20,19 +18,10 @@
   const max = Math.max(...loads, 1);
   const points = loads.map((load, index) => `${index * (100 / Math.max(loads.length - 1, 1))},${40 - (load / max) * 34}`).join(' ');
   const best = history.reduce((top, item) => Math.max(top, item.kg * (1 + item.reps / 30)), 0);
-
-  // A pose alterna entre início e fim do movimento (parada se a pessoa pediu menos movimento).
-  let frame = $state(0);
-  $effect(() => {
-    if (document.documentElement.dataset.reduceMotion === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = setInterval(() => { frame = 1 - frame; }, 900);
-    return () => clearInterval(timer);
-  });
 </script>
 
 <Sheet title={name} {onclose}>
   {#snippet action()}{#if onadd}<button class="btn-text" type="button" onclick={onadd}>Adicionar</button>{/if}{/snippet}
-  <div class="pose" role="img" aria-label={exercisePoseLabel(exercise)}>{@html frames[frame]}</div>
   <p class="eyebrow">{detailedExerciseGroup(exercise)} · {exerciseEquipment(exercise)}</p>
 
   {#if history.length}
@@ -58,9 +47,7 @@
 </Sheet>
 
 <style>
-  .pose { height: 180px; border-radius: var(--r-lg); background: var(--card); padding: var(--gutter-sm); }
-  .pose :global(svg) { width: 100%; height: 100%; }
-  .eyebrow { margin: var(--gutter-md) 0 0; color: var(--primary-text); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; }
+  .eyebrow { margin: 0; color: var(--primary-text); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; }
   .chart { margin-top: var(--gutter-md); color: var(--primary-text); }
   .chart h3 { margin: 0; font-size: 0.9375rem; font-weight: 600; color: var(--on-surface); }
   .chart p { margin: 4px 0; }

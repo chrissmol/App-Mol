@@ -6,7 +6,6 @@
   import ExerciseDetail from './ExerciseDetail.svelte';
   import { matchesExerciseSearch, rankExerciseSubstitutes } from '../../../../js/modules/workout-coach.js';
   import { detailedExerciseGroup, exerciseEquipment } from '../../../../js/modules/exercise-presentation.js';
-  import { exercisePoseFrames } from '../../../../js/modules/exercise-poses.js';
   import { formatWeight } from '../../../../js/utils/units.js';
   import { plural } from '../../../../js/utils/plural.js';
 
@@ -86,7 +85,6 @@
           {@const favorite = workout.favorites.includes(item.nome)}
           <li class="item">
             <button class="row" type="button" disabled={adding} onclick={() => add(item.nome)} aria-label="{replacing ? 'Trocar por' : 'Adicionar'} {item.nome}">
-              <span class="pose" aria-hidden="true">{@html exercisePoseFrames(item)[0]}</span>
               <span class="stack">
                 <span class="name">{item.nome}</span>
                 <small>{detailedExerciseGroup(item)} · {exerciseEquipment(item)}</small>
@@ -117,9 +115,7 @@
   .item { display: flex; align-items: center; padding-right: var(--gutter-xs); }
   .item .row { flex: 1; min-width: 0; }
   .group.list > li + li .row { padding-left: 0; }
-  .pose { flex: 0 0 48px; height: 56px; border-radius: var(--r-sm); background: var(--surface); padding: 2px; display: block; }
-  .pose :global(svg) { width: 100%; height: 100%; }
-  .row > .pose + * { flex: 1; min-width: 0; }
+  .row > .stack { flex: 1; min-width: 0; }
   .name { font-weight: 500; }
   .last { color: var(--primary-text) !important; }
   .icon { flex: 0 0 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--on-surface-variant); cursor: pointer; }

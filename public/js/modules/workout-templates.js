@@ -9,7 +9,7 @@ export const WORKOUT_TEMPLATES = {
     routines: [
       { name: 'Corpo todo A', days: [1, 5], exercises: [
         ['Leg Press 45º', 'Pernas', 10, 12, 3, 120, 3, 'Sem leg press: Agachamento Goblet com Halter.'],
-        ['Supino na Máquina (Chest Press)', 'Peito', 8, 12, 3, 90, 3, 'Sem máquina: Supino Reto (Halter).'],
+        ['Chest Press Sentado na Máquina', 'Peito', 8, 12, 3, 90, 3, 'Sem máquina: Supino Reto (Halter).'],
         ['Puxada Alta (Frente / Triângulo)', 'Costas', 8, 12, 3, 90, 3],
         ['Elevação de Quadril no Solo (Glute Bridge)', 'Pernas', 10, 15, 3, 75, 2],
         ['Desenvolvimento com Halter', 'Ombros', 10, 12, 3, 75, 2],
@@ -18,7 +18,7 @@ export const WORKOUT_TEMPLATES = {
       { name: 'Corpo todo B', days: [3], exercises: [
         ['Agachamento Goblet com Halter', 'Pernas', 10, 12, 3, 120, 3],
         ['Supino Inclinado (Halter)', 'Peito', 8, 12, 3, 90, 3],
-        ['Remada Sentada na Máquina', 'Costas', 8, 12, 3, 90, 3, 'Sem máquina: Remada Baixa (Polia / Triângulo).'],
+        ['Remada na Máquina (Neutra)', 'Costas', 8, 12, 3, 90, 3, 'Sem máquina: Remada Baixa (Polia / Triângulo).'],
         ['Levantamento Terra Romeno com Halteres', 'Pernas', 10, 12, 3, 90, 2],
         ['Elevação Lateral com Halter', 'Ombros', 12, 15, 2, 60, 2],
         ['Abdominal Supra (Solo)', 'Abdômen', 12, 20, 2, 60, 2]
@@ -50,8 +50,8 @@ export const WORKOUT_TEMPLATES = {
         ['Remada Baixa (Polia / Triângulo)', 'Costas', 8, 12, 2, 90, 3],
         ['Elevação Lateral na Polia', 'Ombros', 12, 20, 1, 60, 3, 'Sem polia: Elevação Lateral com Halter.'],
         ['Crucifixo na Máquina (Peck Deck)', 'Peito', 12, 15, 1, 60, 2],
-        ['Face Pull na Polia', 'Ombros', 15, 20, 1, 60, 2],
-        ['Tríceps Francês com Halter', 'Tríceps', 10, 15, 1, 60, 2],
+        ['Face Pull com Corda na Polia', 'Ombros', 15, 20, 1, 60, 2],
+        ['Tríceps Francês Bilateral com Halter', 'Tríceps', 10, 15, 1, 60, 2],
         ['Rosca Martelo (Halter)', 'Bíceps', 10, 15, 1, 60, 2]
       ] },
       { name: 'Inferior B', days: [5], exercises: [
@@ -80,7 +80,7 @@ export const WORKOUT_TEMPLATES = {
         ['Puxada Alta (Frente / Triângulo)', 'Costas', 8, 12, 2, 120, 3],
         ['Remada Cavalinho com Apoio de Peito (Chest-supported T-Bar)', 'Costas', 8, 12, 2, 120, 3],
         ['Remada Baixa (Polia / Triângulo)', 'Costas', 10, 12, 1, 90, 2],
-        ['Face Pull na Polia', 'Ombros', 15, 20, 1, 60, 3],
+        ['Face Pull com Corda na Polia', 'Ombros', 15, 20, 1, 60, 3],
         ['Rosca Direta (Barra W)', 'Bíceps', 8, 12, 1, 75, 3],
         ['Rosca Martelo (Halter)', 'Bíceps', 10, 15, 1, 60, 2]
       ] },
@@ -125,7 +125,7 @@ export const WORKOUT_TEMPLATES = {
       ] },
       { name: 'Casa B', days: [3], exercises: [
         ['Agachamento Búlgaro (Halter)', 'Pernas', 8, 12, 2, 90, 3, 'Apoie o pé de trás no sofá.'],
-        ['Flexão com os Pés Elevados', 'Peito', 6, 12, 2, 75, 3],
+        ['Flexão Declinada', 'Peito', 6, 12, 2, 75, 3],
         ['Remada Curvada (Halter)', 'Costas', 10, 15, 2, 75, 3],
         ['Stiff (Halter)', 'Pernas', 10, 15, 2, 75, 3],
         ['Tríceps no Banco (Mergulho no Banco)', 'Tríceps', 8, 15, 2, 60, 2],
