@@ -83,6 +83,9 @@ body {
   overflow-x: hidden;
 }
 button, input, textarea, select { font: inherit; color: inherit; }
+/* App, não site: sem o brilho cinza do toque e sem seleção/menu de pressionar em botões e links */
+* { -webkit-tap-highlight-color: transparent; }
+button, a, [role='button'] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 a { color: var(--primary-text); }
 :focus-visible { outline: 3px solid var(--primary-text); outline-offset: 2px; }
 :root[data-input='touch'] :focus-visible { outline: none; }
@@ -162,7 +165,7 @@ a { color: var(--primary-text); }
 .section-note { margin: var(--gutter-sm) var(--gutter-lg) 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--on-surface-variant); }
 .field { background: none; border: 0; text-align: right; color: var(--on-surface-variant); min-height: 44px; }
 @media (hover: hover) { .row:not(:disabled):hover { background: color-mix(in srgb, var(--on-surface) 4%, transparent); } }
-.row:not(:disabled):active { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
+:root:not([data-input='touch']) .row:not(:disabled):active { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
 
 /* Entrada de tela como no iOS: só desliza ao entrar numa tela interna (push); entre abas troca sem movimento.
    Ao abrir o app não anima, senão a tela nascia torta e se ajeitava. */
