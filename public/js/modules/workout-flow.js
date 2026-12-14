@@ -2,6 +2,7 @@
 // Usadas pelo Treino do Mol novo (/v3); o Treino antigo (pages/treino.html) tem as mesmas regras.
 import { SET_METHODS, WORKOUT_LIMITS, setMethod, setVolume } from './workout-session.js';
 import { estimate1RM } from './workout-analytics.js';
+import { canonicalExerciseName } from './exercise-aliases.js';
 import { formatWeight } from '../utils/units.js';
 
 export const CHECKIN_OPTIONS = [
@@ -128,7 +129,7 @@ export function isPersonalRecord(set, history = []) {
 
 export function sessionRecords(exercises = [], historyByName = new Map()) {
   return exercises.flatMap(exercise => {
-    const before = bestE1rm(historyByName.get(exercise.nome) || []);
+    const before = bestE1rm(historyByName.get(canonicalExerciseName(exercise.nome)) || []);
     const now = (exercise.series || []).reduce((best, set) => (set.concluida ? Math.max(best, estimate1RM(set.kg, set.reps)) : best), 0);
     return now > 0 && now > before ? [{ nome: exercise.nome, e1rm: now }] : [];
   });

@@ -1,4 +1,5 @@
 import { formatWeight } from '../utils/units.js';
+import { canonicalExerciseName } from './exercise-aliases.js';
 export const WORKOUT_LIMITS = Object.freeze({
   weight: 2000,
   reps: 1000,
@@ -145,7 +146,7 @@ export function setVolume(set = {}) {
 export function normalizeRoutineExercises(exercises) {
   return (Array.isArray(exercises) ? exercises : []).slice(0, WORKOUT_STRUCTURE_LIMITS.exercises).flatMap(exercise => {
     if (!exercise || typeof exercise !== 'object') return [];
-    const nome = typeof exercise.nome === 'string' ? exercise.nome.trim().slice(0, 80) : '';
+    const nome = typeof exercise.nome === 'string' ? canonicalExerciseName(exercise.nome.trim()).slice(0, 80) : '';
     const grupo = typeof exercise.grupo === 'string' ? exercise.grupo.trim().slice(0, 40) : '';
     const repsMin = boundedNumber(exercise.repsMin, { min: 1, max: WORKOUT_LIMITS.targetReps, integer: true }) ?? 8;
     const repsMaxCandidate = boundedNumber(exercise.repsMax, { min: 1, max: WORKOUT_LIMITS.targetReps, integer: true }) ?? 12;

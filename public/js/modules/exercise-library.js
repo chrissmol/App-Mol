@@ -1,9 +1,11 @@
+import { canonicalExerciseName } from './exercise-aliases.js';
+
 export const MAX_CUSTOM_EXERCISES = 100;
 
 function uniqueTextList(list, limit) {
   return [...new Set((Array.isArray(list) ? list : [])
     .filter(item => typeof item === 'string')
-    .map(item => item.trim())
+    .map(item => canonicalExerciseName(item.trim()))
     .filter(Boolean))]
     .slice(0, limit);
 }
@@ -52,10 +54,11 @@ export function buildExercisePerformanceHistory(sessions = []) {
         reps: Number(item.reps),
         rir: item.rir === '' || item.rir == null ? null : Number(item.rir),
       }));
-      const records = history.get(exercise.nome) || [];
+      const nome = canonicalExerciseName(exercise.nome);
+      const records = history.get(nome) || [];
       records.push(record);
-      history.set(exercise.nome, records);
-      if (!latest.has(exercise.nome)) latest.set(exercise.nome, { ...record, sets: setRecords });
+      history.set(nome, records);
+      if (!latest.has(nome)) latest.set(nome, { ...record, sets: setRecords });
     });
   });
 
