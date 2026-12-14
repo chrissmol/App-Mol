@@ -147,15 +147,6 @@ export function volumeComparison(volume) {
   return match ? `Seu volume foi equivalente a levantar ${match[1]} (comparação divertida).` : 'Cada quilo conta: hoje você colocou a força em movimento.';
 }
 
-/** Sugestão para a próxima série a partir do conselho de progressão e da última vez. */
-export function nextSetHint(exercise, advice, latest) {
-  const last = latest?.sets?.find(item => Number(item.kg) >= 0 && Number(item.reps) > 0);
-  if (!last || advice?.state === 'plateau') return '';
-  if (advice?.state === 'increase' && advice.suggestedWeight) return `Próxima: ${formatWeight(advice.suggestedWeight)} tentando ${exercise.repsMin || 8}+ reps.`;
-  if (advice?.state === 'reduce' && advice.suggestedWeight) return `Próxima: reduza para ${formatWeight(advice.suggestedWeight)} e recupere a execução.`;
-  return `Próxima: ${formatWeight(last.kg)} buscando ${Number(last.reps) + 1} reps ou mesmo RIR.`;
-}
-
 /** Imagem 1080×1350 do resumo para compartilhar. */
 export async function workoutSummaryImage(summary) {
   const canvas = document.createElement('canvas');
