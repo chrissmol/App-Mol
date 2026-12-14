@@ -33,6 +33,12 @@ describe('sessão de treino', () => {
     expect(original[0].series[0].concluida).toBe(true);
   });
 
+  it('não salva a sugestão de carga como anterior da rotina', () => {
+    const clean = cleanRoutineExercises([{ nome: 'Leg press', series: [{ kg: '', reps: '', anteriorKg: 240, anteriorReps: 8, sugerida: true, concluida: false }] }]);
+    expect(clean[0].series[0]).toMatchObject({ anteriorKg: '', anteriorReps: '' });
+    expect(clean[0].series[0]).not.toHaveProperty('sugerida');
+  });
+
   it('permite finalizar parcialmente contabilizando apenas séries concluídas', () => {
     const totals = workoutTotals([{ series: [{ kg: 10, reps: 10, concluida: true }, { kg: 20, reps: 5, concluida: false }] }]);
     expect(totals).toEqual({ total: 2, completed: 1, volume: 100 });

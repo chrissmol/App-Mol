@@ -247,11 +247,12 @@ export function validateExerciseTargets(exercise, field, rawValue) {
 export function cleanRoutineExercises(exercises) {
   return normalizeRoutineExercises(cloneValue(exercises || [])).map(exercise => ({
     ...exercise,
-    series: (exercise.series || []).map(set => ({
+    // Sugestão de carga (série nova não feita) não vira "anterior" na rotina salva.
+    series: (exercise.series || []).map(({ sugerida, ...set }) => ({
       ...set,
-      anteriorKg: set.concluida ? set.kg : set.anteriorKg,
-      anteriorReps: set.concluida ? set.reps : set.anteriorReps,
-      anteriorRir: set.concluida ? set.rir : set.anteriorRir,
+      anteriorKg: set.concluida ? set.kg : sugerida ? '' : set.anteriorKg,
+      anteriorReps: set.concluida ? set.reps : sugerida ? '' : set.anteriorReps,
+      anteriorRir: set.concluida ? set.rir : sugerida ? '' : set.anteriorRir,
       concluida: false,
       kg: '',
       reps: '',

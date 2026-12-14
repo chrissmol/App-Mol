@@ -26,6 +26,16 @@ export function progressionAdvice(exercise = {}, history = []) {
   if (!entries.length) return { state: 'new', title: 'Primeira referência', message: `Comece com uma carga controlável para ${min}–${max} reps e registre o RIR.` };
 
   const latest = entries[0];
+  // Estagnação vem primeiro: vale qualquer que seja a faixa de repetições da pessoa.
+  if (entries.length >= 3) {
+    const scores = entries.map(item => item.kg * (1 + Math.min(item.reps, 15) / 30));
+    const best = Math.max(...scores); const worst = Math.min(...scores);
+    if (best > 0 && (best - worst) / best < .015) {
+      const e1rm = Math.round(latest.kg * (1 + latest.reps / 30) * 2) / 2;
+      return { state: 'plateau', title: 'Estável há 3 sessões', e1rm, message: `Mesma carga e repetições nos últimos 3 treinos. Sua 1RM estimada é ${formatWeight(e1rm)}.` };
+    }
+  }
+
   const rirAllowsProgress = latest.rir == null || latest.rir >= targetRir;
   if (latest.kg > 0 && latest.reps >= max && rirAllowsProgress) {
     const suggestedWeight = roundedLoad(latest.kg + nextLoadIncrement(latest.kg));
@@ -35,14 +45,6 @@ export function progressionAdvice(exercise = {}, history = []) {
   if (latest.kg > 0 && (latest.reps < min || (latest.rir != null && latest.rir < Math.max(0, targetRir - 1)))) {
     const suggestedWeight = roundedLoad(latest.kg * .95);
     return { state: 'reduce', title: 'Priorize a execução', suggestedWeight, message: `A série ficou abaixo do alvo. Tente ${formatWeight(suggestedWeight)} e recupere a faixa de repetições.` };
-  }
-
-  if (entries.length >= 3) {
-    const scores = entries.map(item => item.kg * (1 + Math.min(item.reps, 15) / 30));
-    const best = Math.max(...scores); const worst = Math.min(...scores);
-    if (best > 0 && (best - worst) / best < .015) {
-      return { state: 'plateau', title: 'Estável há 3 sessões', message: `Mantenha ${formatWeight(latest.kg)} e tente acrescentar uma repetição com a mesma técnica.` };
-    }
   }
 
   return { state: 'maintain', title: 'Continue consolidando', message: `Mantenha ${formatWeight(latest.kg)} até alcançar ${max} reps com RIR ${targetRir}.` };

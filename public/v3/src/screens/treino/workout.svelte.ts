@@ -17,13 +17,13 @@ import {
   SET_METHODS, WORKOUT_LIMITS, WORKOUT_STRUCTURE_LIMITS, cleanRoutineExercises, completedWorkoutSnapshot, defaultMethodDetails, elapsedSeconds,
   isRecoverableWorkoutDraft, normalizeRoutineExercises, normalizeRoutineRecord, validateContextualSet, validateExerciseTargets, validateSet, workoutTotals,
 } from '../../../../js/modules/workout-session.js';
-import { fillFromPrevious, isPersonalRecord, previousSet, restContext, sessionHighlight, sessionRecords, syncSetLegacyFields, volumeComparison } from '../../../../js/modules/workout-flow.js';
+import { fillFromPrevious, isPersonalRecord, previousSet, restContext, sessionHighlight, sessionRecords, suggestNextSet, syncSetLegacyFields, volumeComparison } from '../../../../js/modules/workout-flow.js';
 import { toast, confirmAction } from '../../lib/overlay.svelte';
 
 export interface WorkoutSet {
   tipo: string; method?: string; details?: Record<string, unknown>;
   kg: number | string; reps: number | string; rir: number | string;
-  anteriorKg?: number | string; anteriorReps?: number | string; anteriorRir?: number | string; concluida: boolean;
+  anteriorKg?: number | string; anteriorReps?: number | string; anteriorRir?: number | string; concluida: boolean; sugerida?: boolean;
 }
 export interface Exercise {
   nome: string; grupo: string; notas: string; repsMin: number; repsMax: number; rirAlvo: number; descansoSegundos: number;
@@ -350,8 +350,9 @@ export class WorkoutState {
     if (exercise.series.length >= WORKOUT_STRUCTURE_LIMITS.setsPerExercise) return toast(`Cada exercício pode ter até ${WORKOUT_STRUCTURE_LIMITS.setsPerExercise} séries.`);
     const last = exercise.series.at(-1);
     exercise.series.push(normalizeRoutineExercises([{ ...exercise, series: [{ tipo: 'N', kg: '', reps: '', rir: '', anteriorKg: '', anteriorReps: '', anteriorRir: '', concluida: false }] }])[0].series[0]);
-    // Em sessão a série nova já sugere a carga da anterior, como o placeholder.
-    if (this.active(routine.id) && last) Object.assign(exercise.series.at(-1)!, { anteriorKg: last.kg || last.anteriorKg || '', anteriorReps: last.reps || last.anteriorReps || '' });
+    // Em sessão a série nova sugere (em cinza) a carga seguindo o padrão das séries de hoje; vira valor ao concluir ou digitar.
+    const suggestion = this.active(routine.id) && last ? suggestNextSet(exercise.series.slice(0, -1)) : null;
+    if (suggestion) Object.assign(exercise.series.at(-1)!, { anteriorKg: suggestion.kg, anteriorReps: suggestion.reps, sugerida: true });
     if (!await this.persist(routine, 'Não foi possível adicionar a série.')) exercise.series.pop();
   }
 
