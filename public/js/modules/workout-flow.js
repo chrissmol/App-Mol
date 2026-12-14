@@ -160,8 +160,8 @@ export async function workoutSummaryImage(summary) {
   background.addColorStop(0, '#0b1710'); background.addColorStop(1, '#050806');
   context.fillStyle = background; context.fillRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = '#57d493'; context.font = font(700, 34); context.fillText('MOL', 72, 100);
-  context.fillStyle = '#f8fafc'; context.font = font(800, 62); context.fillText('Treino concluído', 72, 205);
-  context.fillStyle = '#8b9a91'; context.font = font(400, 30); context.fillText('Seu esforço de hoje ficou registrado.', 72, 255);
+  context.fillStyle = '#f8fafc'; context.font = font(800, 56); context.fillText((summary.name || 'Treino concluído').slice(0, 24), 72, 205);
+  context.fillStyle = '#57d493'; context.font = font(700, 32); context.fillText((summary.groups?.length ? summary.groups.join(' · ') : 'Treino concluído').slice(0, 48), 72, 255);
   [['SÉRIES', summary.series], ['VOLUME', formatWeight(Math.round(summary.volume))], ['DURAÇÃO', `${summary.minutes} min`], ['EXERCÍCIOS', summary.exercises], ['NOVOS RECORDES', summary.records]].forEach(([label, value], index) => {
     const x = 72 + (index % 2) * 480; const y = 350 + Math.floor(index / 2) * 190;
     context.fillStyle = '#142219'; card(x, y, 420, 140);
