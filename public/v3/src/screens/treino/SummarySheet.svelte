@@ -54,7 +54,7 @@
     <h3 class="section-title">Recordes</h3>
     <ul class="group">
       {#each summary.records.slice(0, 5) as record (record.nome)}
-        <li class="row"><span class="label"><Icon name="Trophy" size={18} />{record.nome}</span><span class="trail num">e1RM {formatWeight(record.e1rm)}</span></li>
+        <li><div class="row"><span class="label"><Icon name="Trophy" size={18} />{record.nome}</span><span class="trail num">e1RM {formatWeight(record.e1rm)}</span></div></li>
       {/each}
     </ul>
   {/if}
