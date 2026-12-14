@@ -1,8 +1,9 @@
 import { setVolume } from './workout-session.js';
+import { canonicalExerciseName } from './exercise-aliases.js';
 import { primaryMuscleZone, secondaryMuscleZones } from './exercise-presentation.js';
 
 export function completedSets(session) {
-  return (Array.isArray(session?.exercicios) ? session.exercicios : []).slice(0, 60).flatMap(ex => (Array.isArray(ex?.series) ? ex.series : []).slice(0, 60).filter(set => set?.concluida === true).map(set => ({ ...set, exercicio: String(ex.nome || '').slice(0, 80), grupo: String(ex.grupo || 'Outros').slice(0, 40) })));
+  return (Array.isArray(session?.exercicios) ? session.exercicios : []).slice(0, 60).flatMap(ex => (Array.isArray(ex?.series) ? ex.series : []).slice(0, 60).filter(set => set?.concluida === true).map(set => ({ ...set, exercicio: String(canonicalExerciseName(ex.nome) || '').slice(0, 80), grupo: String(ex.grupo || 'Outros').slice(0, 40) })));
 }
 
 export function workoutDate(value) {
@@ -173,7 +174,7 @@ export function recordSetKeys(sessions) {
   const best = new Map(); const keys = new Set();
   (Array.isArray(sessions) ? sessions : []).map(session => ({ session, date: workoutDate(session) })).filter(item => item.date).sort((a, b) => a.date.getTime() - b.date.getTime()).forEach(({ session }) => {
     (Array.isArray(session.exercicios) ? session.exercicios : []).slice(0, 60).forEach((exercise, exerciseIndex) => {
-      const name = normalizedExerciseName(exercise?.nome);
+      const name = normalizedExerciseName(canonicalExerciseName(exercise?.nome));
       if (!name) return;
       (Array.isArray(exercise.series) ? exercise.series : []).slice(0, 60).forEach((set, setIndex) => {
         const e1rm = set?.concluida === true ? estimate1RM(set.kg, set.reps) : 0;
