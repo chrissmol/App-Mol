@@ -16,10 +16,11 @@
   const substitutes = rankExerciseSubstitutes(exercise, workout.catalog, detailedExerciseGroup).slice(0, 3);
   // svelte-ignore state_referenced_locally (idem)
   const history = [...(workout.history.get(name) || [])].slice(0, 6).reverse();
-  const loads = history.map(item => item.kg);
+  // O gráfico usa a 1RM estimada: mostra a evolução real mesmo variando carga e repetições.
+  const loads = history.map(item => item.kg * (1 + item.reps / 30));
   const max = Math.max(...loads, 1);
   const points = loads.map((load, index) => `${index * (100 / Math.max(loads.length - 1, 1))},${40 - (load / max) * 34}`).join(' ');
-  const best = history.reduce((top, item) => Math.max(top, item.kg * (1 + item.reps / 30)), 0);
+  const best = Math.max(0, ...loads);
 
   // A pose alterna entre início e fim do movimento (parada se a pessoa pediu menos movimento).
   let frame = $state(0);
@@ -38,7 +39,7 @@
   {#if history.length}
     <section class="card chart">
       <h3>Evolução recente</h3>
-      <p class="accent num">e1RM estimado: {formatWeight(best.toFixed(1))}</p>
+      <p class="accent num">1RM estimada: {formatWeight(best.toFixed(1))}</p>
       <svg viewBox="0 0 100 44" preserveAspectRatio="none" aria-hidden="true"><polyline points={points} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" /></svg>
       <p class="muted num">{history.map(item => `${formatWeight(item.kg)} × ${item.reps}`).join(' · ')}</p>
     </section>

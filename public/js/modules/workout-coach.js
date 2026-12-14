@@ -41,7 +41,8 @@ export function progressionAdvice(exercise = {}, history = []) {
     const scores = entries.map(item => item.kg * (1 + Math.min(item.reps, 15) / 30));
     const best = Math.max(...scores); const worst = Math.min(...scores);
     if (best > 0 && (best - worst) / best < .015) {
-      return { state: 'plateau', title: 'Estável há 3 sessões', message: `Mantenha ${formatWeight(latest.kg)} e tente acrescentar uma repetição com a mesma técnica.` };
+      const e1rm = Math.round(latest.kg * (1 + latest.reps / 30) * 2) / 2;
+      return { state: 'plateau', title: 'Estável há 3 sessões', e1rm, message: `Sua 1RM estimada é ${formatWeight(e1rm)}. Para destravar: troque a faixa de repetições (ex.: ${Math.max(1, min - 3)}–${Math.max(2, max - 3)} com mais carga), faça uma semana mais leve (cerca de ${formatWeight(roundedLoad(latest.kg * .9))}) ou tente +1 repetição com ${formatWeight(latest.kg)}.` };
     }
   }
 

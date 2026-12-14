@@ -39,6 +39,21 @@ export function previousSet(exercise, index, latest) {
   return byIndex && byIndex.kg >= 0 && Number(byIndex.reps) > 0 ? byIndex : null;
 }
 
+/** Carga e reps sugeridas para uma série nova, seguindo o padrão das séries de hoje (ex.: +40 kg a cada série).
+ *  Sem padrão, repete a última. O salto nunca passa de 25% da última carga, por segurança. */
+export function suggestNextSet(series = []) {
+  const pick = (now, before) => (now === '' || now == null ? before : now);
+  const done = series.filter(set => set?.tipo !== 'W').map(set => ({ kg: pick(set.kg, set.anteriorKg), reps: Number(pick(set.reps, set.anteriorReps)) }))
+    .filter(set => set.kg !== '' && set.kg != null && Number(set.kg) >= 0 && set.reps > 0).map(set => ({ ...set, kg: Number(set.kg) }));
+  const last = done.at(-1);
+  if (!last) return null;
+  const before = done.at(-2);
+  let step = before ? last.kg - before.kg : 0;
+  if (step > 0) step = Math.min(step, last.kg * 0.25);
+  const kg = Math.max(0, Math.round((last.kg + step) * 2) / 2);
+  return { kg: String(kg), reps: String(last.reps) };
+}
+
 /** Concluir com campos vazios usa a série anterior, como nos apps de treino. */
 export function fillFromPrevious({ kg, reps, rir }, previous) {
   return {
@@ -135,7 +150,7 @@ export function volumeComparison(volume) {
 /** Sugestão para a próxima série a partir do conselho de progressão e da última vez. */
 export function nextSetHint(exercise, advice, latest) {
   const last = latest?.sets?.find(item => Number(item.kg) >= 0 && Number(item.reps) > 0);
-  if (!last) return '';
+  if (!last || advice?.state === 'plateau') return '';
   if (advice?.state === 'increase' && advice.suggestedWeight) return `Próxima: ${formatWeight(advice.suggestedWeight)} tentando ${exercise.repsMin || 8}+ reps.`;
   if (advice?.state === 'reduce' && advice.suggestedWeight) return `Próxima: reduza para ${formatWeight(advice.suggestedWeight)} e recupere a execução.`;
   return `Próxima: ${formatWeight(last.kg)} buscando ${Number(last.reps) + 1} reps ou mesmo RIR.`;

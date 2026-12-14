@@ -65,8 +65,9 @@
           </button>
         {:else}
           <!-- Sem a unidade (a coluna já diz {unit}): "40,5 kg × 10" não cabia no celular e virava "40,5 k…". -->
-          <button class="previous num" type="button" aria-label={previous ? `Copiar anterior: ${formatWeight(previous.kg)} × ${previous.reps}` : 'Sem série anterior'} onclick={() => workout.copyPrevious(routine, index, setIndex)}>
-            {previous ? `${String(toDisplayWeight(previous.kg)).replace('.', ',')} ×${previous.reps}` : '–'}
+          <button class="previous num" type="button" aria-label={previous ? `${set.sugerida ? 'Usar sugestão' : 'Copiar anterior'}: ${formatWeight(previous.kg)} × ${previous.reps}` : 'Sem série anterior'} onclick={() => workout.copyPrevious(routine, index, setIndex)}>
+            <!-- Série nova: a carga em cinza é sugestão pelo padrão de hoje, não algo já feito. -->
+            {#if set.sugerida}<Icon name="Sparkles" size={16} />{:else}{previous ? `${String(toDisplayWeight(previous.kg)).replace('.', ',')} ×${previous.reps}` : '–'}{/if}
           </button>
           <input class="num" type="text" inputmode="decimal" aria-label="Carga em {unit} da série {labels[setIndex]}"
             placeholder={previous ? String(toDisplayWeight(previous.kg)).replace('.', ',') : '–'} value={String(toDisplayWeight(set.kg)).replace('.', ',')}
