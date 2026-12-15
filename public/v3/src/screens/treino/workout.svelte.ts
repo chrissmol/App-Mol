@@ -30,7 +30,7 @@ export interface Exercise {
   supersetComProximo?: boolean; series: WorkoutSet[];
 }
 export interface Routine { id: string; nome: string; descricao?: string; horario: string; diasSemana: number[]; exercicios: Exercise[] }
-export interface CatalogExercise { nome: string; grupo: string; personalizado?: boolean; base?: string; variacao?: string; equipamento?: string }
+export interface CatalogExercise { nome: string; grupo: string; personalizado?: boolean; base?: string; variacao?: string; equipamento?: string; apelidos?: string }
 type PerfSet = { index: number; kg: number; reps: number; rir?: number };
 type Latest = { kg: number; reps: number; sets: PerfSet[] };
 type HistoryItem = { kg: number; reps: number; rir?: number };

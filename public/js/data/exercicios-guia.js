@@ -262,7 +262,7 @@ export const GUIA_EXERCICIOS = {
   'Leg Press': [
     'Costas e quadril colados no encosto, pés na plataforma. Desça até onde o quadril não sair do encosto e empurre sem travar os joelhos.',
     'Descer tanto que o quadril sai do encosto (força a lombar), travar os joelhos no topo e empurrar com as mãos nos joelhos.',
-    { '45º': 'Pés na largura dos ombros, no meio da plataforma.', '45º Pés Juntos': 'Pés próximos: foca o quadríceps.', '45º Pés Altos': 'Pés no alto da plataforma: foca glúteos e posterior.', Horizontal: 'Sentado: ajuste o encosto para descer bem.', 'Horizontal Unilateral': 'Uma perna por vez, carga mais leve.', Vertical: 'Deitado, empurrando para cima: comece leve.' },
+    { '45º': 'Pés na largura dos ombros, no meio da plataforma.', '45º Pés Juntos': 'Pés próximos: foca o quadríceps.', '45º Pés Altos': 'Pés no alto da plataforma: foca glúteos e posterior.', '45º Unilateral': 'Uma perna por vez, pé no meio da plataforma; a outra fica apoiada fora dela.', Horizontal: 'Sentado: ajuste o encosto para descer bem.', 'Horizontal Unilateral': 'Uma perna por vez, carga mais leve.', Vertical: 'Deitado, empurrando para cima: comece leve.' },
   ],
   'Cadeira Extensora': [
     'Ajuste o encosto para o joelho ficar alinhado ao eixo e o rolo acima do tornozelo. Estique as pernas até em cima, segure um instante e desça devagar.',

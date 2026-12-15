@@ -60,7 +60,7 @@ const BASES = [
   ['Pernas', 'Agachamento Hack', 'Máquina', ['Tradicional', 'Pés Juntos', 'Pés Afastados', 'Unilateral']],
   ['Pernas', 'Agachamento Pendular', 'Máquina', []],
   ['Pernas', 'Belt Squat na Máquina', 'Máquina', []],
-  ['Pernas', 'Leg Press', 'Máquina', ['45º', '45º Pés Juntos', '45º Pés Altos', 'Horizontal', 'Horizontal Unilateral', 'Vertical']],
+  ['Pernas', 'Leg Press', 'Máquina', ['45º', '45º Pés Juntos', '45º Pés Altos', '45º Unilateral', 'Horizontal', 'Horizontal Unilateral', 'Vertical']],
   ['Pernas', 'Cadeira Extensora', 'Máquina', ['Tradicional', 'Unilateral', 'Com Isometria']],
   ['Pernas', 'Afundo', 'Halteres', ['Halteres', 'Barra', 'Smith', 'Reverso no Smith', 'Caminhando com Halteres']],
   ['Pernas', 'Agachamento Búlgaro', 'Halteres', ['Halteres', 'Barra', 'Smith']],
@@ -105,6 +105,20 @@ function variationEquipment(base, variation) {
   return !found || (base === 'Polia' && found === 'Barra') ? base : found;
 }
 
-export const bibliotecaDeExercicios = BASES.flatMap(([grupo, base, equipamento, variacoes]) => variacoes.length
+// Como as pessoas chamam o exercício na academia, para a busca achar (por base ou pelo nome completo).
+const APELIDOS = {
+  'Supino Reto': 'bench press', 'Chest Press': 'supino maquina', 'Crucifixo (Peck Deck)': 'voador', Crossover: 'cross over cruzamento',
+  'Paralelas (Máquina Assistida)': 'graviton', 'Barra Fixa (Máquina Assistida)': 'graviton', 'Mergulho (Máquina Assistida)': 'graviton', 'Barra Fixa': 'pull up chin up',
+  'Puxada Alta': 'puxador pulldown pulley costas', 'Remada Baixa': 'remada sentada pulley', 'Remada Cavalinho': 't bar', 'Levantamento Terra': 'deadlift',
+  'Desenvolvimento (Barra em Pé)': 'militar', Desenvolvimento: 'shoulder press', 'Crucifixo Inverso (Peck Deck Inverso)': 'voador inverso', Encolhimento: 'trapezio shrug',
+  'Rosca Scott': 'preacher', 'Tríceps na Polia': 'triceps pulley pushdown', 'Tríceps Francês': 'overhead',
+  'Agachamento Livre': 'squat', 'Agachamento Hack': 'hack squat', 'Cadeira Extensora': 'leg extension', 'Mesa Flexora': 'leg curl', 'Cadeira Flexora': 'leg curl',
+  Afundo: 'passada avanco lunge', 'Agachamento Búlgaro': 'bulgaro split squat', 'Subida no Banco': 'step up', 'Levantamento Terra Romeno': 'rdl',
+  'Elevação Pélvica': 'hip thrust ponte gluteo', 'Glúteo na Polia': 'coice kickback', 'Glúteo na Máquina': 'coice extensao de quadril', 'Cadeira Abdutora': 'abducao', 'Cadeira Adutora': 'aducao',
+  'Panturrilha em Pé': 'gemeos', 'Panturrilha Sentado': 'gemeos soleo', 'Panturrilha no Leg Press': 'gemeos', 'Elevação de Pernas': 'abdominal infra', 'Abdominal na Polia': 'crunch',
+};
+
+export const bibliotecaDeExercicios = BASES.flatMap(([grupo, base, equipamento, variacoes]) => (variacoes.length
   ? variacoes.map(variacao => ({ nome: `${base} (${variacao})`, grupo, base, variacao, equipamento: variationEquipment(equipamento, variacao) }))
-  : [{ nome: base, grupo, base, equipamento }]);
+  : [{ nome: base, grupo, base, equipamento }]
+).map(item => ({ ...item, apelidos: [APELIDOS[base], APELIDOS[item.nome]].filter(Boolean).join(' ') })));
