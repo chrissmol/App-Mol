@@ -82,9 +82,9 @@ describe('assistente: propostas', () => {
   });
 
   it('monta rotina nova com séries padrão e respeita limites', () => {
-    const { routine, id } = buildRoutineProposal({ nome: 'Pernas', diasSemana: [2], exercicios: [{ nome: 'Agachamento Frontal no Smith', series: 3, repsMin: 6, repsMax: 10 }] }, routines);
+    const { routine, id } = buildRoutineProposal({ nome: 'Pernas', diasSemana: [2], exercicios: [{ nome: 'Agachamento no Smith (Frontal)', series: 3, repsMin: 6, repsMax: 10 }] }, routines);
     expect(id).toBeUndefined();
-    expect(routine.exercicios[0]).toMatchObject({ nome: 'Agachamento Frontal no Smith', grupo: 'Pernas', repsMin: 6, repsMax: 10 });
+    expect(routine.exercicios[0]).toMatchObject({ nome: 'Agachamento no Smith (Frontal)', grupo: 'Pernas', repsMin: 6, repsMax: 10 });
     expect(routine.exercicios[0].series).toHaveLength(3);
     expect(buildRoutineProposal({ nome: 'X', exercicios: [{ nome: 'Supino', series: 0 }] }, routines).error).toMatch(/séries/);
     expect(buildRoutineProposal({ id: 'nao-existe', nome: 'X', exercicios: [{ nome: 'Supino', series: 3 }] }, routines).error).toMatch(/não encontrada/);

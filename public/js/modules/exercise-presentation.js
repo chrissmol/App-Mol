@@ -1,4 +1,13 @@
+import { bibliotecaDeExercicios } from '../data/exercicios-data.js';
+import { GUIA_EXERCICIOS } from '../data/exercicios-guia.js';
+import { canonicalExerciseName } from './exercise-aliases.js';
+
+const CATALOG_BY_NAME = new Map(bibliotecaDeExercicios.map(item => [item.nome, item]));
+const EQUIPMENT_BY_NAME = new Map(bibliotecaDeExercicios.map(item => [item.nome, item.equipamento]));
+
 export function exerciseEquipment(exercise = {}) {
+  const known = exercise.equipamento || EQUIPMENT_BY_NAME.get(exercise.nome);
+  if (known) return known;
   const name = String(exercise.nome || '').toLocaleLowerCase('pt-BR');
   if (['máquina', 'cadeira', 'smith', 'hack'].some(term => name.includes(term))) return 'Máquina';
   if (name.includes('polia') || name.includes('cabo')) return 'Polia';
@@ -13,7 +22,7 @@ export function detailedExerciseGroup(exercise = {}) {
   if (['Peito', 'Costas', 'Ombros', 'Abdômen'].includes(group)) return group;
   if (['Bíceps', 'Tríceps', 'Antebraço'].includes(group)) return 'Braços';
   if (['flexora', 'stiff', 'romeno', 'nórdica', 'good morning'].some(term => name.includes(term))) return 'Posterior';
-  if (['glúteo', 'pélvica', 'abdutora', 'abdução', 'hip thrust'].some(term => name.includes(term))) return 'Glúteos';
+  if (['glúteo', 'pélvica', 'abdutora', 'abdução', 'hip thrust', 'pull-through'].some(term => name.includes(term))) return 'Glúteos';
   if (group === 'Pernas') return 'Quadríceps';
   return group;
 }
@@ -33,7 +42,7 @@ export function primaryMuscleZone(exercise = {}) {
   const group = String(exercise.grupo || '');
   if (MUSCLE_ZONE_BY_GROUP[group]) return MUSCLE_ZONE_BY_GROUP[group];
   if (['flexora', 'stiff', 'romeno', 'nórdica', 'good morning'].some(term => name.includes(term))) return 'posterior';
-  if (['glúteo', 'pélvica', 'abdutora', 'abdução', 'hip thrust'].some(term => name.includes(term))) return 'gluteo';
+  if (['glúteo', 'pélvica', 'abdutora', 'abdução', 'hip thrust', 'pull-through'].some(term => name.includes(term))) return 'gluteo';
   if (group === 'Pernas') return 'quadriceps';
   return 'outros';
 }
@@ -222,6 +231,9 @@ function matchingGuidanceRule(exercise = {}) {
 }
 
 export function exerciseGuidance(exercise = {}) {
+  const known = CATALOG_BY_NAME.get(canonicalExerciseName(exercise.nome));
+  const guide = known && GUIA_EXERCICIOS[known.base];
+  if (guide) return { execucao: guide[0], erros: guide[1], variacao: guide[2]?.[known.variacao] || '' };
   const rule = matchingGuidanceRule(exercise);
   return rule ? { execucao: rule.execucao, erros: rule.erros } : { ...fallbackGuidance };
 }

@@ -36,7 +36,11 @@
 
   <h3 class="section-title">Execução</h3>
   <p class="text">{guide.execucao}</p>
-  <h3 class="section-title">Erros para evitar</h3>
+  {#if guide.variacao}
+    <h3 class="section-title">Nesta variação</h3>
+    <p class="text">{guide.variacao}</p>
+  {/if}
+  <h3 class="section-title">Cuidados e erros para evitar</h3>
   <p class="text">{guide.erros}</p>
   {#if substitutes.length}
     <h3 class="section-title">Pode trocar por</h3>

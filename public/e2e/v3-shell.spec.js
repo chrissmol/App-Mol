@@ -141,7 +141,8 @@ test('Mol novo: biblioteca do Treino busca, mostra como fazer e adiciona exercí
   await page.getByRole('button', { name: 'Adicionar exercício' }).click();
   await page.getByLabel('Buscar exercício').fill('rosca direta');
   await page.getByRole('button', { name: /Como fazer Rosca/ }).first().click();
-  await expect(page.getByText('Erros para evitar')).toBeVisible();
+  await expect(page.getByText('Cuidados e erros para evitar')).toBeVisible();
+  await expect(page.getByText('Nesta variação')).toBeVisible();
   await page.getByRole('button', { name: 'Adicionar à rotina' }).click();
   await expect(page.getByText('Exercício adicionado.')).toBeVisible();
   await expect(page.getByRole('heading', { name: /Rosca/ })).toBeVisible();
@@ -313,4 +314,18 @@ test('Mol novo: tema que não chegou na conta não é desfeito ao abrir Aparênc
   await page.waitForTimeout(800);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('__mol_e2e_profile'))).preferenciasAcessibilidade.theme).toBe('dark');
+});
+
+test('Mol novo: variações de um exercício abrem na própria lista', async ({ page }) => {
+  await page.goto('/v3/#/treino/rotina/routine-upper');
+  await page.getByRole('button', { name: 'Adicionar exercício' }).click();
+  await page.getByLabel('Buscar exercício').fill('remada');
+  const base = page.getByRole('button', { name: /^Remada Baixa/ });
+  await expect(base).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Adicionar Remada Baixa (Corda)' })).toHaveCount(0);
+  await base.click();
+  await expect(base).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: 'Adicionar Remada Baixa (Corda)' }).click();
+  await expect(page.getByText('Exercício adicionado.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Remada Baixa (Corda)' })).toBeVisible();
 });
