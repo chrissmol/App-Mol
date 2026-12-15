@@ -4,6 +4,10 @@ import { withTimeout } from './timeout.js';
 
 const STORAGE_KEY = 'mol-accessibility';
 const PROFILE_FIELD = 'preferenciasAcessibilidade';
+// Marca mudança feita neste aparelho que ainda não chegou na conta: a conta velha não pode desfazer o tema.
+const PENDING_KEY = 'mol-accessibility-pending';
+const setPending = on => { try { on ? localStorage.setItem(PENDING_KEY, '1') : localStorage.removeItem(PENDING_KEY); } catch { /* sem armazenamento */ } };
+const hasPending = () => { try { return localStorage.getItem(PENDING_KEY) === '1'; } catch { return false; } };
 const languageDefaults = { mode: 'system', value: 'pt-BR' };
 const defaults = { theme: 'system', visualStyle: 'classic', density: 'comfortable', cardStyle: 'elevated', dashboardLayout: 'automatic', sound: true, vibration: true, animations: true, contrast: false, largeText: false, reduceMotion: false, language: languageDefaults, units: 'metric' };
 
@@ -76,17 +80,20 @@ export async function syncAccessibilityForUser(user) {
   const reference = doc(await getDb(), 'users', user.uid);
   const snapshot = await withTimeout(getDoc(reference), 'As preferências de acessibilidade');
   const remote = snapshot.data()?.[PROFILE_FIELD];
-  if (remote) return applyAccessibilityPreferences(remote);
+  if (remote && !hasPending()) return applyAccessibilityPreferences(remote);
   const local = getAccessibilityPreferences();
   await setDoc(reference, { [PROFILE_FIELD]: local }, { merge: true });
+  setPending(false);
   return applyAccessibilityPreferences(local);
 }
 
 export async function saveAccessibilityPreferences(value, user = auth.currentUser) {
   const preferences = applyAccessibilityPreferences(value);
   if (user) {
+    setPending(true);
     const { doc, setDoc } = await import('firebase/firestore');
     await setDoc(doc(await getDb(), 'users', user.uid), { [PROFILE_FIELD]: preferences }, { merge: true });
+    setPending(false);
   }
   return preferences;
 }

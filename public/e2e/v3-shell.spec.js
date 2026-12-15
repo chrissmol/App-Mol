@@ -298,3 +298,19 @@ test('Mol novo: link interno só troca de tela depois de soltar (sem botão marc
   expect(seen.after).not.toBe(seen.before);
   await expect(page.locator('h1')).toHaveText('Aparência');
 });
+
+test('Mol novo: tema que não chegou na conta não é desfeito ao abrir Aparência', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('seeded')) return;
+    localStorage.setItem('seeded', '1');
+    localStorage.setItem('mol-accessibility', JSON.stringify({ theme: 'dark' }));
+    localStorage.setItem('mol-accessibility-pending', '1');
+    localStorage.setItem('__mol_e2e_profile', JSON.stringify({ preferenciasAcessibilidade: { theme: 'light' } }));
+  });
+  await page.goto('/v3/#/voce');
+  await page.getByRole('link', { name: /Aparência/ }).click();
+  await expect(page.locator('h1')).toHaveText('Aparência');
+  await page.waitForTimeout(800);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('__mol_e2e_profile'))).preferenciasAcessibilidade.theme).toBe('dark');
+});
