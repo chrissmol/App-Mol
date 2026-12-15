@@ -141,7 +141,8 @@ test('Mol novo: biblioteca do Treino busca, mostra como fazer e adiciona exercí
   await page.getByRole('button', { name: 'Adicionar exercício' }).click();
   await page.getByLabel('Buscar exercício').fill('rosca direta');
   await page.getByRole('button', { name: /Como fazer Rosca/ }).first().click();
-  await expect(page.getByText('Erros para evitar')).toBeVisible();
+  await expect(page.getByText('Cuidados e erros para evitar')).toBeVisible();
+  await expect(page.getByText('Nesta variação')).toBeVisible();
   await page.getByRole('button', { name: 'Adicionar à rotina' }).click();
   await expect(page.getByText('Exercício adicionado.')).toBeVisible();
   await expect(page.getByRole('heading', { name: /Rosca/ })).toBeVisible();

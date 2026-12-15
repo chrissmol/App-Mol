@@ -1,5 +1,8 @@
 import { bibliotecaDeExercicios } from '../data/exercicios-data.js';
+import { GUIA_EXERCICIOS } from '../data/exercicios-guia.js';
+import { canonicalExerciseName } from './exercise-aliases.js';
 
+const CATALOG_BY_NAME = new Map(bibliotecaDeExercicios.map(item => [item.nome, item]));
 const EQUIPMENT_BY_NAME = new Map(bibliotecaDeExercicios.map(item => [item.nome, item.equipamento]));
 
 export function exerciseEquipment(exercise = {}) {
@@ -228,6 +231,9 @@ function matchingGuidanceRule(exercise = {}) {
 }
 
 export function exerciseGuidance(exercise = {}) {
+  const known = CATALOG_BY_NAME.get(canonicalExerciseName(exercise.nome));
+  const guide = known && GUIA_EXERCICIOS[known.base];
+  if (guide) return { execucao: guide[0], erros: guide[1], variacao: guide[2]?.[known.variacao] || '' };
   const rule = matchingGuidanceRule(exercise);
   return rule ? { execucao: rule.execucao, erros: rule.erros } : { ...fallbackGuidance };
 }
