@@ -2,7 +2,7 @@
   import Sheet from '../../lib/Sheet.svelte';
   import Icon from '../../lib/Icon.svelte';
   import { toast } from '../../lib/overlay.svelte';
-  import type { Routine, WorkoutState } from './workout.svelte';
+  import type { CatalogExercise, Routine, WorkoutState } from './workout.svelte';
   import ExerciseDetail from './ExerciseDetail.svelte';
   import { matchesExerciseSearch, rankExerciseSubstitutes } from '../../../../js/modules/workout-coach.js';
   import { detailedExerciseGroup, exerciseEquipment } from '../../../../js/modules/exercise-presentation.js';
@@ -11,7 +11,7 @@
 
   let { workout, routine, replace, onclose }: { workout: WorkoutState; routine: Routine; replace: number | null; onclose: () => void } = $props();
 
-  const FILTERS = ['Favoritos', 'Recentes', 'Peito', 'Costas', 'Quadríceps', 'Posterior', 'Glúteos', 'Ombros', 'Braços', 'Abdômen', 'Máquina', 'Polia'];
+  const FILTERS = ['Favoritos', 'Recentes', 'Peito', 'Costas', 'Quadríceps', 'Posterior', 'Glúteos', 'Ombros', 'Braços', 'Abdômen', 'Máquina', 'Halteres', 'Barra', 'Polia'];
   const PAGE = 60;
   // svelte-ignore state_referenced_locally (a troca já nasce filtrada pelo grupo do exercício atual)
   const replacing = replace == null ? null : routine.exercicios[replace];
@@ -25,6 +25,7 @@
   let customName = $state('');
   let customGroup = $state('Outros');
   let adding = $state(false);
+  let opened = $state<string[]>([]);
 
   // svelte-ignore state_referenced_locally (sugestão calculada uma vez ao abrir)
   const suggestion = source ? rankExerciseSubstitutes(source, workout.catalog, detailedExerciseGroup)[0] : null;
@@ -33,8 +34,19 @@
     (!filter || (filter === 'Favoritos' ? workout.favorites.includes(item.nome) : filter === 'Recentes' ? workout.recents.includes(item.nome)
       : detailedExerciseGroup(item) === filter || exerciseEquipment(item) === filter))));
   const shown = $derived(filter === 'Recentes' ? [...results].sort((a, b) => workout.recents.indexOf(a.nome) - workout.recents.indexOf(b.nome)) : results);
+  // Variações do mesmo exercício viram uma linha só, que abre na própria lista; a que você usou por último vem primeiro.
+  const groups = $derived.by(() => {
+    const byBase = new Map<string, CatalogExercise[]>();
+    for (const item of shown) {
+      const key = item.base || item.nome;
+      byBase.set(key, [...(byBase.get(key) || []), item]);
+    }
+    const recentRank = (item: CatalogExercise) => { const i = workout.recents.indexOf(item.nome); return i < 0 ? Infinity : i; };
+    return [...byBase].map(([base, items]) => ({ base, items: items.length > 1 ? [...items].sort((a, b) => recentRank(a) - recentRank(b)) : items }));
+  });
 
   function setFilter(next: string) { filter = filter === next ? '' : next; limit = PAGE; }
+  function toggle(base: string) { opened = opened.includes(base) ? opened.filter(item => item !== base) : [...opened, base]; }
   async function add(name: string) {
     if (adding) return;
     adding = true;
@@ -45,6 +57,22 @@
     if (workout.addCustom(customName.trim(), customGroup.trim())) { search = customName.trim(); filter = ''; creating = false; customName = ''; }
   }
 </script>
+
+{#snippet row(item: CatalogExercise, label: string, sub: boolean)}
+  {@const latest = workout.latest.get(item.nome)}
+  {@const favorite = workout.favorites.includes(item.nome)}
+  <li class="item" class:sub>
+    <button class="row" type="button" disabled={adding} onclick={() => add(item.nome)} aria-label="{replacing ? 'Trocar por' : 'Adicionar'} {item.nome}">
+      <span class="stack">
+        <span class="name">{label}</span>
+        <small>{sub ? exerciseEquipment(item) : `${detailedExerciseGroup(item)} · ${exerciseEquipment(item)}`}</small>
+        {#if latest}<small class="last num">Último: {formatWeight(latest.kg)} × {latest.reps}</small>{/if}
+      </span>
+    </button>
+    <button class="icon" class:on={favorite} type="button" aria-pressed={favorite} aria-label="Favoritar {item.nome}" onclick={() => workout.toggleFavorite(item.nome)}><Icon name="Star" size={20} /></button>
+    <button class="icon" type="button" aria-label="Como fazer {item.nome}" onclick={() => { detail = item.nome; }}><Icon name="Info" size={20} /></button>
+  </li>
+{/snippet}
 
 <Sheet title={creating ? 'Novo exercício' : replacing ? 'Trocar exercício' : 'Adicionar exercício'} {onclose}>
   {#snippet action()}
@@ -71,7 +99,7 @@
       <button type="button" aria-pressed={!filter} onclick={() => { filter = ''; limit = PAGE; }}>Todos</button>
       {#each FILTERS as item (item)}<button type="button" aria-pressed={filter === item} onclick={() => setFilter(item)}>{item}</button>{/each}
     </div>
-    <p class="muted count" aria-live="polite">{plural(shown.length, 'exercício', 'exercícios')}{filter ? ` · ${filter}` : ''}</p>
+    <p class="muted count" aria-live="polite">{plural(groups.length, 'exercício', 'exercícios')}{filter ? ` · ${filter}` : ''}</p>
 
     {#if !shown.length}
       <div class="empty">
@@ -80,24 +108,26 @@
       </div>
     {:else}
       <ul class="group list">
-        {#each shown.slice(0, limit) as item (item.nome)}
-          {@const latest = workout.latest.get(item.nome)}
-          {@const favorite = workout.favorites.includes(item.nome)}
-          <li class="item">
-            <button class="row" type="button" disabled={adding} onclick={() => add(item.nome)} aria-label="{replacing ? 'Trocar por' : 'Adicionar'} {item.nome}">
-              <span class="stack">
-                <span class="name">{item.nome}</span>
-                <small>{detailedExerciseGroup(item)} · {exerciseEquipment(item)}</small>
-                {#if latest}<small class="last num">Último: {formatWeight(latest.kg)} × {latest.reps}</small>{/if}
-              </span>
-            </button>
-            <button class="icon" class:on={favorite} type="button" aria-pressed={favorite} aria-label="Favoritar {item.nome}" onclick={() => workout.toggleFavorite(item.nome)}><Icon name="Star" size={20} /></button>
-            <button class="icon" type="button" aria-label="Como fazer {item.nome}" onclick={() => { detail = item.nome; }}><Icon name="Info" size={20} /></button>
-          </li>
+        {#each groups.slice(0, limit) as { base, items } (base)}
+          {#if items.length === 1}
+            {@render row(items[0], items[0].nome, false)}
+          {:else}
+            {@const open = opened.includes(base) || groups.length === 1}
+            <li class="item" class:open>
+              <button class="row" type="button" aria-expanded={open} onclick={() => toggle(base)}>
+                <span class="stack">
+                  <span class="name">{base}</span>
+                  <small>{detailedExerciseGroup(items[0])} · {plural(items.length, 'variação', 'variações')}</small>
+                </span>
+                <Icon name={open ? 'ChevronUp' : 'ChevronDown'} size={20} />
+              </button>
+            </li>
+            {#if open}{#each items as item (item.nome)}{@render row(item, item.variacao || item.nome, true)}{/each}{/if}
+          {/if}
         {/each}
       </ul>
-      {#if shown.length > limit}
-        <button class="btn-text more" type="button" onclick={() => { limit += PAGE; }}>Mostrar mais {Math.min(PAGE, shown.length - limit)}</button>
+      {#if groups.length > limit}
+        <button class="btn-text more" type="button" onclick={() => { limit += PAGE; }}>Mostrar mais {Math.min(PAGE, groups.length - limit)}</button>
       {/if}
     {/if}
   {/if}
@@ -117,6 +147,10 @@
   .group.list > li + li .row { padding-left: 0; }
   .row > .stack { flex: 1; min-width: 0; }
   .name { font-weight: 500; }
+  .item.open { background: var(--primary-tint); color: var(--on-primary-tint); }
+  .item.open small { color: inherit; }
+  .item.sub { padding-left: var(--gutter-lg); }
+  .item.sub .name { font-weight: 400; }
   .last { color: var(--primary-text) !important; }
   .icon { flex: 0 0 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--on-surface-variant); cursor: pointer; }
   .icon.on { color: var(--primary-text); }
