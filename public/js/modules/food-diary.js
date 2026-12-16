@@ -1,6 +1,6 @@
 // Diário de refeições: o que a pessoa comeu de fato no dia (o plano fica em dietas/{uid}).
 // Um documento por dia: diario/{uid}_{AAAA-MM-DD} = { userId, data, itens, aguaMl }.
-import { foodNutrients, mealFoods } from './nutrition.js';
+import { foodNutrients, mealFoods, unitFields } from './nutrition.js';
 import { dateFrom } from './evolution-analytics.js';
 
 export const DIARY_LIMITS = { items: 80, waterMl: 10000, waterStep: 250 };
@@ -25,6 +25,7 @@ function entryFrom(food, extra = {}) {
     proteina100: number(food?.proteina100, 100),
     carbo100: number(food?.carbo100, 100),
     gordura100: number(food?.gordura100, 100),
+    ...unitFields(food),
     ...extra
   };
 }
@@ -68,9 +69,11 @@ export function addFood(diary, food, time = '') {
 /** Últimos alimentos registrados, sem repetir o nome, o mais recente primeiro. */
 export const RECENT_FOODS_LIMIT = 8;
 export function rememberFood(list, food) {
-  const { nome, gramas, kcal100, proteina100, carbo100, gordura100 } = entryFrom(food);
+  const entry = entryFrom(food);
+  delete entry.id;
+  const { nome } = entry;
   const known = Array.isArray(list) ? list : [];
-  return [{ nome, gramas, kcal100, proteina100, carbo100, gordura100 }, ...known.filter(item => item?.nome?.toLowerCase() !== nome.toLowerCase())].slice(0, RECENT_FOODS_LIMIT);
+  return [entry, ...known.filter(item => item?.nome?.toLowerCase() !== nome.toLowerCase())].slice(0, RECENT_FOODS_LIMIT);
 }
 
 export const removeItem = (diary, itemId) => {

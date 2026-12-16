@@ -8,7 +8,7 @@ import { dayKey, diaryDocId, normalizeDiary, rememberFood, waterGoalMl, workoutO
 import { recentWeightTrend } from '../../../../js/modules/dashboard-analytics.js';
 import { toast } from '../../lib/overlay.svelte';
 
-export interface Food { id: string; nome: string; gramas: number; kcal100: number; proteina100: number; carbo100: number; gordura100: number }
+export interface Food { id: string; nome: string; gramas: number; kcal100: number; proteina100: number; carbo100: number; gordura100: number; quantidade?: number; unidade?: string; gramasUnidade?: number }
 export interface Meal { id: string; nome: string; hora: string; diasSemana?: number[]; observacao?: string; alimentos: Food[]; opcoes?: unknown }
 export type Fasting = ReturnType<typeof normalizeFastingSettings>;
 export type Diary = ReturnType<typeof normalizeDiary>;

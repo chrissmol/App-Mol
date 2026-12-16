@@ -15,7 +15,7 @@
   import PlansSheet from './PlansSheet.svelte';
   import BarcodeSheet from './BarcodeSheet.svelte';
   import ChooseMeal from './ChooseMeal.svelte';
-  import { dietPlanText, foodNutrients, mealFoods, mealIsOutsideFastingWindow, mealsForDay, nutritionTotals } from '../../../../js/modules/nutrition.js';
+  import { dietPlanText, foodNutrients, portionText, mealFoods, mealIsOutsideFastingWindow, mealsForDay, nutritionTotals } from '../../../../js/modules/nutrition.js';
   import { modules } from '../../lib/modules.svelte';
   import { DIARY_LIMITS, changeWater, diaryTotals, logAllMeals, mealLogged, removeItem, toggleMeal } from '../../../../js/modules/food-diary.js';
   import { getPet } from '../../../../js/utils/pet.js';
@@ -207,7 +207,7 @@
         <ul class="group">
           {#each extras as item (item.id)}
             <li class="meal">
-              <p class="row"><span class="stack"><span>{item.nome}</span><small class="num">{rounded(item.gramas)} g · {kcal(foodNutrients(item).kcal)} kcal</small></span></p>
+              <p class="row"><span class="stack"><span>{item.nome}</span><small class="num">{portionText(item)} · {kcal(foodNutrients(item).kcal)} kcal</small></span></p>
               <button class="check" type="button" aria-label="Tirar {item.nome} do diário" onclick={() => diet.saveDiary(removeItem(diet.diary, item.id), 'Tirado do diário.')}><Icon name="X" size={20} /></button>
             </li>
           {/each}

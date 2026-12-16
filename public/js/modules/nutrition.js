@@ -43,6 +43,16 @@ export const FOOD_CATALOG = [
   ['Creatina monohidratada', 0, 0, 0, 0]
 ].map(([nome, kcal100, proteina100, carbo100, gordura100]) => ({ nome, kcal100, proteina100, carbo100, gordura100 }));
 
+// Peso médio de uma unidade (TACO e tabelas caseiras, arredondado) dos alimentos que se costuma contar.
+export const UNIT_WEIGHTS = {
+  'Ovo cozido': ['unidade', 50], 'Ovo mexido': ['unidade', 50], 'Clara de ovo cozida': ['unidade', 33],
+  'Banana': ['unidade', 80], 'Maçã': ['unidade', 130], 'Laranja': ['unidade', 160], 'Pera': ['unidade', 130],
+  'Morango': ['unidade', 12], 'Castanha-do-pará': ['unidade', 4], 'Pão francês': ['unidade', 50],
+  'Pão de forma': ['fatia', 25], 'Pão integral': ['fatia', 25], 'Queijo muçarela': ['fatia', 20],
+  'Queijo minas frescal': ['fatia', 30], 'Peito de peru': ['fatia', 15], 'Whey protein': ['dose', 30],
+  'Tapioca pronta': ['unidade', 70]
+};
+export const UNIT_LABELS = { unidade: 'unidades', fatia: 'fatias', dose: 'doses' };
 const number = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 const bounded = (value, min, max, fallback = 0) => {
   const parsed = Number(value);
@@ -149,6 +159,22 @@ export function foodNutrients(food) {
     fat: bounded(food?.gordura100, 0, 100) * factor
   };
 }
+/** Porção contada (2 ovos, 3 fatias): só vale com quantidade e peso de 1 unidade; gramas continua sendo a conta. */
+export function unitPortion(food) {
+  const quantidade = bounded(food?.quantidade, 0.25, 100);
+  const gramasUnidade = bounded(food?.gramasUnidade, 1, 2000);
+  if (!quantidade || !gramasUnidade) return null;
+  return { quantidade, unidade: UNIT_LABELS[food?.unidade] ? food.unidade : 'unidade', gramasUnidade };
+}
+export const unitFields = food => unitPortion(food) ?? {};
+/** "2 unidades · 100 g", "1 fatia · 25 g" ou só "100 g". */
+export function portionText(food) {
+  const grams = `${Math.round(number(food?.gramas))} g`;
+  const unit = unitPortion(food);
+  if (!unit) return grams;
+  const count = unit.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  return `${count} ${unit.quantidade > 1 ? UNIT_LABELS[unit.unidade] : unit.unidade} · ${grams}`;
+}
 export function normalizeDietFood(foodValue, foodIndex = 0) {
   const food = foodValue && typeof foodValue === 'object' ? foodValue : {};
   return {
@@ -158,7 +184,8 @@ export function normalizeDietFood(foodValue, foodIndex = 0) {
     kcal100: bounded(food.kcal100 ?? food.calorias, 0, 1000),
     proteina100: bounded(food.proteina100 ?? food.proteinas, 0, 100),
     carbo100: bounded(food.carbo100 ?? food.carboidratos, 0, 100),
-    gordura100: bounded(food.gordura100 ?? food.gorduras, 0, 100)
+    gordura100: bounded(food.gordura100 ?? food.gorduras, 0, 100),
+    ...unitFields(food)
   };
 }
 export function mealOptionGroups(meal) {
@@ -240,7 +267,7 @@ export function searchFoodCatalog(query, catalog = FOOD_CATALOG, limit = 50) {
 // Plano do dia em texto simples, para compartilhar ou colar em outro lugar.
 export function dietPlanText(meals, title) {
   const n = value => Math.round(value).toLocaleString('pt-BR');
-  const foods = list => list.map(food => `- ${food.nome}: ${n(food.gramas)} g`);
+  const foods = list => list.map(food => `- ${food.nome}: ${portionText(food)}`);
   const total = nutritionTotals(meals);
   const lines = [title, `Total: ${n(total.kcal)} kcal · P ${n(total.protein)} g · C ${n(total.carbs)} g · G ${n(total.fat)} g`];
   [...meals].sort((a, b) => String(a.hora).localeCompare(String(b.hora))).forEach(meal => {

@@ -69,3 +69,12 @@ describe('alimentos recentes', () => {
     expect(rememberFood(null, { nome: 'Ovo' })).toHaveLength(1);
   });
 });
+
+describe('diário com porção por unidade', () => {
+  it('mantém a quantidade no diário e nos recentes', () => {
+    const ovo = { nome: 'Ovo cozido', gramas: 100, kcal100: 146, quantidade: 2, unidade: 'unidade', gramasUnidade: 50 };
+    expect(addFood(normalizeDiary(), ovo).itens[0]).toMatchObject({ gramas: 100, quantidade: 2, gramasUnidade: 50 });
+    expect(rememberFood([], ovo)[0]).toMatchObject({ nome: 'Ovo cozido', quantidade: 2, unidade: 'unidade' });
+    expect(rememberFood([], ovo)[0]).not.toHaveProperty('id');
+  });
+});
