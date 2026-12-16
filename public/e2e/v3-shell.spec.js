@@ -341,3 +341,25 @@ test('Mol novo: variações de um exercício abrem na própria lista', async ({ 
   await expect(page.getByText('Exercício adicionado.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Remada Baixa (Corda)' })).toBeVisible();
 });
+
+test('Mol novo: série e exercício saem do treino em andamento pelas folhas', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/v3/#/treino');
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await expect(page.locator('h1')).toHaveText('Upper');
+  const kinds = page.getByRole('button', { name: /^Tipo da série/ });
+  const before = await kinds.count();
+  await page.getByRole('button', { name: 'Adicionar série' }).first().click();
+  await expect(kinds).toHaveCount(before + 1);
+  await page.getByRole('button', { name: 'Tipo da série 2' }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: /Excluir série/ }).click();
+  await page.getByRole('button', { name: 'Excluir', exact: true }).click();
+  await expect(kinds).toHaveCount(before);
+  const menus = page.getByRole('button', { name: /^Opções de / });
+  const exercises = await menus.count();
+  await menus.first().click();
+  await page.getByRole('dialog').getByRole('button', { name: /Excluir exercício/ }).click();
+  await expect(menus).toHaveCount(exercises - 1);
+  expect(errors).toEqual([]);
+});

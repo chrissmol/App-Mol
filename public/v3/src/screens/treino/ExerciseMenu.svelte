@@ -22,8 +22,9 @@
   async function remove() {
     const name = exercise.nome;
     if (exercise.series.some(set => set.concluida) && !await confirmAction({ title: `Excluir ${name}?`, message: 'As séries já feitas dele nesta sessão saem do treino.', confirmText: 'Excluir', danger: true })) return;
+    const at = index; // index some quando a folha fecha
     onclose();
-    await workout.removeExercise(routine, index);
+    await workout.removeExercise(routine, at);
   }
 </script>
 
