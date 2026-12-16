@@ -69,6 +69,8 @@ export async function notify(title, body, { petState, vibrate, autoCloseMs } = {
   const options = { body, icon, tag: `mol-${title}`, renotify: false, data: { url: '/' }, ...(vibrate && { vibrate }) };
   const registration = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
   if (registration?.showNotification) {
+    // Um aviso por vez: some o anterior do Mol antes de mostrar o novo (iPhone empilhava um por série).
+    (await registration.getNotifications?.() ?? []).forEach((n) => n.close());
     await registration.showNotification(title, options);
     // Some sozinho: no celular, fecha o aviso depois do prazo ou assim que o app volta à tela.
     if (autoCloseMs) {
