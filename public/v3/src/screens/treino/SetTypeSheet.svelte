@@ -17,7 +17,8 @@
     const needsEditor = await workout.setKind(routine, index, set, choice);
     if (needsEditor) onmethod(index, set); else onclose();
   }
-  async function remove() { onclose(); await workout.removeSet(routine, index, set); }
+  // Guarda os números antes de fechar: ao fechar, o pai zera a folha e index/set deixam de existir.
+  async function remove() { const at = index, which = set; onclose(); await workout.removeSet(routine, at, which); }
 </script>
 
 {#if current}
