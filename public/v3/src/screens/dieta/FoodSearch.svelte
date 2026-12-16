@@ -2,7 +2,8 @@
   import Sheet from '../../lib/Sheet.svelte';
   import Icon from '../../lib/Icon.svelte';
   import type { DietState, Food } from './diet.svelte';
-  import { searchFoodCatalog } from '../../../../js/modules/nutrition.js';
+  import { foodNutrients, portionText, searchFoodCatalog } from '../../../../js/modules/nutrition.js';
+  import { kcal } from '../../lib/format';
 
   let { diet, onclose, onpick, onscan }: { diet: DietState; onclose: () => void; onpick: (food: Partial<Food> | null) => void; onscan: () => void } = $props();
 
@@ -48,7 +49,7 @@
     <h3 class="section-title">Recentes</h3>
     <ul class="group">
       {#each recent as food, index (index)}
-        <li><button class="row" type="button" onclick={() => onpick(food)}><span class="stack"><span>{food.nome}</span><small class="num">{per100(food)}</small></span></button></li>
+        <li><button class="row" type="button" onclick={() => onpick(food)}><span class="stack"><span>{food.nome}</span><small class="num">{portionText(food)} · {kcal(foodNutrients(food).kcal)} kcal</small></span></button></li>
       {/each}
     </ul>
   {/if}

@@ -127,3 +127,18 @@ describe('nutrição', () => {
     ].join('\n'));
   });
 });
+
+describe('porção por unidade', () => {
+  it('guarda a quantidade junto das gramas e escreve a porção contada', async () => {
+    const { normalizeDietFood, portionText, unitPortion, UNIT_WEIGHTS } = await import('../js/modules/nutrition.js');
+    const ovos = normalizeDietFood({ nome: 'Ovo cozido', gramas: 100, kcal100: 146, quantidade: 2, unidade: 'unidade', gramasUnidade: 50 });
+    expect(ovos).toMatchObject({ gramas: 100, quantidade: 2, unidade: 'unidade', gramasUnidade: 50 });
+    expect(portionText(ovos)).toBe('2 unidades · 100 g');
+    expect(portionText({ gramas: 25, quantidade: 1, unidade: 'fatia', gramasUnidade: 25 })).toBe('1 fatia · 25 g');
+    expect(portionText({ gramas: 120, quantidade: 1.5, unidade: 'unidade', gramasUnidade: 80 })).toBe('1,5 unidades · 120 g');
+    expect(portionText({ gramas: 150 })).toBe('150 g');
+    expect(unitPortion({ quantidade: 0, gramasUnidade: 50 })).toBeNull();
+    expect(normalizeDietFood({ nome: 'Arroz', gramas: 150 })).not.toHaveProperty('quantidade');
+    expect(UNIT_WEIGHTS['Pão de forma']).toEqual(['fatia', 25]);
+  });
+});

@@ -227,6 +227,18 @@ test('Mol novo: conta nova passa pelas boas-vindas e chega ao plano', async ({ p
   await expect(page.getByRole('heading', { name: 'Treino de hoje' })).toBeVisible();
 });
 
+test('Mol novo: Dieta registra ovo por unidade', async ({ page }) => {
+  await page.goto('/v3/#/dieta');
+  await page.getByRole('button', { name: /(Registrar|Adicionar) alimento/ }).first().click();
+  await page.getByRole('searchbox').fill('ovo');
+  await page.getByRole('button', { name: /^Ovo cozido/ }).first().click();
+  await expect(page.getByRole('button', { name: 'Unidades' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('Quantidade').fill('2');
+  await expect(page.getByText(/Essa porção \(100 g\)/)).toBeVisible();
+  await page.getByRole('button', { name: /^(Registrar|Adicionar)$/ }).first().click();
+  await expect(page.getByText('2 unidades · 100 g', { exact: false }).first()).toBeVisible();
+});
+
 test('Mol novo: assistente responde na tela e abre em folha na Dieta e no Treino', async ({ page }) => {
   await page.goto('/v3/#/assistente');
   await page.getByRole('button', { name: 'Como está a minha dieta hoje?' }).click();

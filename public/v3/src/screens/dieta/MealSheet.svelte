@@ -4,7 +4,7 @@
   import { confirmAction, toast } from '../../lib/overlay.svelte';
   import { kcal } from '../../lib/format';
   import { newId, rounded, type DietState, type Food, type Meal } from './diet.svelte';
-  import { foodNutrients, mealOptionGroups, nutritionTotals } from '../../../../js/modules/nutrition.js';
+  import { foodNutrients, mealOptionGroups, portionText, nutritionTotals } from '../../../../js/modules/nutrition.js';
   import { MEAL_COMBINATIONS, catalogFood, equivalentSuggestions } from '../../../../js/modules/diet-presets.js';
 
   let { diet, id, onclose, onaddfood, onedit }: { diet: DietState; id: string; onclose: () => void; onaddfood: (id: string) => void; onedit: (id: string) => void } = $props();
@@ -12,7 +12,7 @@
   const meal = $derived(diet.meals.find(item => item.id === id));
   const total = $derived(meal ? nutritionTotals([meal]) : null);
   const clone = (meals: Meal[]) => JSON.parse(JSON.stringify(meals)) as Meal[];
-  const describe = (food: Food) => { const n = foodNutrients(food); return `${food.gramas} g · ${kcal(n.kcal)} kcal · P ${rounded(n.protein)} · C ${rounded(n.carbs)} · G ${rounded(n.fat)}`; };
+  const describe = (food: Food) => { const n = foodNutrients(food); return `${portionText(food)} · ${kcal(n.kcal)} kcal · P ${rounded(n.protein)} · C ${rounded(n.carbs)} · G ${rounded(n.fat)}`; };
 
   async function removeFood(foodId: string) {
     const next = clone(diet.meals);
@@ -66,7 +66,7 @@
       <h3 class="section-title">{group.nome}{group.modo === 'alternativas' ? ' · escolha uma' : ''}</h3>
       <ul class="group">
         {#each group.opcoes as option (option.nome)}
-          <li><p class="row"><span class="stack"><span class="option">{option.nome}</span><small>{option.alimentos.map((food: Food) => `${food.nome} (${food.gramas} g)`).join(' · ')}</small></span></p></li>
+          <li><p class="row"><span class="stack"><span class="option">{option.nome}</span><small>{option.alimentos.map((food: Food) => `${food.nome} (${portionText(food)})`).join(' · ')}</small></span></p></li>
         {/each}
       </ul>
     {/each}
