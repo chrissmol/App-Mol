@@ -125,6 +125,7 @@
 <style>
   .routines > div { min-height: 64px; }
   .actions { display: grid; gap: var(--gutter-sm); }
+  .actions + .card { margin-top: var(--gutter-md); }
   .live { display: flex; align-items: center; gap: var(--gutter-md); margin-bottom: var(--gutter-md); text-decoration: none; color: inherit; }
   .live .stack { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .live .time { font-weight: 600; color: var(--primary-text); }
