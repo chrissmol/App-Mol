@@ -23,7 +23,7 @@
     </header>
 
     <ul class="group">
-      <li><div class="row"><Icon name="Dumbbell" size={20} /><span>Treinos, cargas e descanso</span></div></li>
+      <li><div class="row"><Icon name="Dumbbell" size={20} /><span>Treino, cargas e descanso</span></div></li>
       <li><div class="row"><Icon name="Utensils" size={20} /><span>Alimentação e água</span></div></li>
       <li><div class="row"><Icon name="Ruler" size={20} /><span>Peso, medidas e fotos</span></div></li>
       <li><div class="row"><Icon name="Sparkles" size={20} /><span>Mensagens ao assistente, enviadas ao Google Gemini</span></div></li>

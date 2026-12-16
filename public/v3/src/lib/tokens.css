@@ -124,7 +124,7 @@ a { color: var(--primary-text); }
   padding: var(--gutter-sm) var(--gutter-lg); border: 0; background: none; text-align: left;
   color: var(--on-surface); text-decoration: none; cursor: pointer;
 }
-.group > li + li .row { padding-left: 0; }
+.group > li + li .row, .group > li.row + li.row { padding-left: 0; }
 .row > :first-child { flex: 1; min-width: 0; }
 .row .trail { color: var(--on-surface-variant); display: inline-flex; align-items: center; gap: var(--gutter-xs); }
 .row[aria-pressed='true'] .trail, .row[aria-checked='true'] .trail { color: var(--primary-text); }
