@@ -7,6 +7,7 @@ import {
   MAX_MESSAGE_CHARS,
   OFF_TOPIC_REPLY,
   buildDietProposal,
+  buildDiaryProposal,
   buildMemoryProposal,
   buildRoutineProposal,
   buildWeightProposal,
@@ -76,9 +77,18 @@ describe('assistente: propostas', () => {
   });
 
   it('recusa alimento fora do catálogo sem macros, horário inválido e excesso de refeições', () => {
-    expect(buildDietProposal({ refeicoes: [meal({ alimentos: [{ nome: 'Molho caseiro', gramas: 30 }] })] }).error).toMatch(/não está no catálogo/);
+    expect(buildDietProposal({ refeicoes: [meal({ alimentos: [{ nome: 'Molho caseiro', gramas: 30 }] })] }).error).toMatch(/Fora do catálogo: "Molho caseiro"/);
     expect(buildDietProposal({ refeicoes: [meal({ hora: '25:00' })] }).error).toMatch(/horário/);
     expect(buildDietProposal({ refeicoes: Array.from({ length: 13 }, () => meal()) }).error).toMatch(/12 refeições/);
+  });
+
+  it('lista de uma vez todos os alimentos fora do catálogo, em todas as refeições', () => {
+    const error = buildDietProposal({ refeicoes: [
+      meal({ alimentos: [{ nome: 'Ovo de galinha cozido', gramas: 150 }, { nome: 'Arroz branco cozido', gramas: 220 }, { nome: 'Banana prata', gramas: 90 }] }),
+      meal({ nome: 'Jantar', alimentos: [{ nome: 'Vagem cozida', gramas: 60 }, { nome: 'Banana prata', gramas: 90 }, { nome: 'Pasta de amendoim integral', gramas: 30, kcal100: 590, proteina100: 25, carbo100: 20, gordura100: 50 }] })
+    ] }).error;
+    expect(error).toBe('Fora do catálogo: "Ovo de galinha cozido", "Banana prata", "Vagem cozida". Informe kcal100, proteina100, carbo100 e gordura100 de cada um (valores típicos servem) e envie tudo de novo numa chamada só.');
+    expect(buildDiaryProposal({ alimentos: [{ nome: 'Molho caseiro', gramas: 30 }, { nome: 'Vagem cozida', gramas: 60 }] }).error).toMatch(/"Molho caseiro", "Vagem cozida"/);
   });
 
   it('monta rotina nova com séries padrão e respeita limites', () => {

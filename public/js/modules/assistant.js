@@ -8,7 +8,7 @@ import { bibliotecaDeExercicios } from '../data/exercicios-data.js';
 import { lookupBarcode, searchFoodsOnline, searchWikipedia } from './assistant-web.js';
 import { ASSISTANT_KNOWLEDGE } from './assistant-knowledge.js';
 
-const LIMITS = Object.freeze({ meals: 12, foodsPerMeal: 50, routines: WORKOUT_STRUCTURE_LIMITS.routines, exercises: WORKOUT_STRUCTURE_LIMITS.exercises, sets: 20, weightMin: 20, weightMax: 400, steps: 6 });
+const LIMITS = Object.freeze({ meals: 12, foodsPerMeal: 50, routines: WORKOUT_STRUCTURE_LIMITS.routines, exercises: WORKOUT_STRUCTURE_LIMITS.exercises, sets: 20, weightMin: 20, weightMax: 400, steps: 10 });
 
 const newId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const round = value => Math.round(Number(value) * 10) / 10;
@@ -136,11 +136,20 @@ function catalogFood(name) {
   return FOOD_CATALOG.find(food => plain(food.nome) === term) || null;
 }
 
+const MACROS = ['kcal100', 'proteina100', 'carbo100', 'gordura100'];
+/** Lista de uma vez todos os alimentos sem macros: um erro por chamada esgotava os passos do assistente. */
+function uncataloguedError(foods) {
+  const names = [...new Set(foods.filter(food => { const known = catalogFood(food?.nome); return MACROS.some(key => { const value = food?.[key] ?? known?.[key]; return value == null || value === ''; }); }).map(food => `"${String(food?.nome || '').trim() || 'Alimento'}"`))];
+  return names.length ? `Fora do catálogo: ${names.join(', ')}. Informe kcal100, proteina100, carbo100 e gordura100 de cada um (valores típicos servem) e envie tudo de novo numa chamada só.` : '';
+}
+
 /** Valida e normaliza a dieta proposta. Devolve { meals } ou { error }. */
 export function buildDietProposal(args = {}) {
   const source = Array.isArray(args.refeicoes) ? args.refeicoes : [];
   if (!source.length) return { error: 'Envie ao menos uma refeição.' };
   if (source.length > LIMITS.meals) return { error: `A dieta aceita no máximo ${LIMITS.meals} refeições.` };
+  const missing = uncataloguedError(source.flatMap(meal => Array.isArray(meal?.alimentos) ? meal.alimentos : []));
+  if (missing) return { error: missing };
   const meals = [];
   for (const [index, meal] of source.entries()) {
     const foods = Array.isArray(meal?.alimentos) ? meal.alimentos : [];
@@ -150,7 +159,6 @@ export function buildDietProposal(args = {}) {
     for (const food of foods) {
       const known = catalogFood(food?.nome);
       const merged = { id: newId(), nome: String(food?.nome || '').trim(), gramas: Number(food?.gramas), kcal100: food?.kcal100 ?? known?.kcal100, proteina100: food?.proteina100 ?? known?.proteina100, carbo100: food?.carbo100 ?? known?.carbo100, gordura100: food?.gordura100 ?? known?.gordura100 };
-      if ([merged.kcal100, merged.proteina100, merged.carbo100, merged.gordura100].some(value => value == null || value === '')) return { error: `"${merged.nome || 'Alimento'}" não está no catálogo: informe kcal100, proteina100, carbo100 e gordura100.` };
       const problem = validateFood(merged);
       if (problem) return { error: `${merged.nome || 'Alimento'}: ${problem}` };
       normalizedFoods.push(merged);
@@ -194,11 +202,12 @@ export function buildDiaryProposal(args = {}) {
   const source = Array.isArray(args.alimentos) ? args.alimentos : [];
   if (!source.length) return { error: 'Envie ao menos um alimento.' };
   if (source.length > 20) return { error: 'Registre no máximo 20 alimentos por vez.' };
+  const missing = uncataloguedError(source);
+  if (missing) return { error: missing };
   const alimentos = [];
   for (const food of source) {
     const known = catalogFood(food?.nome);
     const merged = { nome: String(food?.nome || '').trim(), gramas: Number(food?.gramas), kcal100: food?.kcal100 ?? known?.kcal100, proteina100: food?.proteina100 ?? known?.proteina100, carbo100: food?.carbo100 ?? known?.carbo100, gordura100: food?.gordura100 ?? known?.gordura100 };
-    if ([merged.kcal100, merged.proteina100, merged.carbo100, merged.gordura100].some(value => value == null || value === '')) return { error: `"${merged.nome || 'Alimento'}" não está no catálogo: informe kcal100, proteina100, carbo100 e gordura100.` };
     const problem = validateFood(merged);
     if (problem) return { error: `${merged.nome || 'Alimento'}: ${problem}` };
     alimentos.push(merged);
