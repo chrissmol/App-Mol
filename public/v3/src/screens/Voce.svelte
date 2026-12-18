@@ -19,10 +19,11 @@
   import brand from '@brand';
   import { getDb } from '../../../js/config/firebase-config.js';
   import { recentWeightTrend } from '../../../js/modules/dashboard-analytics.js';
+  import { photoCandidates } from '../../../js/utils/avatar.js';
   import { formatWeight } from '../../../js/utils/units.js';
 
   let { user, path = [] }: { user: User; path?: string[] } = $props();
-  let photoOk = $state(true);
+  let failed = $state<string[]>([]);
 
   const SECTIONS: { id: string; label: string; hint: string; icon: IconName }[] = [
     { id: 'aparencia', label: 'Aparência', hint: 'Tema, estilo, densidade e cards', icon: 'Palette' },
@@ -45,6 +46,7 @@
   const admin = String(user.email || '').toLowerCase() === String(brand.adminEmail).toLowerCase();
   // svelte-ignore state_referenced_locally (cache só serve para a primeira pintura)
   let profile = $state.raw<Record<string, any>>(cachedProfile(user.uid));
+  const photo = $derived(photoCandidates(user, profile).find(url => !failed.includes(url)));
   let workouts = $state<number | null>(null);
   let weight = $state<number | null>(null);
   let picking = $state(false);
@@ -105,8 +107,8 @@
   <section class="card profile">
     <button class="avatar-btn" type="button" style:--frame={frame.color} class:boss={frame.id === 'boss'} aria-label="Foto do perfil, moldura {frame.label}. Trocar moldura" onclick={() => { picking = true; }}>
       <!-- Correção 10: foto da própria conta; sem foto, a inicial. -->
-      {#if user.photoURL && photoOk}
-        <img src={user.photoURL} alt="" width="64" height="64" referrerpolicy="no-referrer" onerror={() => { photoOk = false; }} />
+      {#if photo}
+        <img src={photo} alt="" width="64" height="64" referrerpolicy="no-referrer" onerror={() => { failed = [...failed, photo]; }} />
       {:else}
         <span class="avatar" aria-hidden="true">{initial}</span>
       {/if}

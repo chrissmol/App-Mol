@@ -1,3 +1,4 @@
+import { loadAvatar, photoCandidates } from '../utils/avatar.js';
 import { getDb } from '../config/firebase-config.js';
 import brand from '@brand';
 const db = await getDb();
@@ -614,8 +615,8 @@ watchProtectedPage(async user => {
   const fullName = String(user.displayName || profileData.name || profileData.nome || '');
   $('user-name').textContent = fullName.trim().split(/\s+/)[0].slice(0, 40) || 'Atleta';
   $('week-label').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long' });
-  const avatarURL = user.photoURL || profileData.photoURL;
-  if (avatarURL) { const avatar=$('user-avatar'); avatar.onerror=()=>{avatar.classList.add('hidden');$('default-avatar-icon').classList.remove('hidden');}; avatar.src=avatarURL; avatar.classList.remove('hidden'); $('default-avatar-icon').classList.add('hidden'); }
+  const photos = photoCandidates(user, profileData);
+  if (photos.length) { const avatar=$('user-avatar'); loadAvatar(avatar, photos, () => { avatar.classList.add('hidden'); $('default-avatar-icon').classList.remove('hidden'); }); avatar.classList.remove('hidden'); $('default-avatar-icon').classList.add('hidden'); }
   const loadRoutines = async () => {
     try {
       const routineSnapshot = await dashboardData.routines;

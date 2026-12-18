@@ -1,3 +1,4 @@
+import { loadAvatar, photoCandidates } from '../utils/avatar.js';
 import { getDb } from '../config/firebase-config.js';
 import brand from '@brand';
 const db = await getDb();
@@ -71,11 +72,10 @@ function renderIdentity(account, profile = {}) {
 
   const avatar = $('user-avatar');
   const fallback = $('default-avatar-icon');
-  const photoURL = account.photoURL || profile.photoURL;
+  const photos = photoCandidates(account, profile);
   avatar.alt = name ? `Foto de ${name}` : 'Foto do perfil';
-  avatar.onerror = () => { avatar.classList.add('hidden'); fallback.classList.remove('hidden'); };
-  if (photoURL) {
-    avatar.src = photoURL;
+  if (photos.length) {
+    loadAvatar(avatar, photos, () => { avatar.classList.add('hidden'); fallback.classList.remove('hidden'); });
     avatar.classList.remove('hidden');
     fallback.classList.add('hidden');
   }
