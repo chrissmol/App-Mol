@@ -60,8 +60,10 @@ export function validWorkoutDraft(draft, routines, now = new Date()) {
   return isRecoverableWorkoutDraft(draft, (Array.isArray(routines) ? routines : []).map(routine => routine.id), now.getTime()) ? draft : null;
 }
 
+/** Rotina para sugerir hoje: a marcada para o dia; sem nenhuma, a que está há mais tempo sem ser feita (reveza A, B, C). */
 export function selectRoutine(routines, weekday = new Date().getDay()) {
-  const ordered = [...(Array.isArray(routines) ? routines : [])].sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+  const lastDone = routine => dateOf(routine.ultimoTreinoEm)?.getTime() || 0;
+  const ordered = [...(Array.isArray(routines) ? routines : [])].sort((a, b) => lastDone(a) - lastDone(b) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
   return ordered.find(routine => (Array.isArray(routine.diasSemana) ? routine.diasSemana : []).map(Number).includes(weekday)) || ordered[0] || null;
 }
 
