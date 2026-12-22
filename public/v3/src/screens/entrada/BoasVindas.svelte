@@ -6,6 +6,7 @@
   import Icon from '../../lib/Icon.svelte';
   import AssistantSheet from '../../lib/AssistantSheet.svelte';
   import { toast } from '../../lib/overlay.svelte';
+  import { saveOnline } from '../../../../js/utils/timeout.js';
   import { getDb } from '../../../../js/config/firebase-config.js';
   import { parsePersonalData } from '../../../../js/modules/personal-data.js';
   import { ACTIVITY_LEVELS, calculateNutritionGoals, missingGoalInputs } from '../../../../js/modules/nutrition-goals.js';
@@ -64,8 +65,8 @@
       if (goals) Object.assign(data, { metaCalorias: goals.kcal, dailyCalorieGoal: goals.kcal, macroGoals: goals.macroGoals });
     }
     const db = await getDb();
-    await setDoc(doc(db, 'users', user.uid), data, { merge: true });
-    if (complete && inputs.pesoKg >= 20 && inputs.pesoKg <= 400) await addDoc(collection(db, 'pesos'), { userId: user.uid, pesoKg: inputs.pesoKg, registradoEm: serverTimestamp() });
+    await saveOnline(() => setDoc(doc(db, 'users', user.uid), data, { merge: true }));
+    if (complete && inputs.pesoKg >= 20 && inputs.pesoKg <= 400) await saveOnline(() => addDoc(collection(db, 'pesos'), { userId: user.uid, pesoKg: inputs.pesoKg, registradoEm: serverTimestamp() }));
     removeSessionItems(`mol-profile-cache-${user.uid}`, `mol-profile-dashboard-${user.uid}`);
     setLocalItem(`mol-onboarding-done-${user.uid}`, '1');
     saved = true;

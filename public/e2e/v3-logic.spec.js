@@ -1,0 +1,75 @@
+import { test, expect } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('__mol_e2e_user', 'true'); localStorage.setItem('mol-consent-at', '2026-12-09T00:00:00.000Z'); });
+});
+
+test('Mol novo: peso e medidas recém-registrados aparecem na hora', async ({ page }) => {
+  await page.goto('/v3/#/voce/evolucao/peso');
+  await page.getByPlaceholder('Novo peso').fill('81,5');
+  await page.waitForTimeout(50);
+  await page.getByRole('button', { name: /Registrar|Salvar/ }).first().click();
+  await expect(page.getByText('Peso registrado.')).toBeVisible();
+  await expect(page.getByText(/81,5 kg/).first()).toBeVisible();
+  await page.getByRole('tab', { name: 'Medidas' }).click();
+  for (const value of ['80', '79']) {
+    await page.getByLabel(/Cintura/).fill(value);
+    await page.getByRole('button', { name: /Registrar|Salvar/ }).first().click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('__mol_e2e_profile') || '{}').medidasHistorico?.at(-1)?.waist)).toBe(Number(value));
+  }
+  // A segunda medida não pode apagar a primeira.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('__mol_e2e_profile')).medidasHistorico.map(item => item.waist))).toEqual([80, 79]);
+});
+
+test('Mol novo: água depois da meia-noite vai para o dia novo, sem copiar o de ontem', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 21, 23, 58) });
+  await page.goto('/v3/#/dieta');
+  const add = page.getByRole('button', { name: /Somar um copo de água/ });
+  const diary = () => page.evaluate(() => JSON.parse(localStorage.getItem('__mol_e2e_diary') || 'null'));
+  await add.click(); await add.click();
+  await expect.poll(async () => (await diary())?.aguaMl).toBe(500);
+  await page.evaluate(() => localStorage.removeItem('__mol_e2e_diary')); // o dia novo ainda não existe na conta
+  await page.clock.setSystemTime(new Date(2026, 11, 22, 0, 3));
+  await add.click();
+  await expect.poll(async () => { const day = await diary(); return day && [day.data, day.aguaMl]; }).toEqual(['2026-12-22', 250]);
+});
+
+test('Mol novo: diário sem internet fica no aparelho e vai para a conta quando ela volta', async ({ page, context }) => {
+  await page.goto('/v3/#/dieta');
+  const add = page.getByRole('button', { name: /Somar um copo de água/ });
+  await expect(add).toBeVisible();
+  await context.setOffline(true);
+  await add.click();
+  await expect(page.getByText(/Sem internet: guardado no aparelho/)).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('__mol_e2e_diary'))).toBeNull();
+  await context.setOffline(false);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('__mol_e2e_diary') || 'null')?.aguaMl)).toBe(250);
+});
+
+test('Mol novo: treino terminado sem internet entra uma vez só no histórico quando ela volta', async ({ page, context }) => {
+  await page.goto('/v3/#/treino');
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await page.getByLabel(/Carga em kg da série 1/).fill('80');
+  await page.getByLabel(/Repetições da série 1/).fill('10');
+  await page.getByRole('button', { name: 'Concluir série 1' }).click();
+  await context.setOffline(true);
+  await page.getByRole('button', { name: /^Finalizar/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Treino concluído' })).toBeVisible();
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('__mol_e2e_sessions') || '[]').length);
+  expect(await saved()).toBe(0);
+  await context.setOffline(false);
+  await expect.poll(saved).toBe(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mol-pending-sessions')))).toEqual([]);
+});
+
+test('Mol novo: cancelar o treino não troca a carga anterior da rotina', async ({ page }) => {
+  await page.goto('/v3/#/treino');
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await page.getByLabel(/Carga em kg da série 1/).fill('999');
+  await page.getByLabel(/Repetições da série 1/).fill('1');
+  await page.getByRole('button', { name: 'Concluir série 1' }).click();
+  await page.getByRole('button', { name: /Cancelar treino/ }).first().click();
+  await page.getByRole('dialog').or(page.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar treino' }).click();
+  await expect(page.getByRole('heading', { name: 'Upper' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('mol-workout-routines-e2e-user')).routines[0].exercicios[0].series[0].anteriorKg)).toBe('');
+});

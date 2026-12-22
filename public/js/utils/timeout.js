@@ -14,3 +14,9 @@ export function withTimeout(promise, label, milliseconds = 9000) {
     new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${label} excedeu o tempo de resposta.`)), milliseconds); })
   ]).finally(() => clearTimeout(timer));
 }
+
+/** Gravação no Firestore: sem internet ela nunca termina (nem dá erro), então falha logo e a tela pode avisar. */
+export function saveOnline(run, label = 'A gravação') {
+  if (!navigator.onLine) return Promise.reject(new Error('Sem internet.'));
+  return withTimeout(run(), label);
+}

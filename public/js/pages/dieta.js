@@ -356,7 +356,7 @@ function openFastingForm() {
   $('save-fasting').onclick = async () => {
     const enabled = $('fasting-enabled').checked;
     const days = [...$('diet-modal').querySelectorAll('[data-fasting-day]:checked')].map(input => Number(input.dataset.fastingDay));
-    const next = normalizeFastingSettings({ ativo: enabled, protocolo: $('fasting-protocol').value, inicioJanela: $('fasting-end').value, fimJanela: $('fasting-start').value, diasSemana: days, treino: $('fasting-training').value, pausadoHoje: enabled && $('fasting-paused').checked });
+    const next = normalizeFastingSettings({ ativo: enabled, protocolo: $('fasting-protocol').value, inicioJanela: $('fasting-end').value, fimJanela: $('fasting-start').value, diasSemana: days, treino: $('fasting-training').value, pausadoHoje: enabled && $('fasting-paused').checked, pausadoEm: dayKey() });
     if (next.ativo && !next.diasSemana.length) return showToast('Escolha ao menos um dia da semana.');
     $('save-fasting').disabled = true; $('save-fasting').textContent = 'Salvando...';
     if (await persistFasting(next)) { closeModal(); showToast(next.ativo ? 'Jejum atualizado.' : 'Jejum removido.', 'success'); }

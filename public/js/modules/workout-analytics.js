@@ -80,7 +80,7 @@ export function volumeByMuscleZone(sessions, days = 7, now = new Date()) {
 export function estimate1RM(weight, reps) {
   const load = Number(weight);
   const repetitions = Number(reps);
-  return Number.isFinite(load) && Number.isFinite(repetitions) && load > 0 && repetitions > 0 && repetitions <= 15 ? Math.round(load * (1 + repetitions / 30) * 10) / 10 : 0;
+  return Number.isFinite(load) && Number.isFinite(repetitions) && load > 0 && repetitions > 0 && repetitions <= 15 ? Math.round(load * (repetitions === 1 ? 1 : 1 + repetitions / 30) * 10) / 10 : 0;
 }
 
 export function personalRecords(sessions, now = new Date()) {
@@ -164,7 +164,7 @@ export function exerciseProgress(sessions, name) {
       date,
       kg: Math.max(...sets.map(set => Number(set.kg))),
       oneRM: Math.max(...sets.map(set => estimate1RM(set.kg, set.reps))),
-      volume: sets.reduce((sum, set) => sum + Number(set.kg) * Number(set.reps), 0)
+      volume: sets.reduce((sum, set) => sum + setVolume(set), 0)
     };
   }).filter(Boolean).sort((a, b) => a.date - b.date);
 }

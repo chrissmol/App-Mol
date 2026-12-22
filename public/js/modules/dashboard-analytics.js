@@ -29,9 +29,12 @@ export function monday(value = new Date()) {
   return date;
 }
 
+// setDate, e não 7 × 24 h: com horário de verão a conta em horas cai no dia errado.
+const addWeeks = (date, weeks) => { const next = new Date(date); next.setDate(next.getDate() + weeks * 7); return next; };
+
 export function sessionsInWeek(sessions, reference = new Date()) {
   const start = monday(reference);
-  const end = new Date(start.getTime() + 7 * DAY);
+  const end = addWeeks(start, 1);
   const now = new Date(reference);
   return (Array.isArray(sessions) ? sessions : []).filter(session => {
     const date = dateOf(session);
@@ -47,11 +50,11 @@ export function weeklyStreak(sessions, reference = new Date(), goal = 1) {
     counts.set(key, (counts.get(key) || 0) + 1);
   });
   let cursor = monday(reference);
-  if ((counts.get(cursor.getTime()) || 0) < target) cursor = new Date(cursor.getTime() - 7 * DAY);
+  if ((counts.get(cursor.getTime()) || 0) < target) cursor = addWeeks(cursor, -1);
   let streak = 0;
   while ((counts.get(cursor.getTime()) || 0) >= target) {
     streak += 1;
-    cursor = new Date(cursor.getTime() - 7 * DAY);
+    cursor = addWeeks(cursor, -1);
   }
   return streak;
 }

@@ -263,6 +263,14 @@ export function cleanRoutineExercises(exercises) {
   }));
 }
 
+/** Treino cancelado: a rotina volta limpa e a "carga anterior" continua a do último treino salvo. */
+export function discardedRoutineExercises(exercises) {
+  return cleanRoutineExercises((exercises || []).map(exercise => ({
+    ...exercise,
+    series: (exercise.series || []).map(set => ({ ...set, concluida: false, kg: set.sugerida ? '' : set.anteriorKg, reps: set.sugerida ? '' : set.anteriorReps }))
+  })));
+}
+
 export function completedWorkoutSnapshot(exercises) {
   return normalizeRoutineExercises(cloneValue(exercises || []));
 }

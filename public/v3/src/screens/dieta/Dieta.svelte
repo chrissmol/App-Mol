@@ -39,8 +39,12 @@
 
   $effect(() => {
     void diet.load();
-    const clock = setInterval(() => { now = new Date(); }, 60_000);
-    return () => clearInterval(clock);
+    const unwatch = diet.watch();
+    // Meia-noite com a tela aberta: quem estava em "hoje" continua em hoje.
+    const tick = () => { const next = new Date(); if (day === now.getDay()) day = next.getDay(); now = next; };
+    const clock = setInterval(tick, 60_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { unwatch(); clearInterval(clock); document.removeEventListener('visibilitychange', tick); };
   });
 
   const isToday = $derived(day === now.getDay());

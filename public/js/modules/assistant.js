@@ -2,8 +2,9 @@
 // Não conhece o provedor de IA (Gemini hoje); recebe uma função `send`.
 // As ferramentas de ação nunca gravam: só montam propostas validadas que a
 // pessoa confirma na tela (gravação em assistant-store.js).
-import { FOOD_CATALOG, nutritionTotals, normalizeDietMeals, searchFoodCatalog, validateFood, validateMeal } from './nutrition.js';
+import { FOOD_CATALOG, nutritionTotals, normalizeDietMeals, searchFoodCatalog, unitFields, validateFood, validateMeal } from './nutrition.js';
 import { WORKOUT_STRUCTURE_LIMITS, cleanRoutineExercises } from './workout-session.js';
+import { canonicalExerciseName } from './exercise-aliases.js';
 import { bibliotecaDeExercicios } from '../data/exercicios-data.js';
 import { lookupBarcode, searchFoodsOnline, searchWikipedia } from './assistant-web.js';
 import { ASSISTANT_KNOWLEDGE } from './assistant-knowledge.js';
@@ -171,6 +172,19 @@ export function buildDietProposal(args = {}) {
   return { meals: normalizeDietMeals(meals) };
 }
 
+/** A pessoa não vê no assistente os grupos de opções nem as observações: o que ele omitiu continua como estava. */
+export function keepDietExtras(meals, current = []) {
+  return meals.map(meal => {
+    const before = current.find(item => plain(item.nome) === plain(meal.nome));
+    if (!before) return meal;
+    const alimentos = meal.alimentos.map(food => {
+      const same = (before.alimentos || []).find(item => plain(item.nome) === plain(food.nome) && Number(item.gramas) === food.gramas);
+      return same ? { ...food, ...unitFields(same) } : food;
+    });
+    return { ...meal, alimentos, observacao: meal.observacao || before.observacao || '', gruposOpcoes: meal.gruposOpcoes?.length ? meal.gruposOpcoes : before.gruposOpcoes || [] };
+  });
+}
+
 /** Valida e normaliza a rotina proposta. Devolve { routine, id? } ou { error }. */
 export function buildRoutineProposal(args = {}, routines = []) {
   const nome = String(args.nome || '').trim();
@@ -186,12 +200,21 @@ export function buildRoutineProposal(args = {}, routines = []) {
   if (!source.length) return { error: 'Envie ao menos um exercício.' };
   if (source.length > LIMITS.exercises) return { error: `Cada rotina aceita no máximo ${LIMITS.exercises} exercícios.` };
   const exercises = [];
-  for (const exercise of source) {
+  const same = (a, b) => plain(canonicalExerciseName(a?.nome)) === plain(canonicalExerciseName(b?.nome));
+  for (const [index, exercise] of source.entries()) {
     const sets = Number(exercise?.series);
     if (!String(exercise?.nome || '').trim()) return { error: 'Todo exercício precisa de nome.' };
     if (!Number.isInteger(sets) || sets < 1 || sets > LIMITS.sets) return { error: `${exercise.nome}: informe de 1 a ${LIMITS.sets} séries.` };
     const known = bibliotecaDeExercicios.find(item => plain(item.nome) === plain(exercise.nome));
-    exercises.push({ nome: exercise.nome, grupo: exercise.grupo || known?.grupo || '', repsMin: exercise.repsMin, repsMax: exercise.repsMax, descansoSegundos: exercise.descansoSegundos, rirAlvo: exercise.rirAlvo, series: Array.from({ length: sets }, () => ({ tipo: 'N' })) });
+    // Exercício que continua na rotina guarda observação, superset, tipos de série e a carga anterior.
+    const position = (existing?.exercicios || []).findIndex(item => same(item, exercise));
+    const before = existing?.exercicios?.[position];
+    exercises.push({
+      ...before, nome: exercise.nome, grupo: exercise.grupo || known?.grupo || before?.grupo || '',
+      repsMin: exercise.repsMin ?? before?.repsMin, repsMax: exercise.repsMax ?? before?.repsMax, descansoSegundos: exercise.descansoSegundos ?? before?.descansoSegundos, rirAlvo: exercise.rirAlvo ?? before?.rirAlvo,
+      supersetComProximo: Boolean(before?.supersetComProximo && source[index + 1] && same(source[index + 1], existing.exercicios[position + 1])),
+      series: Array.from({ length: sets }, (_, set) => before?.series?.[set] ?? { tipo: 'N' })
+    });
   }
   const routine = { nome, descricao, horario, diasSemana: days(args.diasSemana), exercicios: cleanRoutineExercises(exercises) };
   return existing ? { id: existing.id, routine } : { routine };
@@ -274,7 +297,8 @@ export function createAssistantTools(data) {
     async propor_dieta(args = {}) {
       const result = buildDietProposal(args);
       if (result.error) return { erro: result.error };
-      return propose('dieta', args.resumo, { meals: result.meals });
+      const { meals: current = [] } = (await data.loadDiet?.()) || {};
+      return propose('dieta', args.resumo, { meals: keepDietExtras(result.meals, current) });
     },
     async propor_rotina(args = {}) {
       const result = buildRoutineProposal(args, await data.loadRoutines());

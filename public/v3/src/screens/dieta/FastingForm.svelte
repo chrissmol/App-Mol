@@ -2,6 +2,7 @@
   import Sheet from '../../lib/Sheet.svelte';
   import { toast } from '../../lib/overlay.svelte';
   import { DAY_LABELS, type DietState } from './diet.svelte';
+  import { dayKey } from '../../../../js/modules/food-diary.js';
   import { FASTING_PROTOCOLS, fastingStatus, normalizeFastingSettings } from '../../../../js/modules/nutrition.js';
 
   let { diet, onclose }: { diet: DietState; onclose: () => void } = $props();
@@ -19,7 +20,7 @@
   let saving = $state(false);
   const status = $derived(fastingStatus(diet.fasting));
 
-  async function save(next = normalizeFastingSettings({ ativo: enabled, protocolo: protocol, inicioJanela: fastEnd, fimJanela: fastStart, diasSemana: days, treino: training, pausadoHoje: enabled && paused })) {
+  async function save(next = normalizeFastingSettings({ ativo: enabled, protocolo: protocol, inicioJanela: fastEnd, fimJanela: fastStart, diasSemana: days, treino: training, pausadoHoje: enabled && paused, pausadoEm: dayKey() })) {
     if (next.ativo && !next.diasSemana.length) return toast('Escolha ao menos um dia da semana.');
     saving = true;
     if (await diet.persist(diet.meals, next)) { toast(next.ativo ? 'Jejum salvo.' : 'Jejum desligado.'); onclose(); } else saving = false;

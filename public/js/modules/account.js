@@ -1,16 +1,23 @@
 // Ações de conta e de aparelho usadas pelo app atual (Configurações) e pelo Mol novo (/v3 Ajustes).
 import { EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, query, where, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocsFromServer, query, where, writeBatch } from 'firebase/firestore';
 import { googleProvider } from '../config/firebase-config.js';
 import { removeLocalItemsWithPrefix } from '../utils/storage.js';
 
-const USER_COLLECTIONS = ['treinos', 'sessoes', 'pesos'];
+const USER_COLLECTIONS = ['treinos', 'sessoes', 'pesos', 'diario'];
+// Um documento por pessoa, com o uid como id.
+const USER_DOCUMENTS = ['lembretes', 'treinoRascunho', 'assistenteConversa', 'presence', 'users'];
+// getDocsFromServer: sem conexão o getDocs devolve lista vazia sem erro, e a exportação sairia sem os dados.
+const userDocs = (db, uid) => Promise.all([
+  ...USER_COLLECTIONS.map(name => getDocsFromServer(query(collection(db, name), where('userId', '==', uid)))),
+  getDocsFromServer(collection(db, 'users', uid, 'customFoods'))
+]);
 
 export async function deleteUserData(db, user) {
   const dietReference = doc(db, 'dietas', user.uid);
   // Todas as leituras terminam antes da primeira exclusão, evitando apagar só parte dos dados por falha de consulta.
   const [snapshots, diet] = await Promise.all([
-    Promise.all(USER_COLLECTIONS.map(name => getDocs(query(collection(db, name), where('userId', '==', user.uid))))),
+    userDocs(db, user.uid),
     getDoc(dietReference)
   ]);
   for (const snapshot of snapshots) {
@@ -22,15 +29,13 @@ export async function deleteUserData(db, user) {
   }
   const finalBatch = writeBatch(db);
   if (diet.exists()) finalBatch.delete(dietReference);
-  finalBatch.delete(doc(db, 'users', user.uid));
-  // presence/{uid} guarda nome e e-mail: sai junto com a conta.
-  finalBatch.delete(doc(db, 'presence', user.uid));
+  USER_DOCUMENTS.forEach(name => finalBatch.delete(doc(db, name, user.uid)));
   await finalBatch.commit();
 }
 
 export async function exportUserData(db, user) {
   const [collections, profile, diet] = await Promise.all([
-    Promise.all(USER_COLLECTIONS.map(name => getDocs(query(collection(db, name), where('userId', '==', user.uid))))),
+    userDocs(db, user.uid),
     getDoc(doc(db, 'users', user.uid)),
     getDoc(doc(db, 'dietas', user.uid))
   ]);
@@ -42,7 +47,9 @@ export async function exportUserData(db, user) {
     dieta: diet.exists() ? diet.data() : null,
     treinos: toDocs(collections[0]),
     sessoes: toDocs(collections[1]),
-    pesos: toDocs(collections[2])
+    pesos: toDocs(collections[2]),
+    diario: toDocs(collections[3]),
+    alimentosProprios: toDocs(collections[4])
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
   const link = document.createElement('a');

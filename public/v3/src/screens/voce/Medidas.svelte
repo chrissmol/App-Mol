@@ -1,7 +1,8 @@
 <script lang="ts">
   import { doc, setDoc } from 'firebase/firestore';
   import { toast } from '../../lib/overlay.svelte';
-  import { clearCaches } from './data';
+  import { saveOnline } from '../../../../js/utils/timeout.js';
+  import { clearCaches, fetchProfile } from './data';
   import { getDb } from '../../../../js/config/firebase-config.js';
   import { dateFrom } from '../../../../js/modules/evolution-analytics.js';
   import { formatLength, fromDisplayLength, lengthUnit, toDisplayLength } from '../../../../js/utils/units.js';
@@ -13,10 +14,10 @@
   type Entry = { registradoEm: string } & Partial<Record<Key, number>>;
 
   const measure = (value: unknown) => { const n = Number(String(value ?? '').replace(',', '.')); return Number.isFinite(n) && n >= 20 && n <= 250 ? n : null; };
-  const now = new Date();
-  const history = $derived(((Array.isArray(profile.medidasHistorico) ? profile.medidasHistorico : []) as Entry[])
-    .filter(item => { const date = dateFrom(item?.registradoEm); return item && typeof item === 'object' && date && date <= now && FIELDS.some(([key]) => measure(item[key]) !== null); })
-    .sort((a, b) => dateFrom(a.registradoEm)!.getTime() - dateFrom(b.registradoEm)!.getTime()));
+  const entries = (source: Record<string, any>) => ((Array.isArray(source.medidasHistorico) ? source.medidasHistorico : []) as Entry[])
+    .filter(item => { const date = dateFrom(item?.registradoEm); return item && typeof item === 'object' && date && date.getTime() <= Date.now() + 5 * 60_000 && FIELDS.some(([key]) => measure(item[key]) !== null); })
+    .sort((a, b) => dateFrom(a.registradoEm)!.getTime() - dateFrom(b.registradoEm)!.getTime());
+  const history = $derived(entries(profile));
   const lastOf = (key: Key) => [...history].reverse().map(item => measure(item[key])).find(value => value !== null) ?? null;
 
   // svelte-ignore state_referenced_locally (campos começam com a última medida; depois são do usuário)
@@ -41,7 +42,10 @@
     }
     saving = true;
     try {
-      await setDoc(doc(await getDb(), 'users', uid), { medidasHistorico: [...history, record].slice(-50) }, { merge: true });
+      // Parte da lista da conta, não da tela: outro aparelho pode ter registrado depois.
+      const saved = entries(await fetchProfile(uid));
+      const reference = doc(await getDb(), 'users', uid);
+      await saveOnline(() => setDoc(reference, { medidasHistorico: [...saved, record].slice(-500) }, { merge: true }));
       clearCaches(uid);
       await onchange();
       toast('Medidas registradas.');

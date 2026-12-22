@@ -45,94 +45,99 @@ service cloud.firestore {
     }
 
 
-    function validMacroGoals() {
-      return !('macroGoals' in request.resource.data)
-        || (request.resource.data.macroGoals is map
-          && request.resource.data.macroGoals.keys().hasOnly(['protein', 'carbs', 'fat'])
-          && (!('protein' in request.resource.data.macroGoals) || (request.resource.data.macroGoals.protein is number && request.resource.data.macroGoals.protein >= 0 && request.resource.data.macroGoals.protein <= 600))
-          && (!('carbs' in request.resource.data.macroGoals) || (request.resource.data.macroGoals.carbs is number && request.resource.data.macroGoals.carbs >= 0 && request.resource.data.macroGoals.carbs <= 1200))
-          && (!('fat' in request.resource.data.macroGoals) || (request.resource.data.macroGoals.fat is number && request.resource.data.macroGoals.fat >= 0 && request.resource.data.macroGoals.fat <= 400)));
+    // d = documento novo; c = campos que mudaram. Só o que mudou é conferido: conferir o perfil inteiro passava do
+    // limite de 1.000 expressões do Firestore, e quem tinha o perfil completo não conseguia salvar mais nada.
+    function validMacroGoals(d, c) {
+      return !('macroGoals' in c)
+        || (d.macroGoals is map
+          && d.macroGoals.keys().hasOnly(['protein', 'carbs', 'fat'])
+          && (!('protein' in d.macroGoals) || (d.macroGoals.protein is number && d.macroGoals.protein >= 0 && d.macroGoals.protein <= 600))
+          && (!('carbs' in d.macroGoals) || (d.macroGoals.carbs is number && d.macroGoals.carbs >= 0 && d.macroGoals.carbs <= 1200))
+          && (!('fat' in d.macroGoals) || (d.macroGoals.fat is number && d.macroGoals.fat >= 0 && d.macroGoals.fat <= 400)));
     }
 
-    function validAccessibilityPreferences() {
-      return !('preferenciasAcessibilidade' in request.resource.data)
-        || (request.resource.data.preferenciasAcessibilidade is map
-          && request.resource.data.preferenciasAcessibilidade.keys().hasOnly(['theme', 'visualStyle', 'density', 'cardStyle', 'dashboardLayout', 'sound', 'vibration', 'animations', 'contrast', 'largeText', 'reduceMotion', 'language', 'units'])
-          && (!('units' in request.resource.data.preferenciasAcessibilidade) || request.resource.data.preferenciasAcessibilidade.units in ['metric', 'imperial'])
-          && (!('theme' in request.resource.data.preferenciasAcessibilidade) || request.resource.data.preferenciasAcessibilidade.theme in ['system', 'dark', 'light'])
-          && (!('contrast' in request.resource.data.preferenciasAcessibilidade) || request.resource.data.preferenciasAcessibilidade.contrast is bool)
-          && (!('largeText' in request.resource.data.preferenciasAcessibilidade) || request.resource.data.preferenciasAcessibilidade.largeText is bool)
-          && (!('reduceMotion' in request.resource.data.preferenciasAcessibilidade) || request.resource.data.preferenciasAcessibilidade.reduceMotion is bool)
-          && (!('language' in request.resource.data.preferenciasAcessibilidade) || (request.resource.data.preferenciasAcessibilidade.language is map
-            && request.resource.data.preferenciasAcessibilidade.language.keys().hasOnly(['mode', 'value'])
-            && (!('mode' in request.resource.data.preferenciasAcessibilidade.language) || request.resource.data.preferenciasAcessibilidade.language.mode in ['system', 'pt-BR', 'en-US', 'es-ES'])
-            && (!('value' in request.resource.data.preferenciasAcessibilidade.language) || request.resource.data.preferenciasAcessibilidade.language.value in ['pt-BR', 'en-US', 'es-ES']))));
+    function validAccessibilityPreferences(d, c) {
+      return !('preferenciasAcessibilidade' in c)
+        || (d.preferenciasAcessibilidade is map
+          && d.preferenciasAcessibilidade.keys().hasOnly(['theme', 'visualStyle', 'density', 'cardStyle', 'dashboardLayout', 'sound', 'vibration', 'animations', 'contrast', 'largeText', 'reduceMotion', 'language', 'units'])
+          && (!('units' in d.preferenciasAcessibilidade) || d.preferenciasAcessibilidade.units in ['metric', 'imperial'])
+          && (!('theme' in d.preferenciasAcessibilidade) || d.preferenciasAcessibilidade.theme in ['system', 'dark', 'light'])
+          && (!('contrast' in d.preferenciasAcessibilidade) || d.preferenciasAcessibilidade.contrast is bool)
+          && (!('largeText' in d.preferenciasAcessibilidade) || d.preferenciasAcessibilidade.largeText is bool)
+          && (!('reduceMotion' in d.preferenciasAcessibilidade) || d.preferenciasAcessibilidade.reduceMotion is bool)
+          && (!('language' in d.preferenciasAcessibilidade) || (d.preferenciasAcessibilidade.language is map
+            && d.preferenciasAcessibilidade.language.keys().hasOnly(['mode', 'value'])
+            && (!('mode' in d.preferenciasAcessibilidade.language) || d.preferenciasAcessibilidade.language.mode in ['system', 'pt-BR', 'en-US', 'es-ES'])
+            && (!('value' in d.preferenciasAcessibilidade.language) || d.preferenciasAcessibilidade.language.value in ['pt-BR', 'en-US', 'es-ES']))));
     }
 
-    function validDashboardPreferences() {
-      return (!('dashboardCards' in request.resource.data) || (request.resource.data.dashboardCards is list && request.resource.data.dashboardCards.size() <= 10))
-        && (!('dashboardCardsUpdatedAt' in request.resource.data) || request.resource.data.dashboardCardsUpdatedAt is string || request.resource.data.dashboardCardsUpdatedAt is timestamp);
+    function validDashboardPreferences(d, c) {
+      return (!('dashboardCards' in c) || (d.dashboardCards is list && d.dashboardCards.size() <= 10))
+        && (!('dashboardCardsUpdatedAt' in c) || d.dashboardCardsUpdatedAt is string || d.dashboardCardsUpdatedAt is timestamp);
     }
 
-    function validAppModules() {
-      return !('appModules' in request.resource.data)
-        || (request.resource.data.appModules is map
-          && request.resource.data.appModules.keys().hasOnly(['treino', 'dieta', 'progresso', 'evolucao', 'conquistas', 'assistente'])
-          && (!('treino' in request.resource.data.appModules) || request.resource.data.appModules.treino is bool)
-          && (request.resource.data.appModules.get('treino', true) == true || request.resource.data.appModules.get('dieta', true) == true)
-          && (!('assistente' in request.resource.data.appModules) || request.resource.data.appModules.assistente is bool)
-          && (!('dieta' in request.resource.data.appModules) || request.resource.data.appModules.dieta is bool)
-          && (!('progresso' in request.resource.data.appModules) || request.resource.data.appModules.progresso is bool)
-          && (!('evolucao' in request.resource.data.appModules) || request.resource.data.appModules.evolucao is bool)
-          && (!('conquistas' in request.resource.data.appModules) || request.resource.data.appModules.conquistas is bool));
+    function validAppModules(d, c) {
+      return !('appModules' in c)
+        || (d.appModules is map
+          && d.appModules.keys().hasOnly(['treino', 'dieta', 'progresso', 'evolucao', 'conquistas', 'assistente'])
+          && (!('treino' in d.appModules) || d.appModules.treino is bool)
+          && (d.appModules.get('treino', true) == true || d.appModules.get('dieta', true) == true)
+          && (!('assistente' in d.appModules) || d.appModules.assistente is bool)
+          && (!('dieta' in d.appModules) || d.appModules.dieta is bool)
+          && (!('progresso' in d.appModules) || d.appModules.progresso is bool)
+          && (!('evolucao' in d.appModules) || d.appModules.evolucao is bool)
+          && (!('conquistas' in d.appModules) || d.appModules.conquistas is bool));
     }
 
-    function validExerciseLibraryPreferences() {
-      return !('exerciseLibraryPreferences' in request.resource.data)
-        || (request.resource.data.exerciseLibraryPreferences is map
-          && request.resource.data.exerciseLibraryPreferences.keys().hasOnly(['favoritosExercicios', 'recentesExercicios', 'exerciciosPersonalizados'])
-          && (!('favoritosExercicios' in request.resource.data.exerciseLibraryPreferences) || (request.resource.data.exerciseLibraryPreferences.favoritosExercicios is list && request.resource.data.exerciseLibraryPreferences.favoritosExercicios.size() <= 300))
-          && (!('recentesExercicios' in request.resource.data.exerciseLibraryPreferences) || (request.resource.data.exerciseLibraryPreferences.recentesExercicios is list && request.resource.data.exerciseLibraryPreferences.recentesExercicios.size() <= 30))
-          && (!('exerciciosPersonalizados' in request.resource.data.exerciseLibraryPreferences) || (request.resource.data.exerciseLibraryPreferences.exerciciosPersonalizados is list && request.resource.data.exerciseLibraryPreferences.exerciciosPersonalizados.size() <= 30)));
+    function validExerciseLibraryPreferences(d, c) {
+      return !('exerciseLibraryPreferences' in c)
+        || (d.exerciseLibraryPreferences is map
+          && d.exerciseLibraryPreferences.keys().hasOnly(['favoritosExercicios', 'recentesExercicios', 'exerciciosPersonalizados'])
+          && (!('favoritosExercicios' in d.exerciseLibraryPreferences) || (d.exerciseLibraryPreferences.favoritosExercicios is list && d.exerciseLibraryPreferences.favoritosExercicios.size() <= 300))
+          && (!('recentesExercicios' in d.exerciseLibraryPreferences) || (d.exerciseLibraryPreferences.recentesExercicios is list && d.exerciseLibraryPreferences.recentesExercicios.size() <= 30))
+          && (!('exerciciosPersonalizados' in d.exerciseLibraryPreferences) || (d.exerciseLibraryPreferences.exerciciosPersonalizados is list && d.exerciseLibraryPreferences.exerciciosPersonalizados.size() <= 100)));
     }
-    function validUserProfileValues() {
-      return (!('name' in request.resource.data) || request.resource.data.name is string || request.resource.data.name == null)
-        && (!('email' in request.resource.data) || request.resource.data.email is string || request.resource.data.email == null)
-        && (!('photoURL' in request.resource.data) || request.resource.data.photoURL is string || request.resource.data.photoURL == null)
-        && (!('dailyCalorieGoal' in request.resource.data) || (request.resource.data.dailyCalorieGoal is number && request.resource.data.dailyCalorieGoal >= 800 && request.resource.data.dailyCalorieGoal <= 8000))
-        && (!('metaCalorias' in request.resource.data) || (request.resource.data.metaCalorias is number && request.resource.data.metaCalorias >= 800 && request.resource.data.metaCalorias <= 8000))
-        && validMacroGoals()
-        && validAccessibilityPreferences()
-        && validDashboardPreferences()
-        && validAppModules()
-        && validExerciseLibraryPreferences()
-        && (!('unidadePeso' in request.resource.data) || request.resource.data.unidadePeso in ['kg', 'lb'])
-        && (!('avatarFrame' in request.resource.data) || request.resource.data.avatarFrame in ['plastic', 'wood', 'bronze', 'silver', 'gold', 'diamond'] || (request.resource.data.avatarFrame == 'boss' && isAdmin()))
-        && (!('perfilPrivado' in request.resource.data) || request.resource.data.perfilPrivado is bool)
-        && (!('compartilharEstatisticas' in request.resource.data) || request.resource.data.compartilharEstatisticas is bool)
-        && (!('metaSemanal' in request.resource.data) || (request.resource.data.metaSemanal is number && request.resource.data.metaSemanal >= 1 && request.resource.data.metaSemanal <= 7))
-        && (!('alturaCm' in request.resource.data) || request.resource.data.alturaCm == null || (request.resource.data.alturaCm is number && request.resource.data.alturaCm >= 100 && request.resource.data.alturaCm <= 250))
-        && (!('metaPesoKg' in request.resource.data) || request.resource.data.metaPesoKg == null || (request.resource.data.metaPesoKg is number && request.resource.data.metaPesoKg >= 20 && request.resource.data.metaPesoKg <= 400))
-        && (!('ritmoMetaKg' in request.resource.data) || request.resource.data.ritmoMetaKg == null || request.resource.data.ritmoMetaKg in [0.25, 0.5])
-        && (!('objetivo' in request.resource.data) || request.resource.data.objetivo in ['', 'Hipertrofia', 'Força', 'Emagrecimento', 'Saúde'])
-        && (!('sexo' in request.resource.data) || request.resource.data.sexo in ['', 'masculino', 'feminino'])
-        && (!('nascimento' in request.resource.data) || request.resource.data.nascimento == '' || (request.resource.data.nascimento is string && request.resource.data.nascimento.matches('^(19|20)[0-9]{2}-[01][0-9]-[0-3][0-9]$')))
-        && (!('nivelAtividade' in request.resource.data) || request.resource.data.nivelAtividade in ['', 'sedentario', 'em-pe', 'bracal', 'leve', 'moderado', 'alto', 'muito-alto'])
-        && (!('assistentePet' in request.resource.data) || request.resource.data.assistentePet in ['moldrian', 'marlo', 'nenhum'])
-        && (!('onboardingConcluido' in request.resource.data) || request.resource.data.onboardingConcluido is bool)
-        && (!('assistenteMemoria' in request.resource.data) || (request.resource.data.assistenteMemoria is list && request.resource.data.assistenteMemoria.size() <= 15))
-        && (!('medidasHistorico' in request.resource.data) || (request.resource.data.medidasHistorico is list && request.resource.data.medidasHistorico.size() <= 50))
-        && (!('fotosProgresso' in request.resource.data) || (request.resource.data.fotosProgresso is list && request.resource.data.fotosProgresso.size() <= 5));
+    function validUserProfileValues(d, c) {
+      return (!('name' in c) || d.name is string || d.name == null)
+        && (!('email' in c) || d.email is string || d.email == null)
+        && (!('photoURL' in c) || d.photoURL is string || d.photoURL == null)
+        && (!('dailyCalorieGoal' in c) || (d.dailyCalorieGoal is number && d.dailyCalorieGoal >= 800 && d.dailyCalorieGoal <= 8000))
+        && (!('metaCalorias' in c) || (d.metaCalorias is number && d.metaCalorias >= 800 && d.metaCalorias <= 8000))
+        && validMacroGoals(d, c)
+        && validAccessibilityPreferences(d, c)
+        && validDashboardPreferences(d, c)
+        && validAppModules(d, c)
+        && validExerciseLibraryPreferences(d, c)
+        && (!('unidadePeso' in c) || d.unidadePeso in ['kg', 'lb'])
+        && (!('avatarFrame' in c) || d.avatarFrame in ['plastic', 'wood', 'bronze', 'silver', 'gold', 'diamond'] || (d.avatarFrame == 'boss' && isAdmin()))
+        && (!('perfilPrivado' in c) || d.perfilPrivado is bool)
+        && (!('compartilharEstatisticas' in c) || d.compartilharEstatisticas is bool)
+        && (!('metaSemanal' in c) || d.metaSemanal == null || (d.metaSemanal is number && d.metaSemanal >= 1 && d.metaSemanal <= 7))
+        && (!('alturaCm' in c) || d.alturaCm == null || (d.alturaCm is number && d.alturaCm >= 100 && d.alturaCm <= 250))
+        && (!('metaPesoKg' in c) || d.metaPesoKg == null || (d.metaPesoKg is number && d.metaPesoKg >= 20 && d.metaPesoKg <= 400))
+        && (!('ritmoMetaKg' in c) || d.ritmoMetaKg == null || d.ritmoMetaKg in [0.25, 0.5])
+        && (!('objetivo' in c) || d.objetivo in ['', 'Hipertrofia', 'Força', 'Emagrecimento', 'Saúde'])
+        && (!('sexo' in c) || d.sexo in ['', 'masculino', 'feminino'])
+        && (!('nascimento' in c) || d.nascimento == '' || (d.nascimento is string && d.nascimento.matches('^(19|20)[0-9]{2}-[01][0-9]-[0-3][0-9]$')))
+        && (!('nivelAtividade' in c) || d.nivelAtividade in ['', 'sedentario', 'em-pe', 'bracal', 'leve', 'moderado', 'alto', 'muito-alto'])
+        && (!('assistentePet' in c) || d.assistentePet in ['moldrian', 'marlo', 'nenhum'])
+        && (!('onboardingConcluido' in c) || d.onboardingConcluido is bool)
+        && (!('assistenteMemoria' in c) || (d.assistenteMemoria is list && d.assistenteMemoria.size() <= 15))
+        && (!('medidasHistorico' in c) || (d.medidasHistorico is list && d.medidasHistorico.size() <= 500))
+        && (!('fotosProgresso' in c) || (d.fotosProgresso is list && d.fotosProgresso.size() <= 5));
     }
 
     function validNewUserProfile() {
-      return request.resource.data.keys().hasOnly(userProfileFields()) && validUserProfileValues();
+      let d = request.resource.data;
+      return d.keys().hasOnly(userProfileFields()) && validUserProfileValues(d, d.keys().toSet());
     }
 
     // Perfis antigos podem ter campos legados. Eles não bloqueiam a edição dos
     // campos atuais, mas o cliente não pode criar ou mudar campos fora da lista.
     function validUserProfileUpdate() {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(userProfileFields()) && validUserProfileValues();
+      let d = request.resource.data;
+      let changed = d.diff(resource.data).affectedKeys();
+      return changed.hasOnly(userProfileFields()) && validUserProfileValues(d, changed.intersection(d.keys().toSet()));
     }
 
     function validRoutine() {
@@ -180,14 +185,15 @@ service cloud.firestore {
     function validFasting() {
       return !('jejum' in request.resource.data)
         || (request.resource.data.jejum is map
-          && request.resource.data.jejum.keys().hasOnly(['ativo', 'protocolo', 'inicioJanela', 'fimJanela', 'diasSemana', 'treino', 'pausadoHoje'])
+          && request.resource.data.jejum.keys().hasOnly(['ativo', 'protocolo', 'inicioJanela', 'fimJanela', 'diasSemana', 'treino', 'pausadoHoje', 'pausadoEm'])
           && (!('ativo' in request.resource.data.jejum) || request.resource.data.jejum.ativo is bool)
           && (!('protocolo' in request.resource.data.jejum) || request.resource.data.jejum.protocolo in ['12:12', '14:10', '16:8', '18:6', '20:4', 'custom'])
           && (!('inicioJanela' in request.resource.data.jejum) || request.resource.data.jejum.inicioJanela is string)
           && (!('fimJanela' in request.resource.data.jejum) || request.resource.data.jejum.fimJanela is string)
           && (!('diasSemana' in request.resource.data.jejum) || (request.resource.data.jejum.diasSemana is list && request.resource.data.jejum.diasSemana.size() <= 7))
           && (!('treino' in request.resource.data.jejum) || request.resource.data.jejum.treino in ['jejum', 'alimentado', 'flexivel'])
-          && (!('pausadoHoje' in request.resource.data.jejum) || request.resource.data.jejum.pausadoHoje is bool));
+          && (!('pausadoHoje' in request.resource.data.jejum) || request.resource.data.jejum.pausadoHoje is bool)
+          && (!('pausadoEm' in request.resource.data.jejum) || (request.resource.data.jejum.pausadoEm is string && request.resource.data.jejum.pausadoEm.size() <= 10)));
     }
 
     function validDiet() {

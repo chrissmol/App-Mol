@@ -159,12 +159,19 @@ export const getDocs = async reference => {
   if (path.includes('pesos')) return querySnapshot(JSON.parse(localStorage.getItem('__mol_e2e_weights') || '[]'));
   return querySnapshot([]);
 };
+export const getDocsFromServer = getDocs;
 export const getCountFromServer = async reference => {
   const snapshot = await getDocs(reference);
   return { data: () => ({ count: snapshot.docs.length }) };
 };
 export const setDoc = async (reference, value) => {
   const path = referencePath(reference);
+  if (path.at(-2) === 'sessoes') {
+    // Como nas regras: sessão é imutável, o mesmo id não grava de novo.
+    const rows = JSON.parse(localStorage.getItem('__mol_e2e_sessions') || '[]');
+    if (rows.some(([id]) => id === path.at(-1))) throw Object.assign(new Error('denied'), { code: 'permission-denied' });
+    localStorage.setItem('__mol_e2e_sessions', JSON.stringify([...rows, [path.at(-1), value]]));
+  }
   if (path.at(-2) === 'diario') localStorage.setItem('__mol_e2e_diary', JSON.stringify(value));
   if (path.at(-2) === 'users') {
     localStorage.setItem('__mol_e2e_profile', JSON.stringify({ ...JSON.parse(localStorage.getItem('__mol_e2e_profile') || '{}'), ...value }));
