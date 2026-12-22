@@ -127,11 +127,19 @@ export class WorkoutState {
     if (online) void this.sendPending();
     if (this.session || this.loaded) return null;
     if (online) { this.loaded = true; await pullWorkoutDraft(this.uid); }
+    // Começou a treinar enquanto a conta respondia: o rascunho é do próprio treino, não há o que perguntar.
+    if (this.session) return null;
+    const draft = this.localDraft();
+    if (!draft) { if (online && getLocalItem(this.draftKey)) this.clearDraft(); return null; }
+    this.loaded = true;
+    return draft;
+  }
+
+  /** Treino interrompido guardado no aparelho, se ainda dá para retomar. */
+  private localDraft() {
     let draft;
     try { draft = JSON.parse(getLocalItem(this.draftKey) || 'null'); } catch { draft = null; }
-    if (!draft) return null;
-    if (!isRecoverableWorkoutDraft(draft, this.routines.map(item => item.id))) { if (online) this.clearDraft(); return null; }
-    this.loaded = true;
+    if (!isRecoverableWorkoutDraft(draft, this.routines.map(item => item.id))) return null;
     return draft as { rotinaId: string; nomeRotina: string; exercicios: Exercise[]; iniciadaEm: string; atualizadoEm: string; checkinPreTreino?: Checkin | null };
   }
 
@@ -453,7 +461,11 @@ export class WorkoutState {
       toast('Termine ou descarte o treino em andamento antes de começar outro.');
       return this.session.routineId;
     }
-    if (!this.session) this.begin(id, Date.now(), null);
+    if (this.session) return id;
+    // Tocou em Começar antes de o app perguntar: retoma o treino interrompido em vez de apagar as séries dele.
+    const draft = this.localDraft();
+    if (draft) { this.resume(draft); toast('Treino retomado de onde parou.'); return draft.rotinaId; }
+    this.begin(id, Date.now(), null);
     return id;
   }
 

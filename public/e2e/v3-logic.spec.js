@@ -73,3 +73,26 @@ test('Mol novo: cancelar o treino não troca a carga anterior da rotina', async 
   await expect(page.getByRole('heading', { name: 'Upper' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('mol-workout-routines-e2e-user')).routines[0].exercicios[0].series[0].anteriorKg)).toBe('');
 });
+
+test('Mol novo: com rede lenta, começar o treino não pergunta se quer retomar ele mesmo', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('__mol_e2e_latency', '1200'));
+  await page.goto('/v3/#/treino');
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await expect(page.getByRole('button', { name: 'Concluir série 1' })).toBeVisible();
+  await page.waitForTimeout(1800);
+  await expect(page.getByRole('dialog', { name: 'Retomar treino?' })).toHaveCount(0);
+});
+
+test('Mol novo: Começar antes de a conta responder retoma o treino interrompido, sem apagar as séries', async ({ page }) => {
+  await page.goto('/v3/#/treino');
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await page.getByLabel(/Carga em kg da série 1/).fill('93');
+  await page.getByLabel(/Repetições da série 1/).fill('7');
+  await page.getByRole('button', { name: 'Concluir série 1' }).click();
+  await expect.poll(() => page.evaluate(() => Object.entries(localStorage).find(([key]) => key.startsWith('mol-workout-draft-'))?.[1] || '')).toContain('93');
+  await page.evaluate(() => localStorage.setItem('__mol_e2e_latency', '1500'));
+  await page.goto('/v3/?novo=1#/treino');
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await expect(page.getByLabel(/Carga em kg da série 1/)).toHaveValue('93');
+  await expect(page.getByRole('button', { name: /série 1$/ }).and(page.locator('[aria-pressed="true"]'))).toBeVisible();
+});
