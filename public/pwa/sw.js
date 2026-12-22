@@ -1,77 +1,67 @@
-const CACHE_VERSION = 'mol-app-shell-v9';
-const SHELL_URLS = [
-  '/',
-  '/index.html',
-  '/pages/login.html',
-  '/pages/treino.html',
-  '/pages/dieta.html',
-  '/pages/perfil.html',
-  '/pages/historico.html',
-  '/pages/progresso.html',
-  '/pages/evolucao.html',
-  '/pages/configuracoes.html',
-  '/pages/dados-pessoais.html',
-  '/pages/boas-vindas.html',
-  '/pages/assistente.html',
-  '/assets/pets/moldrian/feliz-avatar.webp',
-  '/assets/pets/marlo/feliz-avatar.webp',
-  '/css/style.css',
-  '/css/tailwind.css',
-  '/theme-bootstrap.js',
-  '/assets/mol-mark.svg'
-];
+// VERSION e PRECACHE são preenchidos no build (vite.config.js): cada deploy guarda o Mol novo inteiro, página e
+// scripts da mesma versão, para abrir sem internet e nunca misturar página de uma versão com script de outra.
+const VERSION = 'dev';
+const PRECACHE = [];
+const CACHE = `mol-app-${VERSION}`;
+const PETS = 'mol-pets-v1';
+const SHELL = '/v3/';
+const NETWORK_WAIT_MS = 1500;
+
+// Toque no aviso abre o app.
+importScripts('/notification-sw.js');
 
 self.addEventListener('install', event => {
-  self.skipWaiting();
+  // addAll é tudo ou nada: com um arquivo faltando, a versão anterior continua valendo.
   event.waitUntil(
-    caches.open(CACHE_VERSION)
-      .then(cache => Promise.allSettled(SHELL_URLS.map(url => cache.add(url))))
-      .catch(() => undefined)
+    caches.open(CACHE)
+      .then(cache => cache.addAll([new Request(SHELL, { cache: 'reload' }), ...PRECACHE]))
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    Promise.all([
-      caches.keys().then(names => Promise.all(names.filter(name => name !== CACHE_VERSION).map(name => caches.delete(name)))),
-      self.clients.claim()
-    ])
-  );
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    // Fica também a versão anterior: o app que já estava aberto ainda pode pedir um script dela.
+    const keep = [CACHE, PETS, ...names.filter(name => name.startsWith('mol-app-') && !name.startsWith('mol-app-shell-')).slice(-2)];
+    await Promise.all(names.filter(name => !keep.includes(name)).map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
 });
 
-async function cacheFirst(request) {
-  const cached = await caches.match(request);
-  if (cached) return cached;
+async function cached(request) {
+  return (await (await caches.open(CACHE)).match(request)) || caches.match(request);
+}
+
+async function cacheFirst(request, cacheName) {
+  const hit = await cached(request);
+  if (hit) return hit;
   const response = await fetch(request);
   if (response.ok) {
-    const cache = await caches.open(CACHE_VERSION);
-    cache.put(request, response.clone());
+    const copy = response.clone();
+    // Sem espaço no aparelho a tela abre do mesmo jeito, só não fica guardada.
+    caches.open(cacheName).then(cache => cache.put(request, copy)).catch(() => undefined);
   }
   return response;
 }
 
-// Abre na hora com a página em cache e atualiza a cópia em segundo plano (vale na próxima abertura).
-async function staleWhileRevalidateNavigation(request, event) {
-  const cached = await caches.match(request);
-  const refresh = fetch(request).then(async response => {
-    if (response.ok) (await caches.open(CACHE_VERSION)).put(request, response.clone());
-    return response;
-  });
-  if (!cached) return refresh.catch(() => caches.match('/index.html'));
-  event.waitUntil(refresh.catch(() => undefined));
-  return cached;
+// Abrir o app: a versão do ar primeiro; sem internet ou com rede lenta, abre a guardada.
+async function page(request) {
+  const network = fetch(request);
+  const fast = await Promise.race([network.catch(() => null), new Promise(resolve => setTimeout(resolve, NETWORK_WAIT_MS, null))]);
+  return fast || (await cached(SHELL)) || network;
 }
 
 self.addEventListener('fetch', event => {
   const { request } = event;
-  if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== location.origin) return;
+  // /__/ é o login do Google (Firebase): nunca passa pelo cache.
+  if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/__/')) return;
   if (request.mode === 'navigate') {
-    event.respondWith(staleWhileRevalidateNavigation(request, event));
+    // Fora do Mol novo (login por link, admin), rede lenta não troca a página pedida; só a falta de internet.
+    const isApp = url.pathname === '/' || url.pathname === SHELL;
+    event.respondWith(isApp ? page(request) : fetch(request).catch(async error => (await cached(SHELL)) || Promise.reject(error)));
     return;
   }
-  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/css/') || url.pathname.startsWith('/vendor/') || url.pathname.endsWith('.js') || url.pathname.endsWith('.svg')) {
-    event.respondWith(cacheFirst(request));
-  }
+  if (url.pathname.startsWith('/assets/')) event.respondWith(cacheFirst(request, url.pathname.startsWith('/assets/pets/') ? PETS : CACHE));
 });

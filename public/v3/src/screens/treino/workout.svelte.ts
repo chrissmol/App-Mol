@@ -4,11 +4,12 @@
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { getDb } from '../../../../js/config/firebase-config.js';
 import { withTimeout } from '../../../../js/utils/timeout.js';
-import { getLocalItem, removeLocalItems, removeSessionItems, setLocalItem } from '../../../../js/utils/storage.js';
+import { getLocalItem, removeLocalItems, setLocalItem } from '../../../../js/utils/storage.js';
 import { clearWorkoutDraftRemote, pullWorkoutDraft, pushWorkoutDraft } from '../../../../js/utils/workout-draft-sync.js';
 import { flushPendingSessions, queueSession } from '../../../../js/utils/pending-sessions.js';
 import { notify } from '../../../../js/utils/reminders.js';
 import { getPet } from '../../../../js/utils/pet.js';
+import { clearCaches } from '../voce/data';
 import { plural } from '../../../../js/utils/plural.js';
 import { bibliotecaDeExercicios } from '../../../../js/data/exercicios-data.js';
 import { WORKOUT_TEMPLATES } from '../../../../js/modules/workout-templates.js';
@@ -552,6 +553,7 @@ export class WorkoutState {
   async sendPending() {
     if (!navigator.onLine) return;
     const sent = await flushPendingSessions(this.uid, (entry: Parameters<WorkoutState['record']>[0]) => this.record(entry));
+    if (sent) clearCaches(this.uid);
     if (sent) toast(`${plural(sent, 'treino pendente enviado', 'treinos pendentes enviados')}.`);
   }
 
@@ -579,7 +581,7 @@ export class WorkoutState {
         if (!queueSession({ ...record, concluidoEm: new Date().toISOString() })) throw new Error('Fila offline indisponível.');
         toast('Sem conexão: treino salvo no aparelho e enviado quando a internet voltar.');
       }
-      removeSessionItems(`mol-progress-cache-${this.uid}`, `mol-history-cache-${this.uid}`, `mol-profile-cache-${this.uid}`);
+      clearCaches(this.uid);
       const records = sessionRecords(snapshot, this.history);
       this.summary = {
         name: routine.nome, groups: [...new Set(snapshot.filter(exercise => exercise.series.some(set => set.concluida) && exercise.grupo).map(exercise => exercise.grupo))],

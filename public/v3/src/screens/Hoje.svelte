@@ -2,7 +2,7 @@
   import type { User } from 'firebase/auth';
   import PageHeader from '../lib/PageHeader.svelte';
   import Icon from '../lib/Icon.svelte';
-  import { loadToday, loadSessions } from '../lib/data';
+  import { cachedToday, loadToday, type TodayView } from '../lib/data';
   import Boneco from '../lib/Boneco.svelte';
   import { volumeByMuscleZone } from '../../../js/modules/workout-analytics.js';
   import { muscleMapLegendEntries } from '../../../js/modules/muscle-map.js';
@@ -16,8 +16,17 @@
 
   let { user }: { user: User } = $props();
   const firstName = $derived((user.displayName || '').split(' ')[0]);
-  // Dia e treinos chegam juntos: um carregamento só, sem o card dos músculos aparecer depois.
-  const today = $derived(Promise.all([loadToday(user.uid), loadSessions(user.uid).catch(() => null)]));
+  // Abre na hora com o último Hoje deste aparelho e atualiza por baixo. Dia e treinos chegam juntos, num carregamento só.
+  // svelte-ignore state_referenced_locally (cache só serve para a primeira pintura)
+  let today = $state.raw<TodayView | null>(cachedToday(user.uid));
+  let failed = $state(false);
+  $effect(() => {
+    let alive = true;
+    loadToday(user.uid)
+      .then(value => { if (alive) today = value.sessions || !today ? value : { ...value, sessions: today.sessions }; })
+      .catch(error => { console.warn('Hoje não atualizado agora:', error.message); failed = true; });
+    return () => { alive = false; };
+  });
   let days = $state(7);
   // Treino em andamento (neste app ou no antigo, mesmo rascunho): o cartão vira "Continuar".
   const live = $derived(currentWorkout()?.session ? true : Boolean(activeWorkoutFrom(getLocalItem(`mol-workout-draft-${user.uid}`))));
@@ -26,9 +35,8 @@
 
 <PageHeader title={firstName ? `Olá, ${firstName}` : 'Hoje'} />
 
-{#await today}
-  <div class="skeleton" role="status" aria-label="Carregando o seu dia"><div></div><div></div><div></div></div>
-{:then [day, list]}
+{#if today}
+  {@const { day, sessions: list } = today}
   {@const done = list ? workoutOnDay(list) : ''}
   <div class="grid">
     {#if modules.treino}
@@ -95,9 +103,11 @@
     </section>
     {/if}
   </div>
-{:catch}
+{:else if failed}
   <p class="card" role="alert">Não deu para carregar o seu dia. Confira a internet e abra de novo.</p>
-{/await}
+{:else}
+  <div class="skeleton" role="status" aria-label="Carregando o seu dia"><div></div><div></div><div></div></div>
+{/if}
 
 <style>
   .grid { display: grid; gap: var(--gutter-md); }
