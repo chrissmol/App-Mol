@@ -14,7 +14,8 @@
   // svelte-ignore state_referenced_locally (recentes de quando a folha abriu)
   const recent = diet.recentFoods();
   const results = $derived(term.trim() ? searchFoodCatalog(term.trim().toLocaleLowerCase('pt-BR')) as Food[] : searchFoodCatalog('') as Food[]);
-  const per100 = (food: { kcal100: number; proteina100?: number; carbo100?: number; gordura100?: number }) => `${food.kcal100} kcal · P ${food.proteina100 ?? '?'} · C ${food.carbo100 ?? '?'} · G ${food.gordura100 ?? '?'} por 100 g`;
+  const gram = (value?: number) => value?.toLocaleString('pt-BR') ?? '?';
+  const per100 = (food: { kcal100: number; proteina100?: number; carbo100?: number; gordura100?: number }) => `${kcal(food.kcal100)} kcal · P ${gram(food.proteina100)} · C ${gram(food.carbo100)} · G ${gram(food.gordura100)} por 100 g`;
 
   // Produtos do mercado (Open Food Facts, pelo Worker), com espera curta enquanto digita.
   $effect(() => {
@@ -93,9 +94,6 @@
 </Sheet>
 
 <style>
-  .search { display: flex; align-items: center; gap: var(--gutter-sm); min-height: 44px; padding: 0 var(--gutter-md); border-radius: var(--r); background: var(--outline-variant); color: var(--on-surface-variant); }
-  .search input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; color: var(--on-surface); outline: none; }
-  .search:focus-within { outline: 3px solid var(--primary-text); outline-offset: 2px; }
   .link { color: var(--primary-text); }
   .spaced { margin-top: var(--gutter-md); }
 </style>

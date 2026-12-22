@@ -125,15 +125,14 @@
 
 <style>
   .routines > div { min-height: 64px; }
-  .actions { display: grid; gap: var(--gutter-sm); }
+  .search { margin-bottom: var(--gutter-md); }
+  .actions { display: grid; gap: var(--gutter-md); }
   .actions + .card { margin-top: var(--gutter-md); }
   .live { display: flex; align-items: center; gap: var(--gutter-md); margin-bottom: var(--gutter-md); text-decoration: none; color: inherit; }
   .live .stack { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .live .time { font-weight: 600; color: var(--primary-text); }
   .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--primary-text); animation: pulse 1.6s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: 0.3; } }
-  .search { display: flex; align-items: center; gap: var(--gutter-sm); min-height: 44px; padding: 0 var(--gutter-md); margin-bottom: var(--gutter-md); border-radius: var(--r); background: var(--card); box-shadow: var(--shadow-card); color: var(--on-surface-variant); }
-  .search input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; outline: none; color: var(--on-surface); }
   .routine { display: flex; align-items: center; gap: var(--gutter-xs); padding-right: var(--gutter-sm); }
   .group > li.routine + li.routine { margin-left: var(--gutter-lg); }
   .group > li.routine + li.routine .info { padding-left: 0; }

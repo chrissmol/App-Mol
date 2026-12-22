@@ -114,7 +114,7 @@
             {#each CHECKIN_OPTIONS as group (group.key)}
               <div class="segment" role="group" aria-label={group.title}>
                 <small>{group.title}</small>
-                <div>
+                <div class="segmented wide">
                   {#each group.options as [label, value] (label)}
                     <button type="button" aria-pressed={answered(group.key) && checkin(group.key) === value} onclick={() => workout.answerCheckin(group.key as keyof Checkin, value as number)}>{label}</button>
                   {/each}
@@ -196,14 +196,14 @@
 
 <style>
   .layout { display: grid; gap: var(--gutter-md); }
-  .side, .main { display: grid; gap: var(--gutter-md); align-content: start; }
+  .side, .main { --gap: var(--gutter-md); display: grid; gap: var(--gap); align-content: start; }
   .exercises { display: grid; gap: var(--gutter-md); }
   .stats { display: grid; grid-template-columns: 1fr; gap: var(--gutter-md); }
   .numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter-sm); }
   .numbers div { display: grid; gap: 2px; }
   .numbers small, .segment small { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--on-surface-variant); }
   .numbers strong { font-size: 1.125rem; font-weight: 700; white-space: nowrap; }
-  .stats .btn-secondary { background: var(--surface); box-shadow: none; }
+  .stats .btn-secondary { background: var(--fill); box-shadow: none; }
   .stats :global(.boneco) { width: 100%; max-width: 300px; }
   .stats p { margin: 0; }
   progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 3px; background: var(--outline); overflow: hidden; }
@@ -211,9 +211,8 @@
   progress::-webkit-progress-value { background: var(--primary-text); border-radius: 3px; transition: width 300ms var(--ease); }
   progress::-moz-progress-bar { background: var(--primary-text); }
   .session-actions { display: grid; grid-template-columns: 1fr auto; gap: var(--gutter-sm); }
-  .toggle { min-height: 50px; padding: 0 var(--gutter-md); border: 0; border-radius: var(--r); background: var(--surface); font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .toggle { min-height: 50px; padding: 0 var(--gutter-md); border: 0; border-radius: var(--r); background: var(--fill); font-weight: 600; white-space: nowrap; cursor: pointer; }
   .toggle[aria-pressed='true'] { background: var(--primary-tint); color: var(--on-primary-tint); }
-  .checkin[open] { display: grid; gap: var(--gutter-md); }
   summary { list-style: none; cursor: pointer; }
   summary::-webkit-details-marker { display: none; }
   summary :global(svg) { flex: none; color: var(--on-surface-variant); transition: transform 200ms var(--ease); }
@@ -222,18 +221,14 @@
   .checkin-head > span { display: grid; gap: 2px; }
   .checkin-head strong { font-size: 1.0625rem; font-weight: 600; }
   .checkin-head .muted { font-size: 0.8125rem; }
-  .checkin .skip { justify-self: center; }
+  .checkin .skip { display: flex; margin: var(--gutter-sm) auto 0; }
   .map summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--primary-text); font-weight: 600; }
   .map[open] summary { margin-bottom: var(--gutter-sm); }
   .ready h2 { margin: 0; }
   .ready p { margin: 2px 0 0; }
-  .segment { display: grid; gap: var(--gutter-xs); }
-  .segment div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; border-radius: var(--r); background: var(--surface); }
-  .segment button { min-height: 44px; border: 0; border-radius: calc(var(--r) - 2px); background: none; font-weight: 500; cursor: pointer; }
-  .segment button[aria-pressed='true'] { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; color: var(--primary-text); }
+  .segment { display: grid; gap: var(--gutter-xs); margin-top: var(--gutter-md); }
   .ready { display: grid; gap: var(--gutter-md); }
   .save { margin-top: var(--gutter-md); }
-  .side .section-title { margin-top: var(--gutter-md); }
   .empty p { margin: 0 0 var(--gutter-xs); }
   .discard { justify-self: center; }
   .info { margin: 0; line-height: 1.5; }

@@ -270,7 +270,8 @@ test.describe('Mol novo no tamanho de celular', () => {
     const done = page.getByRole('button', { name: 'Concluir série 1' });
     await done.evaluate(el => el.scrollIntoView({ block: 'center' }));
     const before = (await done.boundingBox()).y;
-    await done.click();
+    // Clique direto: o do Playwright às vezes rola a página antes de tocar e estraga a medida.
+    await done.evaluate(el => el.click());
     await expect(page.locator('.bar .dock')).toBeVisible();
     // A série tocada continua sob o dedo quando a faixa aparece.
     expect(Math.abs((await done.boundingBox()).y - before)).toBeLessThanOrEqual(4);

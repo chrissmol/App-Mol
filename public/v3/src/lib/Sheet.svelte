@@ -39,6 +39,7 @@
   @media (min-width: 1024px) {
     dialog { margin: auto; max-width: 600px; }
     .sheet { border-radius: var(--r-xl); }
+    .body { border-radius: 0 0 var(--r-xl) var(--r-xl); }
     dialog[open] .sheet { animation: pop 220ms var(--ease-sheet); }
     @keyframes pop { from { opacity: 0; transform: scale(0.96); } }
   }

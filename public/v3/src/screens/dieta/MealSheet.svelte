@@ -95,7 +95,7 @@
 </Sheet>
 
 <style>
-  .lead { margin: 0 0 var(--gutter-md); color: var(--primary-text); font-weight: 600; }
+  .lead { margin: 0 0 var(--gutter-md); color: var(--on-surface-variant); font-weight: 600; }
   .macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter-sm); margin-bottom: var(--gutter-md); }
   .macros span { display: grid; gap: 2px; padding: var(--gutter-sm) var(--gutter-md); border-radius: var(--r); background: var(--card); font-size: 0.8125rem; color: var(--on-surface-variant); }
   .macros strong { font-size: 1.0625rem; color: var(--on-surface); }

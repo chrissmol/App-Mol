@@ -352,10 +352,11 @@
   .intro { max-width: 46ch; color: var(--on-surface-variant); }
   .intro :global(p) { margin: 0; }
   .suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gutter-sm); max-width: 640px; }
-  .suggestions button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--outline); border-radius: 9999px; background: var(--card); color: var(--on-surface); font-size: 0.9375rem; text-align: left; cursor: pointer; transition: transform 150ms var(--ease); }
+  .suggestions button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--outline); border-radius: 22px; background: var(--card); color: var(--on-surface); font-size: 0.9375rem; text-align: center; text-wrap: balance; cursor: pointer; transition: transform 150ms var(--ease); }
   .suggestions button:active { transform: scale(0.97); }
   .disclaimer { margin: 0; max-width: 40ch; font-size: 0.75rem; color: var(--on-surface-variant); }
-  .composer { position: sticky; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gutter-xs); margin-top: auto; padding: var(--gutter-sm) 0 var(--gutter-xs); background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+  /* Fundo cheio até a borda de baixo: o texto da conversa não aparece por trás nem por baixo da caixa. */
+  .composer { position: sticky; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gutter-xs); margin-top: auto; padding: var(--gutter-sm) 0 var(--gutter-xs); background: linear-gradient(transparent, var(--surface) var(--gutter-sm)); box-shadow: 0 calc(var(--gutter-xl) + env(safe-area-inset-bottom)) 0 var(--surface); }
   /* Na tela cheia do celular a caixa deixa livre o canto do botão flutuante. */
   @media (max-width: 1023px) { .page .composer { padding-bottom: calc(var(--gutter-md) + env(safe-area-inset-bottom)); } }
   .attachment { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 9999px; background: var(--card); font-size: 0.9375rem; justify-self: start; max-width: 100%; }

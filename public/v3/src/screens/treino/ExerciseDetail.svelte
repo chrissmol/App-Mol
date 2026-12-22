@@ -52,7 +52,7 @@
 </Sheet>
 
 <style>
-  .eyebrow { margin: 0; color: var(--primary-text); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; }
+  .eyebrow { margin: 0 var(--gutter-lg); color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; }
   .chart { margin-top: var(--gutter-md); color: var(--primary-text); }
   .chart h3 { margin: 0; font-size: 0.9375rem; font-weight: 600; color: var(--on-surface); }
   .chart p { margin: 4px 0; }

@@ -43,7 +43,7 @@
   header { display: grid; justify-items: center; gap: var(--gutter-xs); text-align: center; }
   .badge { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: var(--gutter-sm); border-radius: 16px; background: var(--primary-tint); color: var(--primary-text); }
   h1 { margin: 0; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.4px; }
-  header p { margin: 0; font-size: 1rem; }
+  header p { margin: 0; font-size: 1rem; line-height: 1.375rem; }
   .row { cursor: default; gap: var(--gutter-md); }
   .row :global(svg) { flex: none; color: var(--primary-text); }
   .note { margin: 0; font-size: 0.8125rem; line-height: 1.125rem; text-align: center; }

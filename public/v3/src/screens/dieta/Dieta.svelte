@@ -110,7 +110,7 @@
     <button class="btn-text" type="button" onclick={() => { diet.status = 'loading'; void diet.load(); }}>Tentar de novo</button>
   </section>
 {:else}
-  <div class="days" role="group" aria-label="Dia do plano">
+  <div class="days segmented wide" role="group" aria-label="Dia do plano">
     {#each DAY_LABELS as label, index (label)}
       <button type="button" aria-pressed={day === index} onclick={() => { day = index; }}>
         <span>{label}</span>{#if index === now.getDay()}<span class="dot" aria-label="hoje"></span>{/if}
@@ -131,7 +131,7 @@
           <div>
             <p class="big num">{kcal(totals.kcal)} <span class="unit">kcal</span></p>
             <p class="muted num">
-              {kcal(Math.abs(left))} {left >= 0 ? 'faltam' : 'acima'} da meta de {kcal(diet.goals.kcal)}
+              {left >= 0 ? `Faltam ${kcal(left)} de ${kcal(diet.goals.kcal)}` : `${kcal(-left)} acima da meta de ${kcal(diet.goals.kcal)}`}
               {#if consumedView}<br />Planejado: {kcal(planned.kcal)} kcal{/if}
             </p>
           </div>
@@ -155,7 +155,7 @@
         <section class="card water" aria-labelledby="dieta-agua">
           <div>
             <h2 id="dieta-agua">Água</h2>
-            <p class="num"><strong>{liters(diet.diary.aguaMl)} L</strong> <span class="muted">de {liters(diet.waterGoal)} L · {plural(Math.round(diet.diary.aguaMl / DIARY_LIMITS.waterStep), 'copo', 'copos')}</span></p>
+            <p class="num"><strong>{liters(diet.diary.aguaMl)} L</strong> <span class="muted">de {liters(diet.waterGoal)} L</span></p><p class="muted num">{plural(Math.round(diet.diary.aguaMl / DIARY_LIMITS.waterStep), 'copo', 'copos')}</p>
           </div>
           <div class="stepper">
             <button type="button" aria-label="Tirar um copo de água" disabled={!diet.diary.aguaMl} onclick={() => water(-1)}><Icon name="Minus" size={20} /></button>
@@ -262,17 +262,11 @@
 {/if}
 
 <style>
-  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 2px; margin-bottom: var(--gutter-md); background: var(--outline-variant); border-radius: var(--r); }
-  .days button {
-    position: relative; min-height: 44px; border: 0; border-radius: 10px; background: none; cursor: pointer;
-    font-size: 0.9375rem; color: var(--on-surface-variant); display: grid; place-items: center;
-  }
-  .days button[aria-pressed='true'] { background: var(--card); color: var(--on-surface); font-weight: 600; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+  .days { margin-bottom: var(--gutter-md); }
+  .days button { position: relative; }
   .dot { position: absolute; bottom: 5px; width: 4px; height: 4px; border-radius: 9999px; background: var(--primary-text); }
 
-  .columns, .col { display: grid; gap: var(--gutter-md); align-content: start; }
-  .col > .section-title { margin-top: var(--gutter-md); margin-bottom: 0; }
-  .col > .section-title:first-child { margin-top: 0; }
+  .columns, .col { --gap: var(--gutter-md); display: grid; gap: var(--gap); align-content: start; }
   .big { margin: 0; font-size: 1.75rem; font-weight: 700; line-height: 2.125rem; }
   .unit { font-size: 1rem; font-weight: 500; color: var(--on-surface-variant); }
   .ring-row { display: flex; align-items: center; gap: var(--gutter-lg); }
@@ -291,7 +285,7 @@
   h2 { display: flex; align-items: center; gap: var(--gutter-xs); }
 
   .water { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-md); }
-  .water p { margin: 0; }
+  .water p { margin: 0; text-wrap: balance; }
   .stepper { display: flex; gap: var(--gutter-sm); flex: none; }
   .stepper button { width: 44px; height: 44px; border-radius: 9999px; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--outline-variant); color: var(--on-surface); }
   .stepper button:last-child { background: var(--primary-tint); color: var(--primary-text); }
@@ -313,6 +307,7 @@
   .center { text-align: center; margin: 0; }
 
   @media (min-width: 1024px) {
+    .col > .section-title:first-child { margin-top: 0; }
     .columns { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--section); align-items: start; }
     .columns > .col:first-child { position: sticky; top: var(--gutter-xl); }
   }
