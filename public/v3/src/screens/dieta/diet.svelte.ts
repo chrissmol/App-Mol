@@ -1,12 +1,14 @@
 // Estado da Dieta no Mol novo: mesmas coleções (dietas, diario, users, pesos, sessoes) e regras do app atual.
-import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { getDb } from '../../../../js/config/firebase-config.js';
-import { withTimeout } from '../../../../js/utils/timeout.js';
+import { saveOnline, withTimeout } from '../../../../js/utils/timeout.js';
 import { getLocalItem, setLocalItem } from '../../../../js/utils/storage.js';
 import { normalizeDietMeals, normalizeFastingSettings } from '../../../../js/modules/nutrition.js';
-import { dayKey, diaryDocId, normalizeDiary, rememberFood, waterGoalMl, workoutOnDay } from '../../../../js/modules/food-diary.js';
+import { flushDiary, hasPendingDiary, recordDiaryChange, withPendingDiary } from '../../../../js/utils/diary-sync.js';
+import { applyDiaryChange, dayKey, diaryChange, diaryDocId, normalizeDiary, rememberFood, waterGoalMl, workoutOnDay } from '../../../../js/modules/food-diary.js';
 import { recentWeightTrend } from '../../../../js/modules/dashboard-analytics.js';
 import { toast } from '../../lib/overlay.svelte';
+import { recentSessions, recentWeights } from '../voce/data';
 
 export interface Food { id: string; nome: string; gramas: number; kcal100: number; proteina100: number; carbo100: number; gordura100: number; quantidade?: number; unidade?: string; gramasUnidade?: number }
 export interface Meal { id: string; nome: string; hora: string; diasSemana?: number[]; observacao?: string; alimentos: Food[]; opcoes?: unknown }
@@ -39,6 +41,7 @@ export class DietState {
   workoutToday = $state('');
   private diaryKey = dayKey();
   private diaryVersion = 0;
+  private diaryReadAt = 0;
 
   constructor(uid: string) { this.uid = uid; }
 
@@ -92,27 +95,44 @@ export class DietState {
     this.status = 'ready';
   }
 
-  async loadDiary() {
-    this.diaryKey = dayKey();
+  /** Lê o diário de hoje. `full: false` (voltar à tela) não relê pesos e treinos, a não ser que o dia tenha virado. */
+  async loadDiary(full = true) {
+    const newDay = dayKey() !== this.diaryKey;
+    if (newDay) { this.diaryKey = dayKey(); this.diary = normalizeDiary(); this.workoutToday = ''; }
+    full ||= newDay;
+    this.diaryReadAt = Date.now();
+    const key = this.diaryKey;
     const db = await getDb();
     const version = this.diaryVersion;
+    const none = Promise.resolve(null);
     try {
       const [snapshot, weights, sessions] = await Promise.all([
-        withTimeout(getDoc(doc(db, 'diario', diaryDocId(this.uid, this.diaryKey))), 'O diário'),
-        withTimeout(getDocs(query(collection(db, 'pesos'), where('userId', '==', this.uid))), 'Os pesos').catch(() => null),
-        withTimeout(getDocs(query(collection(db, 'sessoes'), where('userId', '==', this.uid))), 'O histórico').catch(() => null),
+        withTimeout(getDoc(doc(db, 'diario', diaryDocId(this.uid, key))), 'O diário'),
+        full ? recentWeights(this.uid).catch(() => null) : none,
+        full ? recentSessions(this.uid).catch(() => null) : none,
       ]);
-      if (sessions) this.workoutToday = workoutOnDay(sessions.docs.map((item: { data: () => unknown }) => item.data()), this.diaryKey);
+      if (sessions) this.workoutToday = workoutOnDay(sessions, key);
       // Se a pessoa já registrou algo enquanto carregava, a gravação dela vale mais que a leitura antiga.
-      if (version === this.diaryVersion) this.diary = normalizeDiary(snapshot.data());
+      if (version === this.diaryVersion) this.diary = withPendingDiary(this.uid, key, snapshot.data());
       if (weights) {
         this.weightsLoaded = true;
-        this.lastKg = recentWeightTrend(weights.docs.map((item: { data: () => unknown }) => item.data())).last?.pesoKg ?? null;
+        this.lastKg = recentWeightTrend(weights).last?.pesoKg ?? null;
         this.waterGoal = waterGoalMl(this.lastKg ?? this.profileKg);
       }
       this.diaryReady = true;
       this.writeDiaryCache();
     } catch (error) { console.warn('Diário não carregado:', (error as Error).message); }
+  }
+
+  /** Com a tela aberta: vira o dia à meia-noite, relê ao voltar para o app e envia o que ficou guardado quando a internet volta. */
+  watch() {
+    const refresh = () => { if (!document.hidden && (dayKey() !== this.diaryKey || Date.now() - this.diaryReadAt > 60_000)) void this.loadDiary(false); };
+    const midnight = setInterval(() => { if (dayKey() !== this.diaryKey) refresh(); }, 30_000);
+    const send = () => { flushDiary(this.uid).then(() => this.loadDiary(false)).catch((error: Error) => console.warn('Diário guardado no aparelho:', error.message)); };
+    document.addEventListener('visibilitychange', refresh);
+    addEventListener('online', send);
+    if (hasPendingDiary(this.uid)) send();
+    return () => { clearInterval(midnight); document.removeEventListener('visibilitychange', refresh); removeEventListener('online', send); };
   }
 
   private writeDiaryCache() {
@@ -126,33 +146,37 @@ export class DietState {
   /** Grava a dieta inteira; só troca a tela se gravou. */
   async persist(meals: Meal[], fasting = this.fasting) {
     try {
-      await setDoc(doc(await getDb(), 'dietas', this.uid), { userId: this.uid, refeicoes: normalizeDietMeals(meals), jejum: normalizeFastingSettings(fasting), atualizadoEm: serverTimestamp() });
+      const reference = doc(await getDb(), 'dietas', this.uid);
+      await saveOnline(() => setDoc(reference, { userId: this.uid, refeicoes: normalizeDietMeals(meals), jejum: normalizeFastingSettings(fasting), atualizadoEm: serverTimestamp() }));
       this.meals = normalizeDietMeals(meals);
       this.fasting = normalizeFastingSettings(fasting);
       this.writeCache();
       return true;
     } catch (error) {
       console.error('Dieta não salva:', error);
-      toast((error as { code?: string }).code === 'permission-denied' ? 'A dieta passou dos limites permitidos.' : 'Não foi possível salvar a dieta.');
+      toast((error as { code?: string }).code === 'permission-denied' ? 'A dieta passou dos limites permitidos.' : !navigator.onLine ? 'Sem internet: a dieta não foi salva.' : 'Não foi possível salvar a dieta.');
       return false;
     }
   }
 
-  /** Grava o diário do dia; a tela muda na hora e volta atrás se falhar. */
+  /** Grava o que mudou no diário; a tela muda na hora e, sem internet, a mudança espera no aparelho. */
   async saveDiary(next: Diary, message = '') {
-    if (dayKey() !== this.diaryKey) { this.diary = normalizeDiary(); this.diaryKey = dayKey(); }
-    const previous = this.diary;
-    this.diary = normalizeDiary(next);
+    const before = this.diary;
+    // O dia virou com a tela aberta: só o que entrou agora vai para hoje, não o diário de ontem inteiro.
+    if (dayKey() !== this.diaryKey) { this.diaryKey = dayKey(); this.diary = normalizeDiary(); }
+    this.diary = applyDiaryChange(this.diary, diaryChange(before, next));
     const version = ++this.diaryVersion;
+    this.writeDiaryCache();
     try {
-      await setDoc(doc(await getDb(), 'diario', diaryDocId(this.uid, this.diaryKey)), { userId: this.uid, data: this.diaryKey, ...this.diary, atualizadoEm: serverTimestamp() });
-      this.writeDiaryCache();
-      if (message) toast(message);
+      const { saved, diary } = await recordDiaryChange(this.uid, before, next);
+      // O que voltou da conta já inclui o que outro aparelho registrou.
+      if (diary && version === this.diaryVersion) { this.diary = diary; this.diaryVersion++; this.writeDiaryCache(); }
+      if (!saved) toast('Sem internet: guardado no aparelho e enviado quando a conexão voltar.');
+      else if (message) toast(message);
       return true;
     } catch (error) {
       console.error('Diário não salvo:', error);
-      // Só volta atrás se nada mudou depois; senão a próxima gravação já leva o estado certo.
-      if (version === this.diaryVersion) this.diary = previous;
+      void this.loadDiary(false);
       toast('Não foi possível salvar no diário. Tente de novo.');
       return false;
     }

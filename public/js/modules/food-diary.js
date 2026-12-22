@@ -81,6 +81,20 @@ export const removeItem = (diary, itemId) => {
   return { ...current, itens: current.itens.filter(item => item.id !== itemId) };
 };
 
+/** O que mudou de um diário para outro. Gravar só a diferença não apaga o que outro aparelho registrou. */
+export function diaryChange(before, after) {
+  const from = normalizeDiary(before); const to = normalizeDiary(after);
+  const has = (list, item) => list.some(entry => entry.id === item.id);
+  return { added: to.itens.filter(item => !has(from.itens, item)), removed: from.itens.filter(item => !has(to.itens, item)).map(item => item.id), water: to.aguaMl - from.aguaMl };
+}
+
+/** Aplica a diferença; repetir a mesma mudança não duplica alimento nem refeição já marcada. */
+export function applyDiaryChange(diary, { added, removed, water }) {
+  const current = normalizeDiary(diary);
+  const known = item => current.itens.some(entry => entry.id === item.id || (item.refeicaoId && entry.refeicaoId === item.refeicaoId && !removed.includes(entry.id)));
+  return normalizeDiary({ itens: [...current.itens.filter(item => !removed.includes(item.id)), ...added.filter(item => !known(item))], aguaMl: Math.max(0, current.aguaMl + water) });
+}
+
 export function changeWater(diary, deltaMl) {
   const current = normalizeDiary(diary);
   return { ...current, aguaMl: number(current.aguaMl + deltaMl, DIARY_LIMITS.waterMl) };

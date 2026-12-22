@@ -15,7 +15,7 @@
   // svelte-ignore state_referenced_locally (idem)
   const history = [...(workout.history.get(name) || [])].slice(0, 6).reverse();
   // O gráfico usa a 1RM estimada: mostra a evolução real mesmo variando carga e repetições.
-  const loads = history.map(item => item.kg * (1 + item.reps / 30));
+  const loads = history.map(item => item.best || item.kg * (1 + Math.min(item.reps, 15) / 30));
   const max = Math.max(...loads, 1);
   const points = loads.map((load, index) => `${index * (100 / Math.max(loads.length - 1, 1))},${40 - (load / max) * 34}`).join(' ');
   const best = Math.max(0, ...loads);

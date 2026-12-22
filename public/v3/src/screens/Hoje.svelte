@@ -44,8 +44,10 @@
   function drink(day: Today) {
     queue = queue.then(async () => {
       const before = water ?? day.waterMl;
-      water = await addWater(user.uid);
-      toast(before < day.waterGoalMl && water >= day.waterGoalMl ? getPet().lines.waterGoal : 'Copo de água somado (250 ml).');
+      const { ml, saved } = await addWater(user.uid);
+      water = ml;
+      if (!saved) toast('Sem internet: guardado no aparelho e enviado quando a conexão voltar.');
+      else toast(before < day.waterGoalMl && ml >= day.waterGoalMl ? getPet().lines.waterGoal : 'Copo de água somado (250 ml).');
     }).catch(error => { console.error('Água não salva:', error); toast('Não foi possível somar a água. Tente de novo.'); });
   }
   const ring = (eaten: number, goal: number) => Math.min(100, (eaten / goal) * 100);

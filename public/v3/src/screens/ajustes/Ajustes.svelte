@@ -148,7 +148,7 @@
     location.replace('/v3/');
   }
   async function removeAccount() {
-    if (!await confirmAction({ title: 'Excluir conta?', message: 'Perfil, treinos, sessões, pesos e dieta serão apagados para sempre.', confirmText: 'Excluir', danger: true })) return;
+    if (!await confirmAction({ title: 'Excluir conta?', message: 'Perfil, treinos, sessões, pesos, dieta e diário serão apagados para sempre.', confirmText: 'Excluir', danger: true })) return;
     busy = 'delete';
     try {
       await reauthenticate(user, askPassword);

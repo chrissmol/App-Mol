@@ -416,7 +416,7 @@ $('save-measures').onclick = async () => {
   const button = $('save-measures');
   setButtonLoading(button, true);
   try {
-    await setDoc(doc(db, 'users', currentUser.uid), { medidasHistorico: [...history, record].slice(-50) }, { merge: true });
+    await setDoc(doc(db, 'users', currentUser.uid), { medidasHistorico: [...history, record].slice(-500) }, { merge: true });
     await load();
     showToast('Medidas registradas.', 'success');
   } catch { showToast('Não foi possível registrar as medidas.'); }

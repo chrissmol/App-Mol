@@ -1,3 +1,5 @@
+import { dayKey } from './evolution-analytics.js';
+
 export const FOOD_CATALOG = [
   ['Arroz branco cozido', 128, 2.5, 28.1, 0.2], ['Feijão carioca cozido', 76, 4.8, 13.6, 0.5],
   ['Peito de frango grelhado', 159, 32, 0, 2.5], ['Ovo cozido', 146, 13.3, 0.6, 9.5],
@@ -83,7 +85,7 @@ export const FASTING_PROTOCOLS = [
   { id: 'custom', label: 'Personalizado', fastingHours: 16, eatingHours: 8 }
 ];
 
-export function normalizeFastingSettings(settings = {}) {
+export function normalizeFastingSettings(settings = {}, now = new Date()) {
   const source = settings && typeof settings === 'object' ? settings : {};
   const protocolo = FASTING_PROTOCOLS.some(item => item.id === source.protocolo) ? source.protocolo : '16:8';
   const inicioJanela = validTime(source.inicioJanela || '12:00');
@@ -92,6 +94,8 @@ export function normalizeFastingSettings(settings = {}) {
   const diasSemana = Array.isArray(source.diasSemana)
     ? [...new Set(source.diasSemana.map(Number).filter(day => Number.isInteger(day) && day >= 0 && day <= 6))].slice(0, 7)
     : [0, 1, 2, 3, 4, 5, 6];
+  // "Pausar hoje" vale só no dia em que foi ligado; sem a data ficava pausado para sempre.
+  const pausadoHoje = Boolean(source.pausadoHoje) && source.pausadoEm === dayKey(now);
   return {
     ativo: Boolean(source.ativo),
     protocolo,
@@ -99,7 +103,8 @@ export function normalizeFastingSettings(settings = {}) {
     fimJanela,
     diasSemana,
     treino: ['jejum', 'alimentado', 'flexivel'].includes(source.treino) ? source.treino : 'flexivel',
-    pausadoHoje: Boolean(source.pausadoHoje)
+    pausadoHoje,
+    ...(pausadoHoje && { pausadoEm: source.pausadoEm })
   };
 }
 
@@ -123,7 +128,7 @@ export function fastingPhase(hours) {
 }
 
 export function fastingStatus(settings, now = new Date()) {
-  const config = normalizeFastingSettings(settings);
+  const config = normalizeFastingSettings(settings, now);
   if (!config.ativo || config.pausadoHoje) return { active: false, config };
   const day = now.getDay();
   if (!config.diasSemana.includes(day)) return { active: false, config, offDay: true };

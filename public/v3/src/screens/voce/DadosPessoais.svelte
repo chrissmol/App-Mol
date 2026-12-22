@@ -4,6 +4,7 @@
   import Icon from '../../lib/Icon.svelte';
   import { toast } from '../../lib/overlay.svelte';
   import { cachedProfile, clearCaches, fetchProfile, fetchWeights } from './data';
+  import { saveOnline } from '../../../../js/utils/timeout.js';
   import { getDb } from '../../../../js/config/firebase-config.js';
   import { parsePersonalData } from '../../../../js/modules/personal-data.js';
   import { recentWeightTrend } from '../../../../js/modules/dashboard-analytics.js';
@@ -63,7 +64,7 @@
     saving = true;
     try {
       const db = await getDb();
-      await setDoc(doc(db, 'users', uid), data, { merge: true });
+      await saveOnline(() => setDoc(doc(db, 'users', uid), data, { merge: true }));
       clearCaches(uid);
       toast(goals ? `Dados salvos. Meta diária: ${goals.kcal.toLocaleString('pt-BR')} kcal.` : 'Dados salvos.');
     } catch (error) {

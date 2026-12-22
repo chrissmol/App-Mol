@@ -15,6 +15,8 @@ export function weekStart(value) {
   return date;
 }
 
+const previousWeek = date => { const next = new Date(date); next.setDate(next.getDate() - 7); return next; };
+
 function sessionVolume(session) {
   if (session.volumeTotal !== null && session.volumeTotal !== '' && Number.isFinite(Number(session.volumeTotal))) return Math.max(0, Number(session.volumeTotal));
   return (session.exercicios || []).reduce((total, exercise) => total + (exercise.series || []).reduce((sum, set) => {
@@ -39,10 +41,10 @@ export function workoutStats(sessions, goal, now = new Date()) {
   const currentWeek = weekStart(now);
   const weekly = weeks.get(dayKey(currentWeek)) || 0;
   let streak = 0;
-  let cursor = weekly >= currentGoal ? currentWeek : new Date(currentWeek.getTime() - 7 * 86400000);
+  let cursor = weekly >= currentGoal ? currentWeek : previousWeek(currentWeek);
   while ((weeks.get(dayKey(cursor)) || 0) >= currentGoal) {
     streak += 1;
-    cursor = new Date(cursor.getTime() - 7 * 86400000);
+    cursor = previousWeek(cursor);
   }
   const series = validSessions.reduce((total, session) => total + (session.exercicios || []).reduce((sum, exercise) => {
     return sum + (exercise.series || []).filter(set => set.concluida === true).length;

@@ -338,7 +338,7 @@ function setFastingCard(settings) {
   actions.querySelector('[data-fast-end]')?.remove();
   if (status.active && !status.eating) {
     const button = document.createElement('button'); button.type = 'button'; button.dataset.fastEnd = 'true'; button.className = 'mol-btn mol-btn-secondary min-h-11 rounded-xl px-3 text-xs'; button.textContent = 'Encerrar jejum';
-    button.onclick = async () => { button.disabled = true; button.textContent = 'Encerrando…'; try { await setDoc(doc(db, 'dietas', dashboardUser.uid), { jejum: { ...fasting, pausadoHoje: true } }, { merge: true }); setFastingCard({ ...fasting, pausadoHoje: true }); showToast('Jejum encerrado hoje.', 'success'); } catch { button.disabled = false; button.textContent = 'Encerrar jejum'; showToast('Não foi possível encerrar o jejum.'); } };
+    button.onclick = async () => { button.disabled = true; button.textContent = 'Encerrando…'; try { await setDoc(doc(db, 'dietas', dashboardUser.uid), { jejum: { ...fasting, pausadoHoje: true, pausadoEm: dayKey() } }, { merge: true }); setFastingCard({ ...fasting, pausadoHoje: true, pausadoEm: dayKey() }); showToast('Jejum encerrado hoje.', 'success'); } catch { button.disabled = false; button.textContent = 'Encerrar jejum'; showToast('Não foi possível encerrar o jejum.'); } };
     actions.prepend(button);
   }
   renderIcons();

@@ -1,4 +1,5 @@
 import { formatWeight } from '../utils/units.js';
+import { estimate1RM } from './workout-analytics.js';
 function finite(value) {
   if (value == null || value === '') return null;
   const number = Number(value);
@@ -27,13 +28,9 @@ export function progressionAdvice(exercise = {}, history = []) {
 
   const latest = entries[0];
   // Estagnação vem primeiro: vale qualquer que seja a faixa de repetições da pessoa.
-  if (entries.length >= 3) {
-    const scores = entries.map(item => item.kg * (1 + Math.min(item.reps, 15) / 30));
-    const best = Math.max(...scores); const worst = Math.min(...scores);
-    if (best > 0 && (best - worst) / best < .015) {
-      const e1rm = Math.round(latest.kg * (1 + latest.reps / 30) * 2) / 2;
-      return { state: 'plateau', title: 'Estável há 3 sessões', e1rm, message: `Mesma carga e repetições nos últimos 3 treinos. Sua 1RM estimada é ${formatWeight(e1rm)}.` };
-    }
+  if (entries.length >= 3 && latest.kg > 0 && entries.every(item => item.kg === latest.kg && item.reps === latest.reps)) {
+    const e1rm = Math.round(estimate1RM(latest.kg, latest.reps) * 2) / 2;
+    return { state: 'plateau', title: 'Estável há 3 sessões', e1rm, message: `Mesma carga e repetições nos últimos 3 treinos.${e1rm ? ` Sua 1RM estimada é ${formatWeight(e1rm)}.` : ''}` };
   }
 
   const rirAllowsProgress = latest.rir == null || latest.rir >= targetRir;

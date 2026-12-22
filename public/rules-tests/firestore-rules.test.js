@@ -1,7 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, Timestamp, updateDoc, where } from 'firebase/firestore';
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deleteUserData } from '../js/modules/account.js';
+
+vi.mock('../js/config/firebase-config.js', () => ({ googleProvider: {} }));
 
 const projectId = 'demo-mol';
 let environment;
@@ -18,6 +21,27 @@ afterAll(async () => environment.cleanup());
 
 const user = uid => environment.authenticatedContext(uid).firestore();
 const routine = uid => ({ userId: uid, nome: 'Treino A', exercicios: [] });
+
+describe('exclusão da conta', () => {
+  it('apaga tudo o que é da pessoa, inclusive diário, conversa e lembretes', async () => {
+    const db = user('user-a'); const at = new Date().toISOString();
+    const own = [
+      ['users/user-a', { name: 'A' }], ['treinos/t', routine('user-a')], ['sessoes/s', { userId: 'user-a', nomeRotina: 'A', exercicios: [] }], ['pesos/p', { userId: 'user-a', pesoKg: 80 }],
+      ['dietas/user-a', { userId: 'user-a', refeicoes: [] }], ['diario/user-a_2026-12-22', { userId: 'user-a', data: '2026-12-22', itens: [], aguaMl: 0 }],
+      ['lembretes/user-a', { userId: 'user-a', enabled: true, workoutTime: '18:00', mealTime: '12:00' }], ['treinoRascunho/user-a', { userId: 'user-a', draft: null, atualizadoEm: at }],
+      ['assistenteConversa/user-a', { userId: 'user-a', mensagens: [], atualizadoEm: at }], ['presence/user-a', { userId: 'user-a' }],
+      ['users/user-a/customFoods/f', { nome: 'X', kcal100: 1, proteina100: 1, carbo100: 1, gordura100: 1, yieldFactor: 1, yieldConfirmed: true }],
+    ];
+    for (const [path, data] of own) await assertSucceeds(setDoc(doc(db, path), data));
+    await setDoc(doc(user('user-b'), 'pesos', 'outro'), { userId: 'user-b', pesoKg: 70 });
+    await assertSucceeds(deleteUserData(db, { uid: 'user-a' }));
+    await environment.withSecurityRulesDisabled(async context => {
+      const left = await Promise.all(own.map(async ([path]) => ((await getDoc(doc(context.firestore(), path))).exists() ? path : null)));
+      expect(left.filter(Boolean)).toEqual([]);
+      expect((await getDoc(doc(context.firestore(), 'pesos/outro'))).exists()).toBe(true);
+    });
+  });
+});
 
 describe('regras do Firestore', () => {
   it('isola perfis entre contas e bloqueia visitantes', async () => {
@@ -84,9 +108,34 @@ describe('regras do Firestore', () => {
     await assertFails(updateDoc(reference, { preferenciasAcessibilidade: { language: { mode: 'fr-FR', value: 'fr-FR' } } }));
     await assertFails(updateDoc(reference, { dashboardCards: Array.from({ length: 11 }, (_, index) => ({ id: `card-${index}`, visible: true })) }));
     await assertFails(updateDoc(reference, { exerciseLibraryPreferences: { favoritosExercicios: Array.from({ length: 301 }, (_, index) => `ex-${index}`) } }));
+    // O app aceita 100 exercícios próprios; a regra em 30 recusava a biblioteca inteira a partir do 31º.
+    const custom = count => ({ exerciseLibraryPreferences: { favoritosExercicios: [], recentesExercicios: [], exerciciosPersonalizados: Array.from({ length: count }, (_, index) => ({ nome: `ex-${index}`, grupo: 'Outros', personalizado: true })) } });
+    await assertSucceeds(updateDoc(reference, custom(100)));
+    await assertFails(updateDoc(reference, custom(101)));
+    // Dados pessoais sem "treinos por semana" grava null.
+    await assertSucceeds(updateDoc(reference, { metaSemanal: null, alturaCm: 180, metaPesoKg: null, ritmoMetaKg: null, sexo: '', nascimento: '', nivelAtividade: '', objetivo: 'Saúde' }));
+    const measures = count => ({ medidasHistorico: Array.from({ length: count }, () => ({ registradoEm: '2026-12-22T12:00:00.000Z', waist: 80 })) });
+    await assertSucceeds(updateDoc(reference, measures(500)));
+    await assertFails(updateDoc(reference, measures(501)));
     await assertSucceeds(updateDoc(reference, { appModules: { treino: false, dieta: true, assistente: true } }));
     await assertFails(updateDoc(reference, { appModules: { treino: false, dieta: false } }));
     await assertFails(updateDoc(reference, { appModules: { treino: true, financeiro: true } }));
+  });
+
+  it('perfil completo continua editável (limite de 1.000 expressões do Firestore)', async () => {
+    const reference = doc(user('user-a'), 'users', 'user-a');
+    const full = {
+      name: 'A', email: 'a@a.com', photoURL: 'x', createdAt: 'x', dailyCalorieGoal: 2400, metaCalorias: 2400, macroGoals: { protein: 180, carbs: 250, fat: 70 }, metaSemanal: 3, alturaCm: 180, metaPesoKg: 80, objetivo: 'Saúde',
+      preferenciasAcessibilidade: { theme: 'system', sound: true, contrast: false, largeText: true, reduceMotion: false, language: { mode: 'pt-BR', value: 'pt-BR' }, units: 'metric' },
+      dashboardCards: [{ id: 'a' }], dashboardCardsUpdatedAt: 'x', exerciseLibraryPreferences: { favoritosExercicios: ['a'], recentesExercicios: ['a'], exerciciosPersonalizados: [{ nome: 'a' }] },
+      medidasHistorico: [{ waist: 80 }], appModules: { treino: true, dieta: true, progresso: true, evolucao: true, conquistas: true, assistente: true }, avatarFrame: 'gold',
+      sexo: 'masculino', nascimento: '1990-01-01', nivelAtividade: 'sedentario', assistentePet: 'marlo', onboardingConcluido: true, assistenteMemoria: ['x'], ritmoMetaKg: 0.25
+    };
+    await environment.withSecurityRulesDisabled(context => setDoc(doc(context.firestore(), 'users', 'user-a'), full));
+    await assertSucceeds(updateDoc(reference, { medidasHistorico: [{ waist: 80 }, { waist: 79 }] }));
+    await assertSucceeds(updateDoc(reference, { sexo: 'feminino', nascimento: '1991-01-01', nivelAtividade: 'em-pe', alturaCm: 181, metaPesoKg: 79, objetivo: 'Hipertrofia', metaSemanal: 4, ritmoMetaKg: 0.5, metaCalorias: 2500, dailyCalorieGoal: 2500, macroGoals: { protein: 150, carbs: 240, fat: 60 } }));
+    await assertFails(updateDoc(reference, { avatarFrame: 'boss' }));
+    await assertFails(updateDoc(reference, { metaSemanal: 9 }));
   });
 
   it('espelhos de treino em andamento e conversa do assistente são só do dono', async () => {
@@ -124,6 +173,10 @@ describe('regras do Firestore', () => {
     await assertSucceeds(setDoc(reference, { userId: 'user-a', nomeRotina: 'Treino A', exercicios: [] }));
     await assertFails(setDoc(doc(owner, 'sessoes', 'sessao-extra'), { userId: 'user-a', nomeRotina: 'Treino A', exercicios: [], internalFlag: true }));
     await assertFails(updateDoc(reference, { nomeRotina: 'Alterado' }));
+    // Reenvio do mesmo treino (mesmo id) é recusado, e o app confere pela leitura que ele já está salvo.
+    await assertFails(setDoc(reference, { userId: 'user-a', nomeRotina: 'Treino A', exercicios: [] }));
+    await assertSucceeds(getDoc(reference));
+    await assertFails(setDoc(doc(owner, 'sessoes', 'sessao-longa'), { userId: 'user-a', nomeRotina: 'Treino A', exercicios: [], duracaoSegundos: 86401 }));
     await assertSucceeds(deleteDoc(reference));
   });
 
@@ -140,7 +193,7 @@ describe('regras do Firestore', () => {
     const reference = doc(owner, 'dietas', 'user-a');
     await assertSucceeds(getDoc(reference));
     await assertSucceeds(setDoc(reference, { userId: 'user-a', refeicoes: [], atualizadoEm: 'agora' }));
-    await assertSucceeds(setDoc(reference, { userId: 'user-a', refeicoes: [], jejum: { ativo: true, protocolo: '16:8', inicioJanela: '12:00', fimJanela: '20:00', diasSemana: [1, 2, 3], treino: 'flexivel', pausadoHoje: false }, atualizadoEm: 'agora' }));
+    await assertSucceeds(setDoc(reference, { userId: 'user-a', refeicoes: [], jejum: { ativo: true, protocolo: '16:8', inicioJanela: '12:00', fimJanela: '20:00', diasSemana: [1, 2, 3], treino: 'flexivel', pausadoHoje: true, pausadoEm: '2026-12-22' }, atualizadoEm: 'agora' }));
     await assertFails(setDoc(doc(owner, 'dietas', 'outro-id'), { userId: 'user-a', refeicoes: [], atualizadoEm: 'agora' }));
     await assertFails(setDoc(reference, { userId: 'user-a', refeicoes: [], atualizadoEm: 'agora', campoExtra: true }));
     await assertFails(setDoc(reference, { userId: 'user-a', refeicoes: [], jejum: { ativo: true, role: 'admin' }, atualizadoEm: 'agora' }));

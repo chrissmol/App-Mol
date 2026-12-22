@@ -4,7 +4,7 @@
 // regras do Firestore (validDiet, validRoutine, validWeight, validDiary e o perfil).
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { normalizeDietMeals, normalizeFastingSettings } from './nutrition.js';
-import { addFood, dayKey, diaryDocId, normalizeDiary } from './food-diary.js';
+import { addFood, applyDiaryChange, dayKey, diaryChange, diaryDocId, normalizeDiary } from './food-diary.js';
 import { buildMemoryProposal, normalizeMemory } from './assistant.js';
 
 export function createAssistantStore(db, uid) {
@@ -58,13 +58,15 @@ export function createAssistantStore(db, uid) {
     const key = dayKey();
     const ref = doc(db, 'diario', diaryDocId(uid, key));
     const snapshot = await getDoc(ref);
-    const previous = snapshot.exists() ? normalizeDiary(snapshot.data()) : null;
+    const previous = normalizeDiary(snapshot.exists() ? snapshot.data() : {});
     const time = new Date().toTimeString().slice(0, 5);
-    const next = proposal.alimentos.reduce((day, food) => addFood(day, food, time), previous || normalizeDiary());
+    const next = proposal.alimentos.reduce((day, food) => addFood(day, food, time), previous);
     await setDoc(ref, { userId: uid, data: key, ...next, atualizadoEm: serverTimestamp() });
     return async () => {
-      if (previous) await setDoc(ref, { userId: uid, data: key, ...previous, atualizadoEm: serverTimestamp() });
-      else await deleteDoc(ref);
+      // Tira só o que entrou agora: o que a pessoa registrou depois continua.
+      const added = diaryChange(previous, next).added.map(item => item.id);
+      const now = normalizeDiary((await getDoc(ref)).data());
+      await setDoc(ref, { userId: uid, data: key, ...applyDiaryChange(now, { added: [], removed: added, water: 0 }), atualizadoEm: serverTimestamp() });
     };
   }
 

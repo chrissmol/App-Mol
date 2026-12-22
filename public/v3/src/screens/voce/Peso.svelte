@@ -6,6 +6,7 @@
   import { clearCaches, type Doc } from './data';
   import { getDb } from '../../../../js/config/firebase-config.js';
   import { dateFrom, sevenDayAverage } from '../../../../js/modules/evolution-analytics.js';
+  import { saveOnline } from '../../../../js/utils/timeout.js';
   import { newDailyWeights, readHealthWeights } from '../../../../js/modules/apple-health.js';
   import { formatWeight, fromDisplayWeight, toDisplayWeight, weightUnit } from '../../../../js/utils/units.js';
 
@@ -19,10 +20,11 @@
   let showAll = $state(false);
   let file = $state<HTMLInputElement>();
 
-  const now = new Date();
+  // O horário vem do servidor: com o "agora" de quando a tela abriu, o peso recém-registrado ficava escondido.
+  const CLOCK_SLACK = 5 * 60_000;
   const ordered = $derived(weights
     .map(item => ({ ...item, date: dateFrom(item.registradoEm) as Date | null, kg: Number(item.pesoKg) }))
-    .filter(item => Number.isFinite(item.kg) && item.kg >= 20 && item.kg <= 400 && item.date && item.date <= now)
+    .filter(item => Number.isFinite(item.kg) && item.kg >= 20 && item.kg <= 400 && item.date && item.date.getTime() <= Date.now() + CLOCK_SLACK)
     .sort((a, b) => a.date!.getTime() - b.date!.getTime()));
   const last = $derived(ordered.at(-1));
   const first = $derived(ordered[0]);
@@ -65,7 +67,8 @@
     if (kg === null) return toast('Informe um peso entre 20 e 400 kg.');
     saving = true;
     try {
-      await addDoc(collection(await getDb(), 'pesos'), { userId: uid, pesoKg: kg, registradoEm: serverTimestamp() });
+      const pesos = collection(await getDb(), 'pesos');
+      await saveOnline(() => addDoc(pesos, { userId: uid, pesoKg: kg, registradoEm: serverTimestamp() }));
       input = '';
       clearCaches(uid);
       await onchange();
@@ -80,12 +83,12 @@
     if (kg === null) return toast('Informe um peso entre 20 e 400 kg.');
     const id = editing!.id;
     editing = null;
-    try { await updateDoc(doc(await getDb(), 'pesos', id), { pesoKg: kg }); clearCaches(uid); await onchange(); toast('Peso atualizado.'); }
+    try { const reference = doc(await getDb(), 'pesos', id); await saveOnline(() => updateDoc(reference, { pesoKg: kg })); clearCaches(uid); await onchange(); toast('Peso atualizado.'); }
     catch { toast('Não foi possível atualizar o peso.'); }
   }
   async function remove(item: Doc) {
     if (!await confirmAction({ title: 'Excluir este peso?', message: 'O registro sai do histórico e dos comparativos.', confirmText: 'Excluir', danger: true })) return;
-    try { await deleteDoc(doc(await getDb(), 'pesos', item.id)); clearCaches(uid); await onchange(); toast('Peso removido.'); }
+    try { const reference = doc(await getDb(), 'pesos', item.id); await saveOnline(() => deleteDoc(reference)); clearCaches(uid); await onchange(); toast('Peso removido.'); }
     catch { toast('Não foi possível remover o peso.'); }
   }
 

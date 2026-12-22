@@ -7,6 +7,7 @@
   import AssistantSheet from '../../lib/AssistantSheet.svelte';
   import { replaceHash } from '../../lib/route';
   import { toast } from '../../lib/overlay.svelte';
+  import { saveOnline } from '../../../../js/utils/timeout.js';
   import { getDb } from '../../../../js/config/firebase-config.js';
   import { parsePersonalData } from '../../../../js/modules/personal-data.js';
   import { ACTIVITY_LEVELS, calculateNutritionGoals, missingGoalInputs } from '../../../../js/modules/nutrition-goals.js';
@@ -66,9 +67,9 @@
       if (goals) Object.assign(data, { metaCalorias: goals.kcal, dailyCalorieGoal: goals.kcal, macroGoals: goals.macroGoals });
     }
     const db = await getDb();
-    await setDoc(doc(db, 'users', user.uid), data, { merge: true });
+    await saveOnline(() => setDoc(doc(db, 'users', user.uid), data, { merge: true }));
     if (complete && inputs.pesoKg >= 20 && inputs.pesoKg <= 400 && inputs.pesoKg !== savedKg) {
-      await addDoc(collection(db, 'pesos'), { userId: user.uid, pesoKg: inputs.pesoKg, registradoEm: serverTimestamp() });
+      await saveOnline(() => addDoc(collection(db, 'pesos'), { userId: user.uid, pesoKg: inputs.pesoKg, registradoEm: serverTimestamp() }));
       savedKg = inputs.pesoKg;
     }
     removeSessionItems(`mol-profile-cache-${user.uid}`, `mol-profile-dashboard-${user.uid}`);

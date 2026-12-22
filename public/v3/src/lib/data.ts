@@ -1,10 +1,11 @@
 // Leitura do Firestore com as mesmas coleções e regras do app atual (users, diario, treinos).
-import { collection, doc, getDoc, getDocsFromServer, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocsFromServer, query, setDoc, where } from 'firebase/firestore';
 import { getDb } from '../../../js/config/firebase-config.js';
 import { DIARY_LIMITS, changeWater, dayKey, normalizeDiary, diaryDocId, diaryTotals, waterGoalMl } from '../../../js/modules/food-diary.js';
 import { selectRoutine, estimatedWorkoutMinutes, recentWeightTrend } from '../../../js/modules/dashboard-analytics.js';
 import { showWeeklyReview, weeklyReview } from '../../../js/modules/weekly-review.js';
 import { workoutDate } from '../../../js/modules/workout-analytics.js';
+import { flushDiary, hasPendingDiary, recordDiaryChange, withPendingDiary } from '../../../js/utils/diary-sync.js';
 import { getLocalItem, setLocalItem } from '../../../js/utils/storage.js';
 import { recentSessions, recentWeights, type Doc } from '../screens/voce/data';
 
@@ -45,18 +46,20 @@ function view({ profile, diary, routines, weightKg, sessions, week }: Source): T
   };
 }
 
-/** Soma um copo no diário de hoje (lê antes de gravar, para não perder o que foi registrado na Dieta). Devolve o total em ml. */
-export async function addWater(uid: string): Promise<number> {
-  const reference = doc(await getDb(), 'diario', diaryDocId(uid));
-  const next = changeWater((await getDoc(reference)).data() || {}, DIARY_LIMITS.waterStep);
-  await setDoc(reference, { userId: uid, data: dayKey(), ...next, atualizadoEm: serverTimestamp() });
+/** Soma um copo no diário de hoje, sem apagar o que outra tela ou aparelho registrou. Sem internet, fica guardado (`saved: false`). */
+export async function addWater(uid: string): Promise<{ ml: number; saved: boolean }> {
+  const { saved, diary } = await recordDiaryChange(uid, {}, { aguaMl: DIARY_LIMITS.waterStep });
   // As cópias do aparelho acompanham: voltar ao Hoje não mostra a água de antes.
+  let ml = diary?.aguaMl ?? DIARY_LIMITS.waterStep;
   for (const cache of [cacheKey(uid), `mol-diary-cache-${uid}`]) {
-    const saved = parse(cache);
-    const diary = cache === cacheKey(uid) ? saved?.diary : saved;
-    if (diary?.key === dayKey() && diary.diary) { diary.diary.aguaMl = next.aguaMl; setLocalItem(cache, JSON.stringify(saved)); }
+    const copy = parse(cache);
+    const local = cache === cacheKey(uid) ? copy?.diary : copy;
+    if (local?.key !== dayKey() || !local.diary) continue;
+    ml = diary?.aguaMl ?? changeWater(local.diary, DIARY_LIMITS.waterStep).aguaMl;
+    local.diary.aguaMl = ml;
+    setLocalItem(cache, JSON.stringify(copy));
   }
-  return next.aguaMl;
+  return { ml, saved };
 }
 
 /** O último Hoje visto neste aparelho; null na primeira vez. O diário da Dieta, se for de hoje, é o mais novo. */
@@ -73,7 +76,7 @@ export async function loadToday(uid: string, withTraining = true, withDiet = tru
   const key = dayKey();
   const [profile, diary, routines, weights, sessions] = await Promise.all([
     getDoc(doc(db, 'users', uid)).then(snap => snap.data() || {}),
-    getDoc(doc(db, 'diario', diaryDocId(uid, key))).then(snap => normalizeDiary(snap.data() || {})),
+    (hasPendingDiary(uid) ? flushDiary(uid).catch(() => null) : Promise.resolve()).then(() => getDoc(doc(db, 'diario', diaryDocId(uid, key)))).then(snap => withPendingDiary(uid, key, snap.data() || {})),
     getDocsFromServer(query(collection(db, 'treinos'), where('userId', '==', uid))).then(snap => snap.docs.map(item => ({ id: item.id, ...item.data() }))),
     recentWeights(uid).catch((): Doc[] => []),
     recentSessions(uid).catch(() => null),

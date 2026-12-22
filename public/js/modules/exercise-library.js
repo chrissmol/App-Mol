@@ -1,4 +1,5 @@
 import { canonicalExerciseName } from './exercise-aliases.js';
+import { estimate1RM } from './workout-analytics.js';
 
 export const MAX_CUSTOM_EXERCISES = 100;
 
@@ -56,7 +57,8 @@ export function buildExercisePerformanceHistory(sessions = []) {
       }));
       const nome = canonicalExerciseName(exercise.nome);
       const records = history.get(nome) || [];
-      records.push(record);
+      // `best`: melhor 1RM estimado do treino; a última série sozinha criava recordes falsos.
+      records.push({ ...record, best: Math.max(...setRecords.map(item => estimate1RM(item.kg, item.reps))) });
       history.set(nome, records);
       if (!latest.has(nome)) latest.set(nome, { ...record, sets: setRecords });
     });

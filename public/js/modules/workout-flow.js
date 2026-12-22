@@ -50,7 +50,7 @@ export function suggestNextSet(series = []) {
   if (!last) return null;
   const before = done.at(-2);
   let step = before ? last.kg - before.kg : 0;
-  if (step > 0) step = Math.min(step, last.kg * 0.25);
+  step = Math.max(-last.kg * 0.25, Math.min(step, last.kg * 0.25));
   const kg = Math.max(0, Math.round((last.kg + step) * 2) / 2);
   return { kg: String(kg), reps: String(last.reps) };
 }
@@ -77,14 +77,21 @@ export function syncSetLegacyFields(set) {
   return set;
 }
 
-/** Próxima série ainda não feita depois de (exercício, série). */
+/** Próxima série ainda não feita depois de (exercício, série). No superset alterna os exercícios a cada série;
+ *  sem nada à frente, volta para a que ficou para trás. */
 export function nextOpenSet(exercises = [], exIndex, setIndex) {
-  for (let ex = exIndex; ex < exercises.length; ex++) {
-    const start = ex === exIndex ? setIndex + 1 : 0;
-    const next = (exercises[ex].series || []).findIndex((set, index) => index >= start && !set.concluida);
-    if (next >= 0) return { exercise: exercises[ex], setIndex: next };
+  const order = [];
+  for (let first = 0; first < exercises.length;) {
+    let last = first;
+    while (exercises[last].supersetComProximo && last < exercises.length - 1) last += 1;
+    const group = exercises.slice(first, last + 1);
+    const rounds = Math.max(...group.map(exercise => (exercise.series || []).length));
+    for (let set = 0; set < rounds; set++) group.forEach((exercise, offset) => { if (exercise.series?.[set]) order.push({ ex: first + offset, set }); });
+    first = last + 1;
   }
-  return null;
+  const now = order.findIndex(item => item.ex === exIndex && item.set === setIndex);
+  const next = [...order.slice(now + 1), ...order.slice(0, Math.max(0, now))].find(item => !exercises[item.ex].series[item.set].concluida);
+  return next ? { exercise: exercises[next.ex], setIndex: next.set } : null;
 }
 
 /** Descanso sugerido: superset só troca de aparelho; aquecimento descansa menos; falha, drop e RIR baixo descansam mais. */
@@ -118,7 +125,7 @@ export function restContext(exercises = [], exIndex, setIndex) {
   };
 }
 
-const bestE1rm = (history = []) => history.reduce((best, item) => Math.max(best, estimate1RM(item.kg, item.reps)), 0);
+const bestE1rm = (history = []) => history.reduce((best, item) => Math.max(best, item.best ?? estimate1RM(item.kg, item.reps)), 0);
 
 /** Série que bate o melhor e1RM do histórico (só conta se já havia histórico). */
 export function isPersonalRecord(set, history = []) {
