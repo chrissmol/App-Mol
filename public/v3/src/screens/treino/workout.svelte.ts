@@ -8,6 +8,7 @@ import { getLocalItem, removeLocalItems, removeSessionItems, setLocalItem } from
 import { clearWorkoutDraftRemote, pullWorkoutDraft, pushWorkoutDraft } from '../../../../js/utils/workout-draft-sync.js';
 import { flushPendingSessions, queueSession } from '../../../../js/utils/pending-sessions.js';
 import { notify, skipWorkoutReminderToday } from '../../../../js/utils/reminders.js';
+import { getAccessibilityPreferences } from '../../../../js/utils/accessibility.js';
 import { getPet } from '../../../../js/utils/pet.js';
 import { plural } from '../../../../js/utils/plural.js';
 import { bibliotecaDeExercicios } from '../../../../js/data/exercicios-data.js';
@@ -389,11 +390,15 @@ export class WorkoutState {
     return true;
   }
 
-  typed(routine: Routine) { if (this.active(routine.id)) this.saveDraft(); }
+  /** Digitou numa série: em treino vai para o rascunho; montando a rotina, grava ao sair do campo (`done`). */
+  typed(routine: Routine, done = false) {
+    if (this.active(routine.id)) this.saveDraft();
+    else if (done) void this.persist(routine, 'Não foi possível salvar a série.');
+  }
 
   /** Marca ou desmarca a série; devolve 'editor' quando um método avançado ainda precisa de dados. */
   complete(routine: Routine, index: number, setIndex: number): 'ok' | 'editor' | 'blocked' {
-    if (!this.active(routine.id)) { toast('Você está editando a rotina. Toque em Começar para registrar séries.'); return 'blocked'; }
+    if (!this.active(routine.id)) { toast('Comece o treino para marcar séries.', { label: 'Começar', run: () => this.start(routine.id) }); return 'blocked'; }
     const exercise = routine.exercicios[index];
     const set = exercise.series[setIndex];
     if (set.concluida) { set.concluida = false; this.saveDraft(true); return 'ok'; }
@@ -421,7 +426,7 @@ export class WorkoutState {
     const previous = previousSet(exercise, setIndex, this.latest.get(exercise.nome));
     if (!previous) return toast('Ainda não há carga anterior para copiar.');
     Object.assign(exercise.series[setIndex], { kg: previous.kg, reps: previous.reps });
-    this.typed(routine);
+    this.typed(routine, true);
     toast('Carga anterior copiada.');
   }
 
@@ -432,6 +437,7 @@ export class WorkoutState {
       toast('Termine ou descarte o treino em andamento antes de começar outro.');
       return this.session.routineId;
     }
+    if (!this.session && !this.routine(id)?.exercicios.length) { toast('Adicione um exercício antes de começar.'); return id; }
     if (!this.session) this.begin(id, Date.now(), null);
     return id;
   }
@@ -466,8 +472,6 @@ export class WorkoutState {
     });
     if (setLocalItem(this.draftKey, raw)) { this.lastDraft = Date.now(); pushWorkoutDraft(this.uid, raw, { force }); }
   }
-  /** A pessoa preferiu não retomar: o rascunho sai do aparelho e da conta. */
-  dropDraft() { this.clearDraft(); }
   private clearDraft() { removeLocalItems(this.draftKey); clearWorkoutDraftRemote(this.uid); }
 
   private tick() {
@@ -479,7 +483,7 @@ export class WorkoutState {
     if (rest.left > 0) return;
     const alertDevice = document.hidden && 'Notification' in window && Notification.permission === 'granted';
     this.rest = null;
-    navigator.vibrate?.([200, 100, 200]);
+    if (getAccessibilityPreferences().vibration) navigator.vibrate?.([200, 100, 200]);
     toast('Descanso concluído. Vamos para a próxima!');
     if (alertDevice) notify('Descanso concluído', `Hora de voltar para ${rest.title}.`, { vibrate: [300, 150, 300, 150, 300], autoCloseMs: 30000 }).catch(() => {});
   }

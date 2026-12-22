@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   // Folha que sobe de baixo (no PC, janela no centro). Fechar = onclose; o pai decide se some.
-  let { title, onclose, action, children }: { title: string; onclose: () => void; action?: Snippet; children: Snippet } = $props();
+  let { title, closeLabel = 'Fechar', onclose, action, children }: { title: string; closeLabel?: string; onclose: () => void; action?: Snippet; children: Snippet } = $props();
   let box = $state<HTMLDialogElement>();
   $effect(() => { if (box && !box.open) box.showModal(); });
 </script>
@@ -10,7 +10,7 @@
 <dialog bind:this={box} aria-label={title} onclose={onclose} onclick={event => event.target === box && box?.close()}>
   <div class="sheet">
     <div class="head">
-      <button class="btn-text" type="button" onclick={() => box?.close()}>Fechar</button>
+      <button class="btn-text" type="button" onclick={() => box?.close()}>{closeLabel}</button>
       <h2>{title}</h2>
       <span class="right">{#if action}{@render action()}{/if}</span>
     </div>

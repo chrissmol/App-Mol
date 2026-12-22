@@ -70,12 +70,12 @@
           </button>
           <input class="num" type="text" inputmode="decimal" aria-label="Carga em {unit} da série {labels[setIndex]}"
             placeholder={previous ? String(toDisplayWeight(previous.kg)).replace('.', ',') : '–'} value={String(toDisplayWeight(set.kg)).replace('.', ',')}
-            oninput={event => { set.kg = fromDisplayWeight(event.currentTarget.value); workout.typed(routine); }} />
+            oninput={event => { set.kg = fromDisplayWeight(event.currentTarget.value); workout.typed(routine); }} onchange={() => workout.typed(routine, true)} />
           <input class="num" type="text" inputmode="numeric" aria-label="Repetições da série {labels[setIndex]}"
             placeholder={previous ? String(previous.reps) : '–'} value={set.reps}
-            oninput={event => { set.reps = event.currentTarget.value.trim(); workout.typed(routine); }} />
+            oninput={event => { set.reps = event.currentTarget.value.trim(); workout.typed(routine); }} onchange={() => workout.typed(routine, true)} />
           <input class="num" type="text" inputmode="numeric" aria-label="RIR da série {labels[setIndex]}" placeholder="–" value={set.rir}
-            oninput={event => { set.rir = event.currentTarget.value.trim(); workout.typed(routine); }} />
+            oninput={event => { set.rir = event.currentTarget.value.trim(); workout.typed(routine); }} onchange={() => workout.typed(routine, true)} />
         {/if}
         <button class="check" type="button" aria-pressed={set.concluida} aria-label="Concluir série {labels[setIndex]}" class:idle={!live} onclick={() => complete(setIndex)}>
           <Icon name="Check" size={20} />

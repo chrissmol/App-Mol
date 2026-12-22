@@ -9,7 +9,7 @@
 <header>
   <div class="top">
     {#if back}
-      <a class="back btn-text" href={back.href}><Icon name="ChevronLeft" size={22} />{back.label}</a>
+      <a class="back btn-text" data-back href={back.href}><Icon name="ChevronLeft" size={22} />{back.label}</a>
     {:else if eyebrow}<p class="eyebrow">{eyebrow}</p>{/if}
   </div>
   {#if back && eyebrow}<p class="eyebrow">{eyebrow}</p>{/if}
