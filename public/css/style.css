@@ -1183,7 +1183,8 @@ html[data-theme="light"] a:focus-visible {
 /* Ação principal da tela: 52 px de altura, como pede o branding book. */
 #daily-brief-action { min-height: 52px; padding-inline: 1.25rem; }
 html[data-theme="light"] body.dashboard-surface .text-neon { color: #0f5f3a; }
-.app-surface .text-neon { color: #57d493; }
+.app-surface .text-neon,
+.login-page .text-neon { color: #57d493; }
 .app-surface .text-gray-500, .app-surface .text-gray-600 { color: #8b9a91; }
 html[data-theme="light"] body.app-surface .text-neon { color: #0f5f3a; }
 html[data-theme="light"] body.app-surface .text-gray-500,

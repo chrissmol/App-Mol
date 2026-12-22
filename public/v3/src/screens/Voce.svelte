@@ -58,7 +58,7 @@
     return FRAMES.filter(item => !item.adminOnly && (workouts ?? 0) >= item.required).at(-1)!;
   });
   const showEvolution = $derived(modules.evolucao !== false);
-  const back = $derived(location.hash.includes('de=treino') ? { label: 'Treino', href: '#/treino' } : { label: 'Você', href: '#/voce' });
+  const back = $derived(location.hash.includes('de=treino') ? { label: 'Treino', href: '#/treino' } : location.hash.includes('de=dados') ? { label: 'Dados pessoais', href: '#/voce/dados' } : { label: 'Você', href: '#/voce' });
 
   $effect(() => {
     if (path.length) return;
@@ -128,14 +128,14 @@
   <h2 class="section-title">Seu progresso</h2>
   <ul class="group">
     {#if showEvolution}
-      <li><a class="row" href="#/voce/evolucao"><span class="icon-tile"><Icon name="Scale" size={18} /></span><span class="stack"><span>Evolução</span><small>Peso, medidas e conquistas</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
+      <li><a class="row" href="#/voce/evolucao"><span class="icon-tile"><Icon name="Scale" size={18} /></span><span class="stack"><span>Evolução</span><small>{modules.conquistas ? 'Peso, medidas e conquistas' : 'Peso e medidas'}</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
     {/if}
     {#if modules.treino}
     <li><a class="row" href="#/voce/historico"><span class="icon-tile"><Icon name="CalendarDays" size={18} /></span><span class="stack"><span>Histórico</span><small>Todas as sessões de treino</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
-    <li><a class="row" href="#/voce/progresso"><span class="icon-tile"><Icon name="TrendingUp" size={18} /></span><span class="stack"><span>Progresso</span><small>Meta, músculos, cargas e recordes</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
+    {#if modules.progresso}<li><a class="row" href="#/voce/progresso"><span class="icon-tile"><Icon name="TrendingUp" size={18} /></span><span class="stack"><span>Progresso</span><small>Meta, músculos, cargas e recordes</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>{/if}
     {/if}
     <li><a class="row" href="#/voce/dados"><span class="icon-tile"><Icon name="User" size={18} /></span><span class="stack"><span>Dados pessoais</span><small>Corpo, objetivo e meta diária</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
-    <li><button class="row" type="button" onclick={() => { picking = true; }}><span class="icon-tile"><Icon name="Frame" size={18} /></span><span class="stack"><span>Moldura do avatar</span><small>{frame.label}</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>
+    {#if modules.conquistas}<li><button class="row" type="button" onclick={() => { picking = true; }}><span class="icon-tile"><Icon name="Frame" size={18} /></span><span class="stack"><span>Moldura do avatar</span><small>{frame.label}</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>{/if}
     {#if admin}
       <li><a class="row" href="/pages/admin.html"><span class="icon-tile"><Icon name="ShieldCheck" size={18} /></span><span class="stack"><span>Monitoramento</span><small>Painel do administrador</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
     {/if}

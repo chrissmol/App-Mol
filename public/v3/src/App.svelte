@@ -2,7 +2,7 @@
   import type { User } from 'firebase/auth';
   import { watchAuthState } from '../../js/modules/auth.js';
   import Shell from './lib/Shell.svelte';
-  import { routeFrom, subFrom } from './lib/route';
+  import { replaceHash, routeFrom, subFrom } from './lib/route';
   import { loadModules, routeOn } from './lib/modules.svelte';
   import Overlays from './lib/Overlays.svelte';
   import Hoje from './screens/Hoje.svelte';
@@ -57,7 +57,7 @@
     if (getLocalItem(`mol-onboarding-done-${uid}`) || getSessionItem(`mol-onboarding-checked-${uid}`)) return;
     fetchProfile(uid).then(profile => {
       setSessionItem(`mol-onboarding-checked-${uid}`, '1');
-      if (!profile.onboardingConcluido && !profile.objetivo && !profile.alturaCm) location.replace('#/boas-vindas');
+      if (!profile.onboardingConcluido && !profile.objetivo && !profile.alturaCm) replaceHash('#/boas-vindas');
     }).catch(() => {});
   });
 

@@ -5,7 +5,7 @@
   import { MEAL_NAMES } from '../../../../js/modules/diet-presets.js';
   import { validateMeal } from '../../../../js/modules/nutrition.js';
 
-  let { diet, id, onclose }: { diet: DietState; id?: string; onclose: () => void } = $props();
+  let { diet, id, onclose, onsaved }: { diet: DietState; id?: string; onclose: () => void; onsaved: (id: string) => void } = $props();
 
   // svelte-ignore state_referenced_locally (o formulário nasce com os valores de agora)
   const existing = diet.meals.find(item => item.id === id);
@@ -25,11 +25,11 @@
     const index = next.findIndex(item => item.id === updated.id);
     if (index >= 0) next[index] = updated; else next.push(updated);
     saving = true;
-    if (await diet.persist(next)) { toast('Refeição salva.'); onclose(); } else saving = false;
+    if (await diet.persist(next)) { toast('Refeição salva.'); onsaved(updated.id); } else saving = false;
   }
 </script>
 
-<Sheet title={existing ? 'Editar refeição' : 'Nova refeição'} {onclose}>
+<Sheet title={existing ? 'Editar refeição' : 'Nova refeição'} closeLabel={existing ? 'Voltar' : 'Fechar'} {onclose}>
   {#snippet action()}<button class="btn-text" type="button" disabled={saving} onclick={save}>{saving ? 'Salvando…' : 'Salvar'}</button>{/snippet}
   <div class="chips" role="group" aria-label="Sugestões de nome">
     {#each MEAL_NAMES as item (item)}<button type="button" aria-pressed={name === item} onclick={() => { name = item; }}>{item}</button>{/each}

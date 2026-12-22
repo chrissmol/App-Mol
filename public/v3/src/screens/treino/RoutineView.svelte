@@ -18,7 +18,7 @@
   import { formatWeight, weightUnit } from '../../../../js/utils/units.js';
   import { plural } from '../../../../js/utils/plural.js';
   import { estimatedWorkoutMinutes } from '../../../../js/modules/dashboard-analytics.js';
-  import { goAfterPaint } from '../../lib/route';
+  import { goAfterPaint, goBackTo } from '../../lib/route';
 
   let { workout, id }: { workout: WorkoutState; id: string } = $props();
 
@@ -62,8 +62,8 @@
 
   const close = () => { sheet = null; };
   function start() { goAfterPaint(`#/treino/rotina/${workout.start(id)}`); }
-  async function finish() { if (await workout.finish()) goAfterPaint('#/treino'); }
-  async function discard() { if (await workout.discard()) goAfterPaint('#/treino'); }
+  async function finish() { if (await workout.finish()) goBackTo('#/treino'); }
+  async function discard() { if (await workout.discard()) goBackTo('#/treino'); }
   function replace(index: number) {
     if (routine?.exercicios[index]?.series.some(set => set.concluida)) return toast('Conclua o treino antes de trocar um exercício que já tem séries registradas.');
     sheet = { kind: 'library', replace: index };
@@ -126,8 +126,13 @@
         {/if}
       {:else}
         <section class="card ready">
+          {#if !routine.exercicios.length}
+          <div><h2>Monte sua rotina</h2><p class="muted">Adicione os exercícios para começar a treinar.</p></div>
+          <button class="btn-primary" type="button" onclick={() => { sheet = { kind: 'library', replace: null }; }}><Icon name="Plus" size={20} />Adicionar exercício</button>
+          {:else}
           <div><h2>Pronto para treinar?</h2><p class="muted num">{plural(totals.total, 'série', 'séries')} · cerca de {minutes} min</p></div>
           <button class="btn-primary" type="button" onclick={start}><Icon name="Play" size={20} />{workout.session ? 'Ir para o treino em andamento' : 'Começar treino'}</button>
+          {/if}
         </section>
 
         <h2 class="section-title">Detalhes</h2>
@@ -148,7 +153,7 @@
     </aside>
 
     <div class="main">
-      {#if !routine.exercicios.length}
+      {#if live && !routine.exercicios.length}
         <section class="card empty">
           <p><strong>Nenhum exercício ainda.</strong></p>
           <p class="muted">Adicione exercícios da biblioteca para montar esta rotina.</p>
@@ -166,7 +171,7 @@
           {/if}
         {/each}
       </div>
-      {#if !(live && workout.compact)}
+      {#if live ? !workout.compact : routine.exercicios.length}
         <button class="btn-secondary" type="button" onclick={() => { sheet = { kind: 'library', replace: null }; }}><Icon name="Plus" size={20} />Adicionar exercício</button>
       {/if}
     </div>
@@ -181,7 +186,7 @@
   {:else if sheet?.kind === 'method'}
     <MethodSheet {workout} {routine} index={sheet.index} set={sheet.set} onclose={close} />
   {:else if sheet?.kind === 'library'}
-    <LibrarySheet {workout} {routine} replace={sheet.replace} onclose={close} />
+    <LibrarySheet {workout} {routine} {live} replace={sheet.replace} onclose={close} />
   {:else if sheet?.kind === 'detail'}
     <ExerciseDetail {workout} name={sheet.name} onclose={close} />
   {:else if sheet?.kind === 'info'}

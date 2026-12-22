@@ -1,7 +1,7 @@
 // Leitura do Firestore com as mesmas coleções e regras do app atual (users, diario, treinos).
-import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { getDb } from '../../../js/config/firebase-config.js';
-import { normalizeDiary, dayKey, diaryDocId, diaryTotals, waterGoalMl } from '../../../js/modules/food-diary.js';
+import { DIARY_LIMITS, changeWater, dayKey, normalizeDiary, diaryDocId, diaryTotals, waterGoalMl } from '../../../js/modules/food-diary.js';
 import { showWeeklyReview, weeklyReview } from '../../../js/modules/weekly-review.js';
 import { selectRoutine, estimatedWorkoutMinutes, recentWeightTrend } from '../../../js/modules/dashboard-analytics.js';
 
@@ -38,9 +38,16 @@ export async function loadToday(uid: string): Promise<Today> {
   };
 }
 
+/** Soma um copo no diário de hoje (lê antes de gravar, para não perder o que foi registrado na Dieta). Devolve o total em ml. */
+export async function addWater(uid: string): Promise<number> {
+  const reference = doc(await getDb(), 'diario', diaryDocId(uid));
+  const next = changeWater((await getDoc(reference)).data() || {}, DIARY_LIMITS.waterStep);
+  await setDoc(reference, { userId: uid, data: dayKey(), ...next, atualizadoEm: serverTimestamp() });
+  return next.aguaMl;
+}
+
 /** Mesmo campo que Configurações grava; o aparelho guarda o espelho (rememberPet). */
 export async function savePet(uid: string, pet: string) {
-  const { setDoc } = await import('firebase/firestore');
   await setDoc(doc(await getDb(), 'users', uid), { assistentePet: pet }, { merge: true });
 }
 

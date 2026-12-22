@@ -59,13 +59,16 @@
 </dialog>
 
 {#if overlay.toast}
-  <p class="toast" role="status">
+  <!-- popover: entra na camada de cima do navegador; sem isso o aviso ficava escondido atrás da folha aberta. -->
+  {#key overlay.toastId}
+  <p class="toast" class:top={overlay.toastTop} role="status" popover="manual" {@attach node => { (node as HTMLElement).showPopover?.(); }}>
     <span>{overlay.toast}</span>
     {#if overlay.toastAction}
       {@const action = overlay.toastAction}
       <button type="button" onclick={() => { overlay.toast = ''; overlay.toastAction = null; action.run(); }}>{action.label}</button>
     {/if}
   </p>
+  {/key}
 {/if}
 
 <style>
@@ -105,9 +108,9 @@
   }
 
   .toast {
-    position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
+    position: fixed; z-index: 40; inset: auto; left: 50%; border: 0; overflow: visible; transform: translateX(-50%);
     bottom: calc(var(--gutter-md) + env(safe-area-inset-bottom));
-    max-width: calc(100% - 32px); margin: 0; padding: var(--gutter-sm) var(--gutter-lg); border-radius: 9999px;
+    width: max-content; max-width: calc(100% - 32px); margin: 0; padding: var(--gutter-sm) var(--gutter-lg); border-radius: 9999px;
     background: var(--on-surface); color: var(--surface); font-size: 0.9375rem; box-shadow: var(--shadow-float);
     animation: toast-in 220ms var(--ease-sheet);
     display: flex; align-items: center; gap: var(--gutter-md);
@@ -115,4 +118,5 @@
   .toast button { min-height: 44px; border: 0; background: none; color: var(--primary-tint); font-weight: 700; cursor: pointer; padding: 0 var(--gutter-xs); }
   @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
   @media (min-width: 1024px) { .toast { bottom: var(--gutter-xl); } }
+  .toast.top { bottom: auto; top: calc(var(--gutter-sm) + env(safe-area-inset-top)); }
 </style>
