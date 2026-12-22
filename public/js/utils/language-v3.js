@@ -121,6 +121,7 @@ ombro | shoulder | hombro
 ombros | shoulders | hombros
 Continuar {} | Continue {} | Continuar {}
 opcional | optional | opcional
+Pet, vibração e o que aparece | Pet, vibration and what shows up | Mascota, vibración y lo que aparece
 meta semanal | weekly goal | meta semanal
 peso atual | current weight | peso actual
 Seu progresso | Your progress | Tu progreso

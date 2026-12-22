@@ -26,8 +26,8 @@ function writeServiceWorker(dir, bundle) {
     [...chunk.imports, ...chunk.dynamicImports].forEach(visit);
   };
   chunks.filter(chunk => chunk.isEntry && chunk.name === 'v3').forEach(chunk => visit(chunk.fileName));
-  // Leitor de código de barras (1 MB) e planilhas ficam de fora: baixam só quando usados.
-  const urls = [...files].filter(file => !/\.wasm$|\/(ponyfill|browser|zxing)/.test(file)).sort().map(file => `/${file}`);
+  // Leitor de código de barras (1 MB), planilhas e traduções ficam de fora: baixam só quando usados.
+  const urls = [...files].filter(file => !/\.wasm$|\/(ponyfill|browser|zxing|language)/.test(file)).sort().map(file => `/${file}`);
   if (!urls.length) throw new Error('Service worker: entrada v3 não encontrada no build.');
   const pets = (brand.pets || [{ id: 'moldrian' }, { id: 'marlo' }]).map(pet => `/assets/pets/${pet.id}/feliz-avatar.webp`);
   const version = createHash('sha256').update(urls.join() + readFileSync(resolve(dir, 'v3/index.html'), 'utf8')).digest('hex').slice(0, 12);
