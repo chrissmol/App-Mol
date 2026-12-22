@@ -235,15 +235,16 @@
   .pet-choice img { flex: none; border-radius: 9999px; background: var(--surface); }
   .tick { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9999px; border: 1.5px solid var(--outline); color: transparent; }
   .choice:has(input:checked) .tick { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-  .segmented { display: grid; grid-template-columns: 1fr 1fr; padding: 2px; border-radius: 10px; background: var(--outline-variant); }
+  .segmented { display: grid; }
   .segmented label { position: relative; cursor: pointer; }
   .segmented input { position: absolute; opacity: 0; }
   .segmented span { display: grid; place-items: center; min-height: 44px; border-radius: 8px; font-weight: 500; transition: background 200ms var(--ease); }
   .segmented input:checked + span { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; }
+  :global([data-theme='dark']) .segmented input:checked + span { background: #636366; }
   .segmented input:focus-visible + span { outline: 3px solid var(--primary-text); }
   .unit { flex: none; color: var(--on-surface-variant); }
   .weekly { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-md); }
-  .stepper { display: flex; align-items: center; gap: var(--gutter-sm); padding: 2px; border-radius: 10px; background: var(--outline-variant); }
+  .stepper { display: flex; align-items: center; gap: var(--gutter-sm); padding: 2px; border-radius: 10px; background: var(--fill); }
   .stepper button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: var(--card); color: var(--primary-text); cursor: pointer; }
   .stepper button:disabled { color: var(--on-surface-variant); opacity: 0.5; cursor: default; }
   .stepper strong { min-width: 24px; text-align: center; }

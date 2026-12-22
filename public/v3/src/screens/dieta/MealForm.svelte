@@ -35,7 +35,7 @@
     {#each MEAL_NAMES as item (item)}<button type="button" aria-pressed={name === item} onclick={() => { name = item; }}>{item}</button>{/each}
   </div>
   <ul class="group spaced">
-    <li><label class="row"><span>Nome</span><input class="inline" maxlength="60" autocomplete="off" placeholder="Ex.: Café da manhã" bind:value={name} /></label></li>
+    <li><label class="row"><span>Nome</span><input class="inline" maxlength="60" autocomplete="off" placeholder="Café da manhã" bind:value={name} /></label></li>
     <li><label class="row"><span>Horário</span><input class="inline num" type="time" bind:value={time} /></label></li>
   </ul>
   <h3 class="section-title">Dias da semana</h3>

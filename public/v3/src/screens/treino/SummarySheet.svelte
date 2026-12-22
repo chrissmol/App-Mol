@@ -88,7 +88,7 @@
   @keyframes pop { from { transform: scale(0.6); opacity: 0; } }
   .hero h3 { margin: 0; font-size: 1.375rem; font-weight: 700; }
   .hero p { margin: 0; }
-  .hero .groups { font-weight: 600; color: var(--primary-text); }
+  .hero .groups { font-weight: 600; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter-sm); }
   .stats div { display: grid; gap: 2px; padding: var(--gutter-md); border-radius: var(--r-lg); background: var(--card); }
   .stats strong { font-size: 1.375rem; font-weight: 700; }

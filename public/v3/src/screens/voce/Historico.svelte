@@ -121,11 +121,11 @@
     {:else if !filtered.length}
       <div class="card empty-state"><strong>Nenhuma sessão encontrada</strong><p>Mude o mês, o dia escolhido ou a busca.</p></div>
     {:else}
-      <ul class="sessions">
+      <ul class="group">
         {#each filtered.slice(0, limit) as session (session.id)}
           {@const info = details(session)}
           {@const checkin = session.checkinPreTreino}
-          <li class="card session">
+          <li class="session">
             <details>
               <summary>
                 <span class="text">
@@ -148,7 +148,7 @@
                   {@const labels = setLabels(sets)}
                   <section class="exercise">
                     <h2>{exercise.nome || 'Exercício'}</h2>
-                    <p class="muted group">{exercise.grupo || 'Outros'}</p>
+                    <p class="muted">{exercise.grupo || 'Outros'}</p>
                     {#if sets.length}
                       <ul class="sets">
                         {#each sets as set, setIndex (setIndex)}
@@ -188,15 +188,13 @@
   .big { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.3px; line-height: 2.25rem; }
   .center { text-align: center; margin: var(--gutter-md) 0 0; }
   .full { width: 100%; justify-content: center; }
-  .search { display: flex; align-items: center; gap: var(--gutter-sm); min-height: 44px; padding: 0 var(--gutter-md); border-radius: var(--r); background: var(--card); box-shadow: var(--shadow-card); color: var(--on-surface-variant); }
-  .search input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; color: var(--on-surface); outline-offset: 0; }
   .section-title { margin-top: var(--gutter-lg); }
   .empty { display: grid; gap: var(--gutter-sm); justify-items: center; text-align: center; padding: var(--gutter-xl) var(--gutter-lg); }
   .empty p { margin: 0; }
   .empty .btn-secondary { margin-top: var(--gutter-sm); max-width: 320px; }
-  .sessions { display: grid; gap: var(--gutter-md); margin: 0; padding: 0; list-style: none; }
-  .session { padding: 0; overflow: hidden; }
   summary { display: flex; align-items: center; gap: var(--gutter-md); padding: var(--gutter-md) var(--gutter-lg); cursor: pointer; list-style: none; min-height: 52px; }
+  /* Lista agrupada: a linha divisória já traz o recuo da esquerda. */
+  .session + .session summary, .session + .session .body { padding-left: 0; }
   summary::-webkit-details-marker { display: none; }
   .text { flex: 1; min-width: 0; display: grid; gap: 2px; }
   .text strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -208,7 +206,7 @@
   .checkin span { padding: var(--gutter-sm); border-radius: var(--r); background: var(--surface); }
   .checkin strong { display: block; margin-top: 2px; color: var(--on-surface); font-size: 1.0625rem; }
   .exercise h2 { margin: 0; font-size: 1rem; font-weight: 600; }
-  .exercise .group { margin: 2px 0 var(--gutter-sm); }
+  .exercise h2 + p { margin: 2px 0 var(--gutter-sm); }
   .sets { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
   .sets li { display: flex; align-items: center; gap: var(--gutter-sm); min-height: 40px; padding: 0 var(--gutter-sm); border-radius: var(--r-sm); background: var(--surface); font-size: 0.9375rem; }
   .sets li > .num { flex: 1; min-width: 0; }

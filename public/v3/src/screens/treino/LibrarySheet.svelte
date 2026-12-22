@@ -139,8 +139,7 @@
 
 <style>
   .replacing { display: flex; gap: var(--gutter-sm); align-items: flex-start; margin: 0 0 var(--gutter-md); padding: var(--gutter-sm) var(--gutter-md); border-radius: var(--r); background: var(--primary-tint); color: var(--on-primary-tint); font-size: 0.9375rem; }
-  .search { display: flex; align-items: center; gap: var(--gutter-sm); min-height: 44px; padding: 0 var(--gutter-md); margin-bottom: var(--gutter-sm); border-radius: var(--r); background: var(--card); color: var(--on-surface-variant); }
-  .search input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; outline: none; color: var(--on-surface); }
+  .search { margin-bottom: var(--gutter-sm); }
   .count { margin: var(--gutter-sm) 0; }
   .item { display: flex; align-items: center; padding-right: var(--gutter-xs); }
   .item .row { flex: 1; min-width: 0; }

@@ -59,7 +59,7 @@
 
 <PageHeader title="Evolução" eyebrow="" {back} />
 
-<div class="segmented" role="tablist" aria-label="Seções da evolução">
+<div class="segmented wide" role="tablist" aria-label="Seções da evolução">
   {#each TABS as [id, label], index (id)}
     <button id="tab-{id}" type="button" role="tab" aria-selected={current === id} aria-controls="panel-{id}" tabindex={current === id ? 0 : -1}
       onclick={() => select(id)} onkeydown={event => keys(event, index)}>{label}</button>
@@ -82,8 +82,8 @@
         <li class="card badge" class:locked={!badge.unlocked}>
           <span class="tile"><Icon name={iconOf(badge.icon)} size={20} />{#if !badge.unlocked}<span class="lock"><Icon name="LockKeyhole" size={10} /></span>{/if}</span>
           <strong>{badge.title}</strong>
-          <span class="muted">{badge.unlocked ? 'Conquista desbloqueada.' : badge.description}</span>
-          {#if !badge.unlocked}
+          <span class="muted">{badge.description}</span>
+          {#if badge.unlocked}<span class="small got">Conquistada</span>{:else}
             <span class="muted small">{badge.progressLabel}</span>
             <span class="track"><span style:width="{Math.round(badge.progress * 100)}%"></span></span>
           {/if}
@@ -94,9 +94,7 @@
 </div>
 
 <style>
-  .segmented { display: grid; grid-template-columns: repeat(3, 1fr); padding: 2px; border-radius: 10px; background: var(--outline-variant); max-width: 560px; }
-  .segmented button { min-height: 44px; padding: 0 var(--gutter-xs); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); white-space: nowrap; }
-  .segmented button[aria-selected='true'] { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; }
+  .segmented { max-width: 560px; }
   .panel { margin-top: var(--gutter-lg); animation: fade 220ms var(--ease); }
   @keyframes fade { from { opacity: 0; } }
   .first { margin-top: 0; }
@@ -108,6 +106,7 @@
   .badge strong { margin-top: var(--gutter-xs); font-weight: 600; }
   .badge .muted { font-size: 0.8125rem; }
   .small { font-size: 0.75rem !important; font-weight: 600; }
+  .got { color: var(--primary-text); }
   .tile { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r); background: var(--primary); color: var(--on-primary); }
   .locked .tile { background: var(--outline-variant); color: var(--on-surface-variant); }
   .lock { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 9999px; background: var(--card); color: var(--on-surface-variant); box-shadow: 0 0 0 1px var(--outline); }

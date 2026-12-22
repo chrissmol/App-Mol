@@ -140,7 +140,7 @@
   header { display: grid; justify-items: center; gap: var(--gutter-xs); text-align: center; }
   header img { border-radius: 16px; margin-bottom: var(--gutter-sm); }
   h1 { margin: 0; font-size: 2.125rem; font-weight: 700; letter-spacing: -0.5px; }
-  header p { margin: 0; font-size: 1rem; }
+  header p { margin: 0; font-size: 1rem; line-height: 1.375rem; }
   .message { display: flex; gap: var(--gutter-sm); align-items: flex-start; margin: 0; padding: var(--gutter-md); border-radius: var(--r); background: var(--card); color: var(--error-text); font-size: 0.9375rem; }
   .message.ok { color: var(--primary-text); }
   .message :global(svg) { flex: none; margin-top: 1px; }

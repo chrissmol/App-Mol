@@ -132,7 +132,7 @@
     {/if}
     {#if modules.treino}
     <li><a class="row" href="#/voce/historico"><span class="icon-tile"><Icon name="CalendarDays" size={18} /></span><span class="stack"><span>Histórico</span><small>Todas as sessões de treino</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
-    <li><a class="row" href="#/voce/progresso"><span class="icon-tile"><Icon name="TrendingUp" size={18} /></span><span class="stack"><span>Progresso</span><small>Meta da semana, músculos, cargas e recordes</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
+    <li><a class="row" href="#/voce/progresso"><span class="icon-tile"><Icon name="TrendingUp" size={18} /></span><span class="stack"><span>Progresso</span><small>Meta, músculos, cargas e recordes</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
     {/if}
     <li><a class="row" href="#/voce/dados"><span class="icon-tile"><Icon name="User" size={18} /></span><span class="stack"><span>Dados pessoais</span><small>Corpo, objetivo e meta diária</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
     <li><button class="row" type="button" onclick={() => { picking = true; }}><span class="icon-tile"><Icon name="Frame" size={18} /></span><span class="stack"><span>Moldura do avatar</span><small>{frame.label}</small></span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>

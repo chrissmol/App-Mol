@@ -40,7 +40,7 @@ export interface Summary {
   highlight: ReturnType<typeof sessionHighlight>; comparison: string; snapshot: Exercise[];
 }
 
-export const WEEKDAYS: [number, string][] = [[1, 'Seg'], [2, 'Ter'], [3, 'Qua'], [4, 'Qui'], [5, 'Sex'], [6, 'Sáb'], [0, 'Dom']];
+export const WEEKDAYS: [number, string][] = [[0, 'Dom'], [1, 'Seg'], [2, 'Ter'], [3, 'Qua'], [4, 'Qui'], [5, 'Sex'], [6, 'Sáb']];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const errorText = (error: unknown, fallback: string) => ((error as { code?: string })?.code === 'permission-denied' ? 'O banco recusou a mudança. Confira os limites da rotina.' : fallback);
 const snap = <T>(value: T): T => JSON.parse(JSON.stringify(value));
