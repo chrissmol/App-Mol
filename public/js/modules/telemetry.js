@@ -18,22 +18,24 @@ const recentErrors = new Map();
 // o campo expiresAt (não configurável por regra nem por código).
 const CLIENT_ERROR_TTL_DAYS = 90;
 
+// No Mol novo tudo é /v3/: a tela está no hash (sem os parâmetros).
+const currentPage = () => `${location.pathname}${location.hash.split('?')[0]}`.slice(0, 240);
 function isAdmin(user) { return String(user?.email || '').toLowerCase() === ADMIN_EMAIL; }
 function safeText(value, max = 2000) { return String(value || '').slice(0, max); }
 async function writePresence(online) {
   if (!currentUser) return;
-  try { await setDoc(presenceRef(currentUser.uid), { userId: currentUser.uid, email: safeText(currentUser.email, 254), name: safeText(currentUser.displayName || 'Usuário', 80), page: location.pathname, online, lastSeen: serverTimestamp() }, { merge: true }); } catch { /* telemetria nunca interrompe o app */ }
+  try { await setDoc(presenceRef(currentUser.uid), { userId: currentUser.uid, email: safeText(currentUser.email, 254), name: safeText(currentUser.displayName || 'Usuário', 80), page: currentPage(), online, lastSeen: serverTimestamp() }, { merge: true }); } catch { /* telemetria nunca interrompe o app */ }
 }
 async function flushError(error) {
   if (!currentUser || isAdmin(currentUser)) return;
   const message = safeText(error.message || error, 1000);
-  const dedupKey = `${location.pathname}:${message}`;
+  const dedupKey = `${currentPage()}:${message}`;
   const previous = recentErrors.get(dedupKey) || 0;
   if (Date.now() - previous < ERROR_DEDUP_WINDOW_MS) return;
   recentErrors.set(dedupKey, Date.now());
   if (recentErrors.size > 100) recentErrors.delete(recentErrors.keys().next().value);
   const expiresAt = Timestamp.fromMillis(Date.now() + CLIENT_ERROR_TTL_DAYS * 24 * 60 * 60 * 1000);
-  const payload = { userId: currentUser.uid, email: safeText(currentUser.email, 254), message, stack: safeText(error.stack, 4000), page: location.pathname, url: safeText(`${location.origin}${location.pathname}`, 500), userAgent: navigator.userAgent.slice(0, 500), createdAt: serverTimestamp(), expiresAt };
+  const payload = { userId: currentUser.uid, email: safeText(currentUser.email, 254), message, stack: safeText(error.stack, 4000), page: currentPage(), url: safeText(`${location.origin}${location.pathname}`, 500), userAgent: navigator.userAgent.slice(0, 500), createdAt: serverTimestamp(), expiresAt };
   try { await addDoc(collection(db, 'clientErrors'), payload); } catch { errorQueue.push(payload); if (errorQueue.length > MAX_ERROR_QUEUE) errorQueue.shift(); }
 }
 async function retryQueuedErrors() {

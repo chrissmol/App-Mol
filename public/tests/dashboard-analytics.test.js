@@ -51,6 +51,12 @@ describe('dashboard', () => {
     expect(selectRoutine(routines, 4).id).toBe('a');
   });
 
+  it('sem rotina marcada para o dia, sugere a que está há mais tempo sem ser feita', () => {
+    const routines = [{ id: 'a', nome: 'A', ultimoTreinoEm: '2026-12-21' }, { id: 'b', nome: 'B', ultimoTreinoEm: '2026-12-18' }];
+    expect(selectRoutine(routines, 2).id).toBe('b');
+    expect(selectRoutine([...routines, { id: 'c', nome: 'C' }], 2).id).toBe('c');
+  });
+
   it('estima duração e calcula tendência recente de peso', () => {
     expect(estimatedWorkoutMinutes({ exercicios: [{ series: [{}, {}, {}] }] })).toBeGreaterThanOrEqual(10);
     const trend = recentWeightTrend([

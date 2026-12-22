@@ -1,12 +1,13 @@
 // Fotografa as telas do Mol (Firebase simulado) no iPhone, PC e TV e lista problemas visuais.
 // Uso (em public/, com o app simulado rodando na 4173): node ../.claude/skills/mol-conferir-telas/conferir.cjs [tela...]
+// Tela do Mol novo: v3/#/dieta. Página antiga: pages/dieta.html.
 // Fotos e relatorio em /tmp/mol-telas/. Sai com codigo 1 se achar problema.
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 
 const BASE = process.env.MOL_URL || 'http://127.0.0.1:4173';
 const OUT = process.env.MOL_OUT || '/tmp/mol-telas';
-const ALL = ['index.html', 'pages/treino.html', 'pages/dieta.html', 'pages/evolucao.html', 'pages/perfil.html', 'pages/historico.html', 'pages/progresso.html', 'pages/configuracoes.html', 'pages/assistente.html', 'pages/dados-pessoais.html', 'pages/boas-vindas.html'];
+const ALL = ['hoje', 'treino', 'treino/rotina/routine-upper', 'dieta', 'assistente', 'voce', 'voce/historico', 'voce/progresso', 'voce/evolucao/peso', 'voce/dados', 'voce/ajustes/aparencia', 'voce/ajustes/dispositivo', 'voce/ajustes/conta'].map(screen => `v3/#/${screen}`);
 const pages = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 const sizes = {
   iphone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
@@ -34,6 +35,7 @@ function inspect() {
     for (const f of floating) {
       if (f.contains(el) || el.contains(f)) continue;
       const fr = f.getBoundingClientRect();
+      if (fr.top <= 0) continue; // barra do topo: no fim da página o conteúdo passa por baixo dela, basta rolar
       const overlap = Math.max(0, Math.min(r.right, fr.right) - Math.max(r.left, fr.left)) * Math.max(0, Math.min(r.bottom, fr.bottom) - Math.max(r.top, fr.top));
       if (overlap > r.width * r.height * 0.2) problems.push(`coberto por flutuante (${label(f) || f.tagName}): ${t}`);
     }
@@ -44,26 +46,26 @@ function inspect() {
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch(fs.existsSync('/opt/pw-browsers/chromium') ? {} : {});
+  const browser = await chromium.launch();
   const report = {};
-  for (const [size, opts] of Object.entries(sizes)) {
+  await Promise.all(Object.entries(sizes).map(async ([size, opts]) => {
     const ctx = await browser.newContext({ ...opts, locale: 'pt-BR', deviceScaleFactor: 1 });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(`${BASE}/pages/login.html`);
-    await page.evaluate(() => localStorage.setItem('__mol_e2e_user', 'true'));
+    await page.evaluate(() => { localStorage.setItem('__mol_e2e_user', 'true'); localStorage.setItem('mol-consent-at', new Date().toISOString()); });
     for (const p of pages) {
       await page.goto(`${BASE}/${p}`);
       await page.waitForLoadState('networkidle').catch(() => {});
       await page.waitForTimeout(800);
-      const name = `${size}-${p.replace(/.*\//, '').replace('.html', '')}`;
+      const name = `${size}-${p.replace(/^(v3\/#\/|pages\/)/, '').replace('.html', '').replaceAll('/', '-')}`;
       await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
       const problems = [...(await page.evaluate(inspect)), ...errors.splice(0).map(e => `erro JS: ${e}`)];
       if (problems.length) report[name] = problems;
     }
     await ctx.close();
-  }
+  }));
   await browser.close();
   fs.writeFileSync(`${OUT}/relatorio.json`, JSON.stringify(report, null, 2));
   const n = Object.values(report).flat().length;

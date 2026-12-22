@@ -25,7 +25,6 @@
     "typecheck": "tsc --noEmit",
     "typecheck:audit": "node scripts/typecheck-audit.mjs",
     "performance:check": "npm run build && node scripts/performance-audit.mjs",
-    "agents": "node scripts/micro-agents.mjs",
     "check": "npm run lint && npm test && npm run test:html && npm run css:check && npm run typecheck:audit && npm run typecheck:v3 && npm run build",
     "check:full": "npm run check && npm run security:check && npm run test:e2e",
     "test:watch": "vitest",
