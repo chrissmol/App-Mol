@@ -2,6 +2,7 @@
 import { EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup } from 'firebase/auth';
 import { collection, doc, getDoc, getDocsFromServer, query, where, writeBatch } from 'firebase/firestore';
 import { googleProvider } from '../config/firebase-config.js';
+import { forgetPush } from '../utils/push.js';
 import { removeLocalItemsWithPrefix } from '../utils/storage.js';
 
 const USER_COLLECTIONS = ['treinos', 'sessoes', 'pesos', 'diario'];
@@ -31,6 +32,8 @@ export async function deleteUserData(db, user) {
   if (diet.exists()) finalBatch.delete(dietReference);
   USER_DOCUMENTS.forEach(name => finalBatch.delete(doc(db, name, user.uid)));
   await finalBatch.commit();
+  // Servidor fora do ar não pode impedir a exclusão da conta.
+  await forgetPush(user).catch(error => console.warn('Lembretes não apagados do servidor:', error.message));
 }
 
 export async function exportUserData(db, user) {

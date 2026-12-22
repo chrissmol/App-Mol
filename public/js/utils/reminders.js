@@ -4,12 +4,14 @@ import { withTimeout } from './timeout.js';
 import { getLocalItem, setLocalItem } from './storage.js';
 import { getStoredAppModules } from './app-modules.js';
 import { activeWorkoutFrom } from './active-workout.js';
+import { pushActive, syncPush } from './push.js';
 const KEY = 'mol-reminders';
 const COLLECTION = 'lembretes';
 // Mesmo caminho fixo da logo nas páginas, para a marca poder trocá-la (brands/<marca>/public).
 const notificationIcon = '/assets/mol-mark.svg';
 const defaults = { enabled: false, workoutTime: '18:00', mealTime: '12:00' };
 const sentInMemory = new Map();
+let checkNow = () => {};
 
 export function normalizeReminderPreferences(value = {}) {
   const validTime = (time, fallback) => {
@@ -36,6 +38,7 @@ export function saveReminderPreferences(prefs) {
     const saved = normalizeReminderPreferences({ ...getReminderPreferences(), ...prefs });
     localStorage.setItem(KEY, JSON.stringify(saved));
     pushReminderPreferences(saved);
+    checkNow();
     return true;
   } catch (error) {
     console.warn('Preferências de lembretes não armazenadas:', error.message);
@@ -141,7 +144,33 @@ function markSent(type, now) {
 }
 
 /** Treino concluído: o lembrete de treino de hoje não precisa mais sair. */
-export const skipWorkoutReminderToday = () => markSent('workout', new Date());
+export function skipWorkoutReminderToday() {
+  markSent('workout', new Date());
+  checkNow();
+}
+
+/** Título, frase, imagem e destino de cada lembrete, na voz do pet escolhido. */
+function reminderContent(type) {
+  const pet = getPet();
+  return type === 'workout'
+    ? { title: pet.id === 'nenhum' ? 'Hora de treinar' : pet.name, body: pet.lines.workoutReminder, petState: 'pronto', url: '/v3/#/treino', tag: 'mol-treino' }
+    : { title: pet.id === 'nenhum' ? 'Hora da refeição' : pet.name, body: pet.lines.mealReminder, petState: 'refeicao', url: '/v3/#/dieta', tag: 'mol-refeicao' };
+}
+
+/** O que o servidor de avisos precisa para lembrar com o Mol fechado (workers/lembretes). */
+export function reminderSchedule(prefs, { modules = {}, routines = [], skipWorkoutOn = '', timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone } = {}) {
+  const pet = getPet();
+  const message = type => {
+    const { title, body, petState } = reminderContent(type);
+    return { title, body, icon: pet.id === 'nenhum' ? notificationIcon : petImageSrc(pet, petState) };
+  };
+  return {
+    timeZone, workoutTime: prefs.workoutTime, mealTime: prefs.mealTime,
+    workout: modules.treino !== false, meal: modules.dieta !== false, skipWorkoutOn,
+    routines: routines.filter(item => item?.diasSemana?.length).map(({ nome, diasSemana, horario }) => ({ nome, diasSemana, horario: horario || '' })),
+    texts: { workout: message('workout'), meal: message('meal') }
+  };
+}
 
 function savedRoutines(uid) {
   try { const { routines } = JSON.parse(getLocalItem(`mol-workout-routines-${uid}`) || '{}'); return Array.isArray(routines) ? routines : []; }
@@ -155,26 +184,30 @@ export function startReminderMonitor() {
   const check = async () => {
     const uid = auth.currentUser?.uid;
     if (checking || !uid) return;
-    const prefs = getReminderPreferences();
-    if (!prefs.enabled || !('Notification' in window) || Notification.permission !== 'granted') return;
     checking = true;
     const now = new Date();
     try {
-      const pet = getPet();
-      const reminders = dueReminders(prefs, {
-        now, modules: getStoredAppModules(uid), routines: savedRoutines(uid),
-        training: Boolean(activeWorkoutFrom(getLocalItem(`mol-workout-draft-${uid}`))),
-        sent: ['workout', 'meal'].filter(type => sentToday(type, now)),
-      });
+      const prefs = getReminderPreferences();
+      if (!prefs.enabled) return void await syncPush(auth.currentUser, null);
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const modules = getStoredAppModules(uid);
+      const routines = savedRoutines(uid);
+      const training = Boolean(activeWorkoutFrom(getLocalItem(`mol-workout-draft-${uid}`)));
+      // Aparelho inscrito: quem avisa é o servidor, com o Mol aberto ou fechado. Sem inscrição, avisa daqui, como antes.
+      await syncPush(auth.currentUser, reminderSchedule(prefs, { modules, routines, skipWorkoutOn: training || sentToday('workout', now) ? dayStamp(now) : '' }));
+      if (pushActive(uid)) return;
+      const reminders = dueReminders(prefs, { now, modules, routines, training, sent: ['workout', 'meal'].filter(type => sentToday(type, now)) });
       for (const { type, routine } of reminders) {
-        if (type === 'workout') await notify(pet.id === 'nenhum' ? 'Hora de treinar' : pet.name, `${routine ? `Hoje é ${routine}. ` : ''}${pet.lines.workoutReminder}`, { petState: 'pronto', url: '/v3/#/treino', tag: 'mol-treino' });
-        else await notify(pet.id === 'nenhum' ? 'Hora da refeição' : pet.name, pet.lines.mealReminder, { petState: 'refeicao', url: '/v3/#/dieta', tag: 'mol-refeicao' });
+        const { title, body, ...options } = reminderContent(type);
+        await notify(title, `${routine ? `Hoje é ${routine}. ` : ''}${body}`, options);
         markSent(type, now);
       }
     } catch (error) { console.warn('Lembrete não enviado:', error.message); }
     finally { checking = false; }
   };
+  checkNow = () => void check();
   void check();
   window.setInterval(() => void check(), 30000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) void check(); });
+  // Ao sair também: a última mudança (treino concluído, rotina nova) chega ao servidor antes de o Mol fechar.
+  document.addEventListener('visibilitychange', () => void check());
 }

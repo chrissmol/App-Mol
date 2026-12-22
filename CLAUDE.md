@@ -25,7 +25,7 @@ PWA de treino, dieta e evolução corporal. Produção: https://app-mol-5f3dc.we
 - `js/utils/`: shell, navegação (`app-nav.js`), idioma (`language*.js`), UI, offline, lembretes.
 - `css/style.css` (grande, legado) + `css/tailwind.css` pré-compilado (`npm run build:css` ao usar classe nova).
 - `firestore.rules` + `rules-tests/`; `brands/<marca>.json` (white label); `pwa/sw.js` (service worker).
-- Fora de `public/`: `workers/alimentos` (Cloudflare, Open Food Facts), `wear/` (Wear OS, guardado), `.github/workflows/`.
+- Fora de `public/`: `workers/alimentos` (Cloudflare, Open Food Facts), `workers/lembretes` (Cloudflare, avisos com o app fechado; o GitHub publica sozinho), `wear/` (Wear OS, guardado), `.github/workflows/`.
 
 ## Comandos (rodar em `public/`)
 - App com Firebase simulado: `MOL_E2E=1 npx vite --host 127.0.0.1 --port 4173`; login falso: `localStorage.setItem('__mol_e2e_user','true')`.

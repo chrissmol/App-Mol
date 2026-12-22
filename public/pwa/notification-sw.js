@@ -1,3 +1,9 @@
+// Lembrete enviado pelo servidor (workers/lembretes) com o Mol fechado. O iPhone exige um aviso visível a cada push.
+self.addEventListener('push', event => {
+  const { title = 'Mol', body = '', icon, tag, url } = event.data?.json() ?? {};
+  event.waitUntil(self.registration.showNotification(title, { body, icon, tag, data: { url } }));
+});
+
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const requested = event.notification.data?.url;

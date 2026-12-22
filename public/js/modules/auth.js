@@ -24,6 +24,7 @@ import {
 } from 'firebase/auth';
 import { auth, authReady, getDb, googleProvider } from "../config/firebase-config.js";
 import { subscribeAfterAuthReady } from '../utils/auth-state.js';
+import { dropPush } from '../utils/push.js';
 import { clearUserCaches } from '../utils/storage.js';
 
 const AUTH_THROTTLE_KEY = 'mol-auth-throttle-v1';
@@ -189,8 +190,9 @@ export async function ensureUserProfile(user) {
 }
 
 /** Desconecta o usuário atual. */
-export function logout() {
+export async function logout() {
   clearUserCaches();
+  await dropPush();
   return signOut(auth);
 }
 

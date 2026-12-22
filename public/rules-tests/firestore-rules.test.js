@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { deleteUserData } from '../js/modules/account.js';
 
 vi.mock('../js/config/firebase-config.js', () => ({ googleProvider: {} }));
+vi.mock('../js/utils/push.js', () => ({ forgetPush: async () => {} }));
 
 const projectId = 'demo-mol';
 let environment;

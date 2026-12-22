@@ -1,0 +1,12 @@
+{
+  // Lembretes do Mol com o app fechado (Web Push), no plano gratuito. Publicado pelo GitHub: .github/workflows/deploy-lembretes.yml.
+  "name": "mol-lembretes",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-11",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "vars": { "FIREBASE_PROJECT": "app-mol-5f3dc" },
+  // Uma "caixa" por pessoa, com despertador próprio: sem varrer todo mundo a cada minuto. Só SQLite entra no plano gratuito.
+  "durable_objects": { "bindings": [{ "name": "LEMBRETES", "class_name": "Lembretes" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lembretes"] }]
+}

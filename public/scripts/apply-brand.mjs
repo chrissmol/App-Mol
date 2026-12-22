@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { loadBrand } from './brand.mjs';
 
 // Antes do deploy de outra marca: troca o admin das regras do Firestore e a origem da
-// busca de alimentos no CSP. Roda num checkout limpo (o CI); para "mol" não muda nada.
+// busca de alimentos e dos lembretes no CSP. Roda num checkout limpo (o CI); para "mol" não muda nada.
 const root = resolve(import.meta.dirname, '..');
 
 export function applyBrand(rules, hosting, target, base = loadBrand('mol').brand) {
@@ -16,7 +16,8 @@ export function applyBrand(rules, hosting, target, base = loadBrand('mol').brand
   const petList = `assistentePet in [${[...(target.pets ?? []).map(pet => pet.id), 'nenhum'].map(id => `'${id}'`).join(', ')}]`;
   return {
     rules: rules.replace(adminRule, () => `request.auth.token.email == '${target.adminEmail.toLowerCase()}'`).replace(petRule, match => (target.pets ? petList : match)),
-    hosting: hosting.replaceAll(baseOrigin, new URL(target.foodSearchUrl).origin),
+    hosting: hosting.replaceAll(baseOrigin, new URL(target.foodSearchUrl).origin)
+      .replace(` ${new URL(base.remindersUrl).origin}`, target.remindersUrl ? ` ${new URL(target.remindersUrl).origin}` : ''),
   };
 }
 
