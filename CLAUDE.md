@@ -19,7 +19,8 @@ PWA de treino, dieta e evolução corporal. Produção: https://app-mol-5f3dc.we
 5. Uma mensagem final ao Chris: o que entrou no ar e, se houver, o que só ele consegue testar.
 
 ## Mapa (tudo em `public/`)
-- `pages/*.html` + `js/pages/*.js`: uma tela por arquivo (multipágina, Vite). `js/pages/treino.js` é grande: leia por trecho (`grep -n`), nunca inteiro.
+- `v3/src/`: o app no ar (SPA Svelte 5 + TypeScript, rotas `#/hoje|treino|dieta|assistente|voce`). Telas em `screens/`, casca e componentes em `lib/`. Toda mudança de tela é aqui.
+- `pages/*.html` + `js/pages/*.js`: app antigo (multipágina); só Admin ainda é usado. O que ele ligava em `js/utils/app-shell.js` não vale no `/v3` sozinho. `js/pages/treino.js` é grande: leia por trecho (`grep -n`), nunca inteiro.
 - `js/modules/`: lógica de negócio testada (nutrição, sessão de treino, análises, assistente). Reaproveitar, não duplicar.
 - `js/utils/`: shell, navegação (`app-nav.js`), idioma (`language*.js`), UI, offline, lembretes.
 - `css/style.css` (grande, legado) + `css/tailwind.css` pré-compilado (`npm run build:css` ao usar classe nova).
@@ -29,7 +30,7 @@ PWA de treino, dieta e evolução corporal. Produção: https://app-mol-5f3dc.we
 ## Comandos (rodar em `public/`)
 - App com Firebase simulado: `MOL_E2E=1 npx vite --host 127.0.0.1 --port 4173`; login falso: `localStorage.setItem('__mol_e2e_user','true')`.
 - Rápidos: `npm run lint`, `npx vitest run`, `npm run typecheck:audit` (teto de erros; o deploy exige).
-- Antes de PR: `npm run check`. E2e: `npx playwright test --project=android` (na nuvem, se o navegador faltar, usar `executablePath: '/opt/pw-browsers/chromium'`).
+- Antes de PR: `npm run check`. E2e: `npx playwright test --project=android` (o navegador da nuvem já é achado sozinho).
 - Conferir telas: skill `mol-conferir-telas`. Visual: skill `mol-design`.
 
 ## Economia de tokens

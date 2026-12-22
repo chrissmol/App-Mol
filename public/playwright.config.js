@@ -1,4 +1,8 @@
+import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
+
+// Na nuvem do Claude o Chromium já vem instalado, em versão diferente da que o Playwright do projeto baixaria.
+const cloudChromium = '/opt/pw-browsers/chromium';
 
 export default defineConfig({
   testDir: './e2e',
@@ -10,7 +14,8 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: existsSync(cloudChromium) ? 'off' : 'retain-on-failure', // sem ffmpeg na nuvem
+    launchOptions: existsSync(cloudChromium) ? { executablePath: cloudChromium } : {},
   },
   webServer: {
     command: 'cross-env MOL_E2E=1 npm run dev -- --host 127.0.0.1 --port 4173',

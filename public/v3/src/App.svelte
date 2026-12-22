@@ -15,6 +15,7 @@
   import Consentimento from './screens/entrada/Consentimento.svelte';
   import { fetchProfile } from './screens/voce/data';
   import { getLocalItem, getSessionItem, setSessionItem } from '../../js/utils/storage.js';
+  import { startReminderMonitor, syncRemindersForUser } from '../../js/utils/reminders.js';
 
   const SCREENS = { hoje: Hoje, treino: Treino, dieta: Dieta, assistente: Assistente, voce: Voce };
 
@@ -29,6 +30,12 @@
   const welcome = $derived(/^#\/boas-vindas/.test(hash));
 
   $effect(() => watchAuthState((next: User | null) => { user = next; if (next) loadModules(next.uid); }));
+  // Lembretes e registro de erros (página Admin): o app antigo ligava os dois, o novo precisa ligar também.
+  $effect(() => {
+    if (!user || !consented) return;
+    syncRemindersForUser(user).catch(error => console.warn('Lembretes não sincronizados:', error.message)).finally(startReminderMonitor);
+    import('../../js/modules/telemetry.js').then(module => module.setupTelemetry()).catch(() => {});
+  });
   // Entrar numa tela interna (#/voce → #/voce/historico) desliza como o push do iOS; trocar de aba não anima.
   let push = $state(false);
   const depth = (value: string) => value.split('?')[0].split('/').filter(Boolean).length;
