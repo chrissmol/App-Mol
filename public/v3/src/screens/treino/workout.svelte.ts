@@ -7,7 +7,7 @@ import { saveOnline, withTimeout } from '../../../../js/utils/timeout.js';
 import { getLocalItem, removeLocalItems, removeSessionItems, setLocalItem } from '../../../../js/utils/storage.js';
 import { clearWorkoutDraftRemote, pullWorkoutDraft, pushWorkoutDraft } from '../../../../js/utils/workout-draft-sync.js';
 import { flushPendingSessions, newSessionId, queueSession } from '../../../../js/utils/pending-sessions.js';
-import { notify } from '../../../../js/utils/reminders.js';
+import { notify, skipWorkoutReminderToday } from '../../../../js/utils/reminders.js';
 import { getPet } from '../../../../js/utils/pet.js';
 import { plural } from '../../../../js/utils/plural.js';
 import { bibliotecaDeExercicios } from '../../../../js/data/exercicios-data.js';
@@ -303,7 +303,9 @@ export class WorkoutState {
     const bySet = (index: number) => latest?.sets?.find(item => item.index === index) || null;
     const previous = replaceIndex == null ? null : snap(routine.exercicios[replaceIndex]);
     if (!previous && routine.exercicios.length >= WORKOUT_STRUCTURE_LIMITS.exercises) return toast(`Cada rotina pode ter até ${WORKOUT_STRUCTURE_LIMITS.exercises} exercícios.`), false;
-    const base = previous?.series?.length ? previous.series : [{ tipo: 'N', kg: '', reps: '', rir: '', concluida: false } as WorkoutSet];
+    // Exercício já feito antes entra com o mesmo número de séries da última vez (as cargas ficam em cinza, como "anterior").
+    const count = Math.min(WORKOUT_STRUCTURE_LIMITS.setsPerExercise, Math.max(0, ...(latest?.sets ?? []).map(item => item.index)) + 1);
+    const base = previous?.series?.length ? previous.series : Array.from({ length: count }, () => ({ tipo: 'N', kg: '', reps: '', rir: '', concluida: false }) as WorkoutSet);
     const [exercise] = normalizeRoutineExercises([{
       nome: name, grupo: this.catalog.find(item => item.nome === name)?.grupo || 'Outros',
       descansoSegundos: previous?.descansoSegundos || 90, notas: previous?.notas || '', repsMin: previous?.repsMin || 8, repsMax: previous?.repsMax || 12, rirAlvo: previous?.rirAlvo ?? 2,
@@ -622,6 +624,7 @@ export class WorkoutState {
       routine.exercicios = exerciciosLimpos;
       this.writeCache();
       this.stop();
+      skipWorkoutReminderToday();
       void this.loadAccount(await getDb());
       return true;
     } catch (error) { console.error('Treino não salvo:', error); toast('Não foi possível concluir o treino.'); return false; }

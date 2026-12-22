@@ -1,6 +1,9 @@
 import { getPet, petImageSrc } from './pet.js';
 import { auth, getDb } from '../config/firebase-config.js';
 import { withTimeout } from './timeout.js';
+import { getLocalItem, setLocalItem } from './storage.js';
+import { getStoredAppModules } from './app-modules.js';
+import { activeWorkoutFrom } from './active-workout.js';
 const KEY = 'mol-reminders';
 const COLLECTION = 'lembretes';
 // Mesmo caminho fixo da logo nas páginas, para a marca poder trocá-la (brands/<marca>/public).
@@ -53,20 +56,20 @@ export async function syncRemindersForUser(user) {
   if (!user) return getReminderPreferences();
   const { doc, getDoc } = await import('firebase/firestore');
   const snapshot = await withTimeout(getDoc(doc(await getDb(), COLLECTION, user.uid)), 'Os lembretes');
-  const remote = snapshot.data();
+  const remote = snapshot.exists() && snapshot.data();
   if (!remote) { pushReminderPreferences(getReminderPreferences()); return getReminderPreferences(); }
   const saved = normalizeReminderPreferences(remote);
   try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* sem armazenamento: vale só nesta sessão */ }
   return saved;
 }
 
-/** @param {string} title @param {string} body @param {{ petState?: string, vibrate?: number[], autoCloseMs?: number }} [options] Com pet, o ícone é ele no estado do lembrete. */
-export async function notify(title, body, { petState, vibrate, autoCloseMs } = {}) {
+/** @param {string} title @param {string} body @param {{ petState?: string, vibrate?: number[], autoCloseMs?: number, url?: string, tag?: string }} [options] Com pet, o ícone é ele no estado do lembrete. Sem url, tocar no aviso só traz o Mol para a frente. */
+export async function notify(title, body, { petState, vibrate, autoCloseMs, url, tag = `mol-${title}` } = {}) {
   if (!('Notification' in window)) throw new Error('Este navegador não oferece notificações.');
   if (Notification.permission !== 'granted') throw new Error('Permissão de notificações não concedida.');
   const pet = getPet();
   const icon = petState && pet.id !== 'nenhum' ? new URL(petImageSrc(pet, petState), location.origin).href : notificationIcon;
-  const options = { body, icon, tag: `mol-${title}`, renotify: false, data: { url: '/' }, ...(vibrate && { vibrate }) };
+  const options = { body, icon, tag, renotify: false, data: { url }, ...(vibrate && { vibrate }) };
   const registration = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
   if (registration?.showNotification) {
     // Um aviso por vez: some o anterior do Mol antes de mostrar o novo (iPhone empilhava um por série).
@@ -97,22 +100,52 @@ export async function sendTestReminder() {
   await notify('Mol', 'Lembretes ativados. Seu pr\u00f3ximo aviso aparecer\u00e1 no hor\u00e1rio escolhido.');
 }
 
-function due(type, time, now) {
+const WINDOW_MINUTES = 60;
+const dayStamp = now => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+// Janela de 1 h, não o minuto exato: em segundo plano o navegador atrasa o relógio e o aviso do dia se perdia.
+function inWindow(time, now) {
   const [hours, minutes] = String(time || '').split(':').map(Number);
-  if (!Number.isInteger(hours) || !Number.isInteger(minutes) || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return false;
-  if (now.getHours() !== hours || now.getMinutes() !== minutes) return false;
-  const key = `mol-reminder-${type}`;
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  if (sentInMemory.get(type) === today) return false;
-  try { return localStorage.getItem(key) !== today; }
-  catch { return true; }
+  const late = now.getHours() * 60 + now.getMinutes() - (hours * 60 + minutes);
+  return late >= 0 && late < WINDOW_MINUTES;
+}
+
+/**
+ * Lembretes que devem sair agora. Com rotinas marcadas na semana, o de treino só sai nos dias delas (e no horário delas, se houver).
+ * @param {{ workoutTime: string, mealTime: string }} prefs
+ * @param {{ now?: Date, modules?: Record<string, boolean>, routines?: any[], training?: boolean, sent?: string[] }} [context] sent: tipos já resolvidos hoje.
+ * @returns {{ type: 'workout' | 'meal', routine?: string }[]}
+ */
+export function dueReminders(prefs, { now = new Date(), modules = {}, routines = [], training = false, sent = [] } = {}) {
+  /** @type {{ type: 'workout' | 'meal', routine?: string }[]} */
+  const list = [];
+  if (modules.treino !== false && !training && !sent.includes('workout')) {
+    const planned = routines.filter(item => item?.diasSemana?.length);
+    const today = planned.filter(item => item.diasSemana.includes(now.getDay()));
+    const routine = today.find(item => inWindow(item.horario || prefs.workoutTime, now));
+    if (routine) list.push({ type: 'workout', routine: routine.nome });
+    else if (!planned.length && inWindow(prefs.workoutTime, now)) list.push({ type: 'workout' });
+  }
+  if (modules.dieta !== false && !sent.includes('meal') && inWindow(prefs.mealTime, now)) list.push({ type: 'meal' });
+  return list;
+}
+
+function sentToday(type, now) {
+  const today = dayStamp(now);
+  return sentInMemory.get(type) === today || getLocalItem(`mol-reminder-${type}`) === today;
 }
 
 function markSent(type, now) {
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  sentInMemory.set(type, today);
-  try { localStorage.setItem(`mol-reminder-${type}`, today); }
-  catch (error) { console.warn('Registro local do lembrete indisponível:', error.message); }
+  sentInMemory.set(type, dayStamp(now));
+  setLocalItem(`mol-reminder-${type}`, dayStamp(now));
+}
+
+/** Treino concluído: o lembrete de treino de hoje não precisa mais sair. */
+export const skipWorkoutReminderToday = () => markSent('workout', new Date());
+
+function savedRoutines(uid) {
+  try { const { routines } = JSON.parse(getLocalItem(`mol-workout-routines-${uid}`) || '{}'); return Array.isArray(routines) ? routines : []; }
+  catch { return []; }
 }
 
 export function startReminderMonitor() {
@@ -120,15 +153,24 @@ export function startReminderMonitor() {
   window.__molReminderMonitor = true;
   let checking = false;
   const check = async () => {
-    if (checking) return;
+    const uid = auth.currentUser?.uid;
+    if (checking || !uid) return;
     const prefs = getReminderPreferences();
     if (!prefs.enabled || !('Notification' in window) || Notification.permission !== 'granted') return;
     checking = true;
     const now = new Date();
     try {
       const pet = getPet();
-      if (due('workout', prefs.workoutTime, now)) { await notify(pet.id === 'nenhum' ? 'Hora de treinar' : pet.name, pet.lines.workoutReminder, { petState: 'pronto' }); markSent('workout', now); }
-      if (due('meal', prefs.mealTime, now)) { await notify(pet.id === 'nenhum' ? 'Hora da refeição' : pet.name, pet.lines.mealReminder, { petState: 'refeicao' }); markSent('meal', now); }
+      const reminders = dueReminders(prefs, {
+        now, modules: getStoredAppModules(uid), routines: savedRoutines(uid),
+        training: Boolean(activeWorkoutFrom(getLocalItem(`mol-workout-draft-${uid}`))),
+        sent: ['workout', 'meal'].filter(type => sentToday(type, now)),
+      });
+      for (const { type, routine } of reminders) {
+        if (type === 'workout') await notify(pet.id === 'nenhum' ? 'Hora de treinar' : pet.name, `${routine ? `Hoje é ${routine}. ` : ''}${pet.lines.workoutReminder}`, { petState: 'pronto', url: '/v3/#/treino', tag: 'mol-treino' });
+        else await notify(pet.id === 'nenhum' ? 'Hora da refeição' : pet.name, pet.lines.mealReminder, { petState: 'refeicao', url: '/v3/#/dieta', tag: 'mol-refeicao' });
+        markSent(type, now);
+      }
     } catch (error) { console.warn('Lembrete não enviado:', error.message); }
     finally { checking = false; }
   };

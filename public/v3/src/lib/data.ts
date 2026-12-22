@@ -1,7 +1,8 @@
 // Leitura do Firestore com as mesmas coleções e regras do app atual (users, diario, treinos).
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { getDb } from '../../../js/config/firebase-config.js';
-import { normalizeDiary, diaryDocId, diaryTotals, waterGoalMl } from '../../../js/modules/food-diary.js';
+import { normalizeDiary, dayKey, diaryDocId, diaryTotals, waterGoalMl } from '../../../js/modules/food-diary.js';
+import { showWeeklyReview, weeklyReview } from '../../../js/modules/weekly-review.js';
 import { selectRoutine, estimatedWorkoutMinutes, recentWeightTrend } from '../../../js/modules/dashboard-analytics.js';
 
 export interface Today {
@@ -10,6 +11,8 @@ export interface Today {
   waterMl: number;
   waterGoalMl: number;
   routine: { id: string; name: string; minutes: number; exercises: number } | null;
+  weights: Record<string, unknown>[];
+  weeklyGoal: number;
 }
 
 const goalValue = (value: unknown, fallback: number) => (Number(value) > 0 && Number(value) <= 10000 ? Number(value) : fallback);
@@ -30,6 +33,8 @@ export async function loadToday(uid: string): Promise<Today> {
     // Mesma regra da Dieta: último peso registrado; sem registro, o peso do perfil.
     waterGoalMl: waterGoalMl(recentWeightTrend(weights).last?.pesoKg ?? profile.pesoKg ?? profile.peso),
     routine: routine && { id: String(routine.id), name: String(routine.nome || 'Treino'), minutes: estimatedWorkoutMinutes(routine), exercises: Array.isArray(routine.exercicios) ? routine.exercicios.length : 0 },
+    weights,
+    weeklyGoal: Number(profile.metaSemanal) || 3,
   };
 }
 
@@ -44,4 +49,18 @@ export async function loadSessions(uid: string): Promise<Record<string, unknown>
   const db = await getDb();
   const snap = await getDocs(query(collection(db, 'sessoes'), where('userId', '==', uid)));
   return snap.docs.map(item => ({ id: item.id, ...item.data() }));
+}
+
+/** Resumo dos últimos 7 dias, no domingo e na segunda; nos outros dias (ou sem treinos) é null. */
+export async function loadWeek(uid: string, day: Today, sessions: Record<string, unknown>[], withDiet: boolean) {
+  if (!showWeeklyReview(sessions)) return null;
+  let mealDays: number | null = null;
+  if (withDiet) {
+    const db = await getDb();
+    const now = new Date();
+    const keys = Array.from({ length: 7 }, (_, back) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back)));
+    const diaries = await Promise.all(keys.map(key => getDoc(doc(db, 'diario', diaryDocId(uid, key))).then(snap => normalizeDiary(snap.data() || {})).catch(() => null)));
+    mealDays = diaries.filter(diary => diary?.itens.length).length;
+  }
+  return weeklyReview({ sessions, weights: day.weights, mealDays, goal: day.weeklyGoal });
 }
