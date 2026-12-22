@@ -70,12 +70,12 @@
           </button>
           <input class="num" type="text" inputmode="decimal" aria-label="Carga em {unit} da série {labels[setIndex]}"
             placeholder={previous ? String(toDisplayWeight(previous.kg)).replace('.', ',') : '–'} value={String(toDisplayWeight(set.kg)).replace('.', ',')}
-            oninput={event => { set.kg = fromDisplayWeight(event.currentTarget.value); workout.typed(routine); }} />
+            oninput={event => { set.kg = fromDisplayWeight(event.currentTarget.value); workout.typed(routine); }} onchange={() => workout.typed(routine, true)} />
           <input class="num" type="text" inputmode="numeric" aria-label="Repetições da série {labels[setIndex]}"
             placeholder={previous ? String(previous.reps) : '–'} value={set.reps}
-            oninput={event => { set.reps = event.currentTarget.value.trim(); workout.typed(routine); }} />
+            oninput={event => { set.reps = event.currentTarget.value.trim(); workout.typed(routine); }} onchange={() => workout.typed(routine, true)} />
           <input class="num" type="text" inputmode="numeric" aria-label="RIR da série {labels[setIndex]}" placeholder="–" value={set.rir}
-            oninput={event => { set.rir = event.currentTarget.value.trim(); workout.typed(routine); }} />
+            oninput={event => { set.rir = event.currentTarget.value.trim(); workout.typed(routine); }} onchange={() => workout.typed(routine, true)} />
         {/if}
         <button class="check" type="button" aria-pressed={set.concluida} aria-label="Concluir série {labels[setIndex]}" class:idle={!live} onclick={() => complete(setIndex)}>
           <Icon name="Check" size={20} />
@@ -93,7 +93,7 @@
   .exercise.chained { border-bottom-left-radius: var(--r-sm); border-bottom-right-radius: var(--r-sm); }
   .exercise.linked { border-top-left-radius: var(--r-sm); border-top-right-radius: var(--r-sm); margin-top: calc(-1 * var(--gutter-md) + 4px); }
   header { display: flex; align-items: flex-start; gap: var(--gutter-sm); }
-  .title { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 0; border: 0; background: none; text-align: left; color: inherit; cursor: pointer; }
+  .title { flex: 1; min-width: 0; min-height: 44px; display: grid; align-content: center; gap: 2px; padding: 0; border: 0; background: none; text-align: left; color: inherit; cursor: pointer; }
   h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.375rem; color: var(--primary-text); }
   .superset { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--on-surface-variant); }
   .icon { flex: 0 0 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: var(--r); background: none; color: var(--on-surface-variant); cursor: pointer; }
@@ -101,7 +101,7 @@
   .note :global(svg), .advice :global(svg) { flex: 0 0 auto; margin-top: 1px; }
   .sets { display: grid; gap: var(--gutter-xs); }
   .head, .set { display: grid; grid-template-columns: 40px minmax(0, 1.2fr) minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) 44px; gap: var(--gutter-xs); align-items: center; }
-  .head button { min-height: 44px; padding: 0; border: 0; background: none; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--on-surface-variant); cursor: pointer; display: grid; place-items: center; }
+  .head button { min-height: 44px; padding: 0; border: 0; background: none; font-size: 0.75rem; font-weight: 600; color: var(--on-surface-variant); cursor: pointer; display: grid; place-items: center; }
   .set { padding: 2px; border-radius: var(--r); transition: background 200ms var(--ease); }
   .set.done { background: var(--primary-tint); }
   .kind { height: 44px; border: 0; border-radius: var(--r-sm); background: var(--surface); color: var(--on-surface); font-weight: 700; cursor: pointer; }

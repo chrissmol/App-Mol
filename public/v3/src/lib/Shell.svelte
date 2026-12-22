@@ -34,7 +34,8 @@
   let strip = $state(0);
   let lastPad = 0;
   $effect(() => {
-    const pad = strip ? 44 + strip : 0;
+    // +1: offsetHeight arredonda, e a faixa pode ter fração de pixel.
+    const pad = strip ? 45 + strip : 0;
     document.documentElement.style.setProperty('--strip', `${pad}px`);
     const delta = pad - lastPad;
     lastPad = pad;

@@ -99,6 +99,7 @@ export function clearTemporaryData() {
   removeLocalItemsWithPrefix('mol-profile-cache-');
   removeLocalItemsWithPrefix('mol-progress-cache-');
   removeLocalItemsWithPrefix('mol-history-cache-');
+  removeLocalItemsWithPrefix('mol-today-cache-');
   try { window.sessionStorage.clear(); } catch { /* armazenamento pode estar indisponível */ }
 }
 

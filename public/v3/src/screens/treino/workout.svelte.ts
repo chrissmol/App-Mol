@@ -4,11 +4,13 @@
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocsFromServer, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { getDb } from '../../../../js/config/firebase-config.js';
 import { saveOnline, withTimeout } from '../../../../js/utils/timeout.js';
-import { getLocalItem, removeLocalItems, removeSessionItems, setLocalItem } from '../../../../js/utils/storage.js';
+import { getLocalItem, removeLocalItems, setLocalItem } from '../../../../js/utils/storage.js';
 import { clearWorkoutDraftRemote, pullWorkoutDraft, pushWorkoutDraft } from '../../../../js/utils/workout-draft-sync.js';
 import { flushPendingSessions, newSessionId, queueSession } from '../../../../js/utils/pending-sessions.js';
 import { notify, skipWorkoutReminderToday } from '../../../../js/utils/reminders.js';
+import { getAccessibilityPreferences } from '../../../../js/utils/accessibility.js';
 import { getPet } from '../../../../js/utils/pet.js';
+import { clearCaches, recentSessions } from '../voce/data';
 import { plural } from '../../../../js/utils/plural.js';
 import { bibliotecaDeExercicios } from '../../../../js/data/exercicios-data.js';
 import { WORKOUT_TEMPLATES } from '../../../../js/modules/workout-templates.js';
@@ -40,7 +42,7 @@ export interface Summary {
   highlight: ReturnType<typeof sessionHighlight>; comparison: string; snapshot: Exercise[];
 }
 
-export const WEEKDAYS: [number, string][] = [[1, 'Seg'], [2, 'Ter'], [3, 'Qua'], [4, 'Qui'], [5, 'Sex'], [6, 'Sáb'], [0, 'Dom']];
+export const WEEKDAYS: [number, string][] = [[0, 'Dom'], [1, 'Seg'], [2, 'Ter'], [3, 'Qua'], [4, 'Qui'], [5, 'Sex'], [6, 'Sáb']];
 const HOUR = 3_600_000;
 const MAX_SECONDS = 86400; // teto das regras do banco: acima disso o treino não era aceito no histórico
 const codeOf = (error: unknown) => (error as { code?: string })?.code;
@@ -146,7 +148,7 @@ export class WorkoutState {
   private async loadAccount(db: Awaited<ReturnType<typeof getDb>>) {
     const [profile, sessions] = await Promise.allSettled([
       withTimeout(getDoc(doc(db, 'users', this.uid)), 'As preferências da conta'),
-      withTimeout(getDocsFromServer(query(collection(db, 'sessoes'), where('userId', '==', this.uid))), 'As últimas performances'),
+      recentSessions(this.uid),
     ]);
     if (profile.status === 'fulfilled') {
       const prefs = profile.value.data()?.exerciseLibraryPreferences;
@@ -160,7 +162,7 @@ export class WorkoutState {
       }
     }
     if (sessions.status === 'fulfilled') {
-      const performance = buildExercisePerformanceHistory(sessions.value.docs.map((item: { data: () => unknown }) => item.data()));
+      const performance = buildExercisePerformanceHistory(sessions.value);
       this.latest = new Map(performance.latest);
       this.history = new Map(performance.history);
     }
@@ -418,11 +420,15 @@ export class WorkoutState {
     return true;
   }
 
-  typed(routine: Routine) { if (this.active(routine.id)) this.saveDraft(); }
+  /** Digitou numa série: em treino vai para o rascunho; montando a rotina, grava ao sair do campo (`done`). */
+  typed(routine: Routine, done = false) {
+    if (this.active(routine.id)) this.saveDraft();
+    else if (done) void this.persist(routine, 'Não foi possível salvar a série.');
+  }
 
   /** Marca ou desmarca a série; devolve 'editor' quando um método avançado ainda precisa de dados. */
   complete(routine: Routine, index: number, setIndex: number): 'ok' | 'editor' | 'blocked' {
-    if (!this.active(routine.id)) { toast('Você está editando a rotina. Toque em Começar para registrar séries.'); return 'blocked'; }
+    if (!this.active(routine.id)) { toast('Comece o treino para marcar séries.', { label: 'Começar', run: () => this.start(routine.id) }); return 'blocked'; }
     const exercise = routine.exercicios[index];
     const set = exercise.series[setIndex];
     if (set.concluida) { set.concluida = false; this.saveDraft(true); return 'ok'; }
@@ -450,7 +456,7 @@ export class WorkoutState {
     const previous = previousSet(exercise, setIndex, this.latest.get(exercise.nome));
     if (!previous) return toast('Ainda não há carga anterior para copiar.');
     Object.assign(exercise.series[setIndex], { kg: previous.kg, reps: previous.reps });
-    this.typed(routine);
+    this.typed(routine, true);
     toast('Carga anterior copiada.');
   }
 
@@ -464,7 +470,8 @@ export class WorkoutState {
     if (this.session) return id;
     // Tocou em Começar antes de o app perguntar: retoma o treino interrompido em vez de apagar as séries dele.
     const draft = this.localDraft();
-    if (draft) { this.resume(draft); toast('Treino retomado de onde parou.'); return draft.rotinaId; }
+    if (draft) { this.resume(draft); toast(draft.rotinaId === id ? 'Treino retomado de onde parou.' : `"${draft.nomeRotina}" ficou pela metade. Finalize ou cancele antes de começar outro.`); return draft.rotinaId; }
+    if (!this.routine(id)?.exercicios.length) { toast('Adicione um exercício antes de começar.'); return id; }
     this.begin(id, Date.now(), null);
     return id;
   }
@@ -499,8 +506,6 @@ export class WorkoutState {
     });
     if (setLocalItem(this.draftKey, raw)) { this.lastDraft = Date.now(); pushWorkoutDraft(this.uid, raw, { force }); }
   }
-  /** A pessoa preferiu não retomar: o rascunho sai do aparelho e da conta. */
-  dropDraft() { this.clearDraft(); }
   private clearDraft() { removeLocalItems(this.draftKey); clearWorkoutDraftRemote(this.uid); }
 
   private tick() {
@@ -512,7 +517,7 @@ export class WorkoutState {
     if (rest.left > 0) return;
     const alertDevice = document.hidden && 'Notification' in window && Notification.permission === 'granted';
     this.rest = null;
-    navigator.vibrate?.([200, 100, 200]);
+    if (getAccessibilityPreferences().vibration) navigator.vibrate?.([200, 100, 200]);
     toast('Descanso concluído. Vamos para a próxima!');
     if (alertDevice) notify('Descanso concluído', `Hora de voltar para ${rest.title}.`, { vibrate: [300, 150, 300, 150, 300], autoCloseMs: 30000 }).catch(() => {});
   }
@@ -593,7 +598,7 @@ export class WorkoutState {
     const sent = await flushPendingSessions(this.uid, (entry: Parameters<WorkoutState['record']>[0]) => saveOnline(() => this.record(entry)));
     if (!sent) return;
     toast(`${plural(sent, 'treino pendente enviado', 'treinos pendentes enviados')}.`);
-    removeSessionItems(`mol-progress-cache-${this.uid}`, `mol-history-cache-${this.uid}`, `mol-profile-cache-${this.uid}`);
+    clearCaches(this.uid);
     if (this.loaded) void this.load(true);
   }
 
@@ -625,7 +630,7 @@ export class WorkoutState {
         if (!queueSession({ ...record, concluidoEm: new Date().toISOString() })) throw new Error('Fila offline indisponível.');
         toast('Sem conexão: treino salvo no aparelho e enviado quando a internet voltar.');
       }
-      removeSessionItems(`mol-progress-cache-${this.uid}`, `mol-history-cache-${this.uid}`, `mol-profile-cache-${this.uid}`);
+      clearCaches(this.uid);
       const records = sessionRecords(snapshot, this.history);
       this.summary = {
         name: routine.nome, groups: [...new Set(snapshot.filter(exercise => exercise.series.some(set => set.concluida) && exercise.grupo).map(exercise => exercise.grupo))],

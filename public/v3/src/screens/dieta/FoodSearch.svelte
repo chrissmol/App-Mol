@@ -5,15 +5,17 @@
   import { foodNutrients, portionText, searchFoodCatalog } from '../../../../js/modules/nutrition.js';
   import { kcal } from '../../lib/format';
 
-  let { diet, onclose, onpick, onscan }: { diet: DietState; onclose: () => void; onpick: (food: Partial<Food> | null) => void; onscan: () => void } = $props();
+  let { diet, initial = '', back = false, onclose, onpick, onscan }: { diet: DietState; initial?: string; back?: boolean; onclose: () => void; onpick: (food: Partial<Food> | null, term: string) => void; onscan: () => void } = $props();
 
   type Online = { nome: string; marca?: string; kcal100: number; proteina100?: number; carbo100?: number; gordura100?: number };
-  let term = $state('');
+  // svelte-ignore state_referenced_locally (ao voltar da porção, a busca reabre como estava)
+  let term = $state(initial);
   let online = $state<{ state: 'idle' | 'loading' | 'done' | 'error'; items: Online[] }>({ state: 'idle', items: [] });
   // svelte-ignore state_referenced_locally (recentes de quando a folha abriu)
   const recent = diet.recentFoods();
   const results = $derived(term.trim() ? searchFoodCatalog(term.trim().toLocaleLowerCase('pt-BR')) as Food[] : searchFoodCatalog('') as Food[]);
-  const per100 = (food: { kcal100: number; proteina100?: number; carbo100?: number; gordura100?: number }) => `${food.kcal100} kcal · P ${food.proteina100 ?? '?'} · C ${food.carbo100 ?? '?'} · G ${food.gordura100 ?? '?'} por 100 g`;
+  const gram = (value?: number) => value?.toLocaleString('pt-BR') ?? '?';
+  const per100 = (food: { kcal100: number; proteina100?: number; carbo100?: number; gordura100?: number }) => `${kcal(food.kcal100)} kcal · P ${gram(food.proteina100)} · C ${gram(food.carbo100)} · G ${gram(food.gordura100)} por 100 g`;
 
   // Produtos do mercado (Open Food Facts, pelo Worker), com espera curta enquanto digita.
   $effect(() => {
@@ -32,7 +34,7 @@
   });
 </script>
 
-<Sheet title="Adicionar alimento" {onclose}>
+<Sheet title="Adicionar alimento" closeLabel={back ? 'Voltar' : 'Fechar'} {onclose}>
   <label class="search">
     <Icon name="Search" size={18} />
     <span class="sr-only">Buscar alimento</span>
@@ -42,14 +44,14 @@
 
   <ul class="group spaced">
     <li><button class="row link" type="button" onclick={onscan}><span class="icon-tile"><Icon name="ScanBarcode" size={18} /></span><span>Ler código de barras</span></button></li>
-    <li><button class="row link" type="button" onclick={() => onpick(null)}><span class="icon-tile"><Icon name="Pencil" size={18} /></span><span>Cadastrar alimento</span></button></li>
+    <li><button class="row link" type="button" onclick={() => onpick(null, term)}><span class="icon-tile"><Icon name="Pencil" size={18} /></span><span>Cadastrar alimento</span></button></li>
   </ul>
 
   {#if !term.trim() && recent.length}
     <h3 class="section-title">Recentes</h3>
     <ul class="group">
       {#each recent as food, index (index)}
-        <li><button class="row" type="button" onclick={() => onpick(food)}><span class="stack"><span>{food.nome}</span><small class="num">{portionText(food)} · {kcal(foodNutrients(food).kcal)} kcal</small></span></button></li>
+        <li><button class="row" type="button" onclick={() => onpick(food, term)}><span class="stack"><span>{food.nome}</span><small class="num">{portionText(food)} · {kcal(foodNutrients(food).kcal)} kcal</small></span></button></li>
       {/each}
     </ul>
   {/if}
@@ -58,7 +60,7 @@
   {#if results.length}
     <ul class="group">
       {#each results as food (food.nome)}
-        <li><button class="row" type="button" onclick={() => onpick(food)}><span class="stack"><span>{food.nome}</span><small class="num">{per100(food)}</small></span></button></li>
+        <li><button class="row" type="button" onclick={() => onpick(food, term)}><span class="stack"><span>{food.nome}</span><small class="num">{per100(food)}</small></span></button></li>
       {/each}
     </ul>
   {:else}
@@ -77,7 +79,7 @@
         <ul class="group">
           {#each online.items as item, index (index)}
             <li>
-              <button class="row" type="button" onclick={() => onpick({ nome: [item.nome, item.marca].filter(Boolean).join(' · ').slice(0, 80), kcal100: item.kcal100, proteina100: item.proteina100 ?? 0, carbo100: item.carbo100 ?? 0, gordura100: item.gordura100 ?? 0 })}>
+              <button class="row" type="button" onclick={() => onpick({ nome: [item.nome, item.marca].filter(Boolean).join(' · ').slice(0, 80), kcal100: item.kcal100, proteina100: item.proteina100 ?? 0, carbo100: item.carbo100 ?? 0, gordura100: item.gordura100 ?? 0 }, term)}>
                 <span class="stack"><span>{item.nome}{item.marca ? ` · ${item.marca}` : ''}</span><small class="num">{per100(item)}</small></span>
               </button>
             </li>
@@ -92,9 +94,6 @@
 </Sheet>
 
 <style>
-  .search { display: flex; align-items: center; gap: var(--gutter-sm); min-height: 44px; padding: 0 var(--gutter-md); border-radius: var(--r); background: var(--outline-variant); color: var(--on-surface-variant); }
-  .search input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; color: var(--on-surface); outline: none; }
-  .search:focus-within { outline: 3px solid var(--primary-text); outline-offset: 2px; }
   .link { color: var(--primary-text); }
   .spaced { margin-top: var(--gutter-md); }
 </style>

@@ -96,3 +96,20 @@ test('Mol novo: Começar antes de a conta responder retoma o treino interrompido
   await expect(page.getByLabel(/Carga em kg da série 1/)).toHaveValue('93');
   await expect(page.getByRole('button', { name: /série 1$/ }).and(page.locator('[aria-pressed="true"]'))).toBeVisible();
 });
+
+test('Mol novo: água somada no Hoje sem internet fica guardada e chega na conta', async ({ page, context }) => {
+  await page.goto('/v3/#/hoje');
+  const add = page.getByRole('button', { name: /copo de água/ });
+  await expect(add).toBeVisible();
+  const water = () => page.evaluate(() => JSON.parse(localStorage.getItem('__mol_e2e_diary') || 'null')?.aguaMl);
+  await add.click();
+  await expect.poll(water).toBe(250);
+  await context.setOffline(true);
+  await add.click();
+  await expect(page.getByText(/Sem internet: guardado no aparelho/)).toBeVisible();
+  await expect(page.getByText(/0,5 ?L? de/).or(page.locator('.water .big', { hasText: '0,5' })).first()).toBeVisible();
+  expect(await water()).toBe(250);
+  await context.setOffline(false);
+  await page.reload();
+  await expect.poll(water).toBe(500);
+});

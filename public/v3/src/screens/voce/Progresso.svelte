@@ -58,6 +58,8 @@
   $effect(() => { load(); fetchProfile(uid).then(profile => { goalSetting = profile.metaSemanal; }).catch(() => {}); });
 
   const TREND = { improving: ['Evoluindo', 'TrendingUp'], stable: ['Estável', 'Minus'], declining: ['Atenção', 'TrendingDown'] } as const;
+  // O ano só aparece quando não é o atual (quebrava a linha no celular).
+  const shortDay = (date: Date) => date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
   const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toLocaleString('pt-BR')}%`;
   function points(name: string) {
     return (exerciseProgress(list, name) as { date: Date; oneRM: number }[]).filter(point => point.oneRM).slice(-12);
@@ -85,7 +87,7 @@
       <button type="button" aria-pressed={days === value} onclick={() => { days = value; }}>{value} dias</button>
     {/each}
   </div>
-  <button class="btn-text" type="button" onclick={share} disabled={!sessions}><Icon name="Share" size={18} />Compartilhar</button>
+  <button class="btn-text" type="button" onclick={share} disabled={!sessions}><Icon name="Share" size={20} /><span>Compartilhar</span></button>
 </div>
 
 {#if failed}
@@ -120,11 +122,7 @@
         <h2>Músculos trabalhados</h2>
         <Boneco {scores} />
         {#if legend.length}
-          <ul class="legend">
-            {#each legend as entry (entry.zone)}
-              <li><span class="dot" style:background="color-mix(in srgb, var(--primary-text) {Math.round(Math.max(0.28, entry.score / legend[0].score) * 100)}%, var(--outline-variant))"></span>{entry.label}</li>
-            {/each}
-          </ul>
+          <p class="muted note">Mais treinados: {legend.map(entry => entry.label).join(', ')}.</p>
         {:else}
           <p class="muted center note">Nenhum músculo treinado no período. Conclua um treino para colorir o mapa.</p>
         {/if}
@@ -200,7 +198,7 @@
               <li>
                 <div class="text">
                   <strong>{record.name}</strong>
-                  <span class="muted num">{formatWeight(record.weight)} × {record.reps} rep. · {record.date ? record.date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : 'sem data'}</span>
+                  <span class="muted num">{formatWeight(record.weight)} × {record.reps} rep. · {record.date ? shortDay(record.date) : 'sem data'}</span>
                   <span class="gain" class:first={record.improvement == null}>{record.improvement == null ? 'Primeira marca calculável' : `+${record.improvement.toLocaleString('pt-BR')}% sobre a marca anterior`}</span>
                 </div>
                 <div class="rm"><strong class="num">{formatWeight(record.e1rm)}</strong><small class="muted">1RM estimado</small></div>
@@ -219,11 +217,10 @@
 {/if}
 
 <style>
-  .top .btn-text { gap: 6px; }
+  .top .btn-text { gap: 6px; min-width: 44px; justify-content: center; }
+  /* Celular: só o ícone, na mesma linha do período. */
+  @media (max-width: 599px) { .top .btn-text span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
   .top { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm); margin-bottom: var(--gutter-lg); flex-wrap: wrap; }
-  .segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: 10px; background: var(--outline-variant); }
-  .segmented button { min-height: 44px; min-width: 76px; padding: 0 var(--gutter-md); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); }
-  .segmented button[aria-pressed='true'] { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; }
   .layout, .col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gutter-lg); align-content: start; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter-sm); text-align: center; }
   .stats p { margin: 0; }
@@ -231,13 +228,10 @@
   .note { margin: var(--gutter-sm) 0 0; }
   .big { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.3px; line-height: 2.25rem; }
   .insight { display: flex; align-items: center; gap: var(--gutter-md); }
-  .insight h2 { margin-bottom: 2px; }
+  .insight h2 { margin-bottom: 2px; font-size: 1.0625rem; font-weight: 600; line-height: 1.375rem; }
   .insight p { margin: 0; }
   .tile { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--outline-variant); color: var(--on-surface-variant); }
   .tile.good { background: var(--primary-tint); color: var(--on-primary-tint); }
-  .legend { display: flex; flex-wrap: wrap; gap: var(--gutter-xs) var(--gutter-md); margin: var(--gutter-md) 0 0; padding: 0; list-style: none; font-size: 0.8125rem; color: var(--on-surface-variant); justify-content: center; }
-  .legend li { display: inline-flex; align-items: center; gap: 6px; }
-  .dot { width: 10px; height: 10px; border-radius: 9999px; }
   .center { text-align: center; }
   .volume { display: grid; gap: var(--gutter-md); margin: 0; padding: 0; list-style: none; }
   .line { display: flex; justify-content: space-between; gap: var(--gutter-sm); font-size: 0.9375rem; }
@@ -263,10 +257,12 @@
   .gain { font-size: 0.8125rem; font-weight: 600; color: var(--primary-text); }
   .gain.first { color: var(--on-surface-variant); font-weight: 400; }
   .rm { flex: none; display: grid; text-align: right; }
-  .rm strong { color: var(--primary-text); font-size: 1.0625rem; }
+  .rm strong { font-size: 1.0625rem; }
   .full { width: 100%; justify-content: center; }
   .goal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-md); }
   .goal-head h2 { margin: 0; }
+  .goal-head .btn-text { margin: calc(-1 * var(--gutter-sm)) calc(-1 * var(--gutter-sm)) calc(-1 * var(--gutter-sm)) 0; }
+  .goal-head + p { margin: var(--gutter-xs) 0 0; }
   .track.goal { margin: var(--gutter-md) 0 var(--gutter-sm); }
   .weeks { margin-top: var(--gutter-md); }
   .ticks { display: flex; justify-content: space-between; gap: 4px; margin: 6px 0 0; font-size: 0.75rem; }

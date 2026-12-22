@@ -1,5 +1,5 @@
 // Leituras de Você (Histórico, Progresso, Evolução, Perfil): mesmas coleções e caches do app atual.
-import { collection, doc, getCountFromServer, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { collection, doc, getCountFromServer, getDoc, getDocsFromServer, query, where } from 'firebase/firestore';
 import { getDb } from '../../../../js/config/firebase-config.js';
 import { withTimeout } from '../../../../js/utils/timeout.js';
 import { getSessionItem, removeSessionItems, setSessionItem } from '../../../../js/utils/storage.js';
@@ -22,15 +22,31 @@ export function cachedSessions(uid: string): Doc[] | null {
   return value && Date.now() - Number(value.updatedAt) < TTL && Array.isArray(value.sessions) ? sortSessionsNewest(value.sessions) : null;
 }
 
+// Mesma leitura para Hoje, Treino, Dieta e Você: trocar de tela não relê todo o histórico do banco (5 min).
+// Quem grava treino, peso ou perfil chama clearCaches, e a próxima leitura vem do banco.
+let memo = { uid: '', reads: {} as Record<string, { at: number; docs: Promise<Doc[]> } | undefined> };
+function recent(uid: string, name: string, read: (uid: string) => Promise<Doc[]>) {
+  if (memo.uid !== uid) memo = { uid, reads: {} };
+  const known = memo.reads[name];
+  if (known && Date.now() - known.at < TTL) return known.docs;
+  const entry = { at: Date.now(), docs: read(uid) };
+  memo.reads[name] = entry;
+  entry.docs.catch(() => { if (memo.reads[name] === entry) delete memo.reads[name]; });
+  return entry.docs;
+}
+export const recentSessions = (uid: string) => recent(uid, 'sessions', fetchSessions);
+export const recentWeights = (uid: string) => recent(uid, 'weights', fetchWeights);
+
+// getDocsFromServer: sem internet dá erro; getDocs devolveria lista vazia e apagaria o cache bom.
 export async function fetchSessions(uid: string): Promise<Doc[]> {
-  const snapshot = await withTimeout(getDocs(query(collection(await getDb(), 'sessoes'), where('userId', '==', uid))), 'O histórico');
+  const snapshot = await withTimeout(getDocsFromServer(query(collection(await getDb(), 'sessoes'), where('userId', '==', uid))), 'O histórico');
   const sessions: Doc[] = sortSessionsNewest(snapshot.docs.map((item: { id: string; data: () => object }) => ({ id: item.id, ...item.data() })));
   setSessionItem(historyKey(uid), JSON.stringify({ updatedAt: Date.now(), sessions }));
   return sessions;
 }
 
 export async function fetchWeights(uid: string): Promise<Doc[]> {
-  const snapshot = await withTimeout(getDocs(query(collection(await getDb(), 'pesos'), where('userId', '==', uid))), 'Os pesos');
+  const snapshot = await withTimeout(getDocsFromServer(query(collection(await getDb(), 'pesos'), where('userId', '==', uid))), 'Os pesos');
   return snapshot.docs.map((item: { id: string; data: () => object }) => ({ id: item.id, ...item.data() }));
 }
 
@@ -50,7 +66,8 @@ export async function countSessions(uid: string) {
 
 /** Depois de gravar algo, as outras telas leem de novo do Firestore. */
 export function clearCaches(uid: string) {
-  removeSessionItems(historyKey(uid), profileKey(uid), `mol-progress-cache-${uid}`, `mol-evolution-cache-${uid}`, `mol-profile-dashboard-${uid}`);
+  memo.reads = {};
+  removeSessionItems(`mol-today-cache-${uid}`, historyKey(uid), profileKey(uid), `mol-progress-cache-${uid}`, `mol-evolution-cache-${uid}`, `mol-profile-dashboard-${uid}`);
 }
 
 export function formatDuration(seconds: unknown) {

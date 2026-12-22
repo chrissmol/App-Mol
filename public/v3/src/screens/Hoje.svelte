@@ -2,7 +2,7 @@
   import type { User } from 'firebase/auth';
   import PageHeader from '../lib/PageHeader.svelte';
   import Icon from '../lib/Icon.svelte';
-  import { loadToday, loadSessions, loadWeek } from '../lib/data';
+  import { addWater, cachedToday, loadToday, type Today, type TodayView } from '../lib/data';
   import Boneco from '../lib/Boneco.svelte';
   import { volumeByMuscleZone } from '../../../js/modules/workout-analytics.js';
   import { muscleMapLegendEntries } from '../../../js/modules/muscle-map.js';
@@ -12,37 +12,61 @@
   import { getLocalItem } from '../../../js/utils/storage.js';
   import { currentWorkout } from './treino/workout.svelte';
   import { workoutOnDay } from '../../../js/modules/food-diary.js';
+  import { toast } from '../lib/overlay.svelte';
   import { modules } from '../lib/modules.svelte';
   import { formatWeight } from '../../../js/utils/units.js';
   import { getPet } from '../../../js/utils/pet.js';
 
   let { user }: { user: User } = $props();
   const firstName = $derived((user.displayName || '').split(' ')[0]);
-  // Dia e treinos chegam juntos: um carregamento só, sem o card dos músculos aparecer depois.
-  const today = $derived(load(user.uid, modules.treino, modules.dieta));
-  async function load(uid: string, training: boolean, diet: boolean) {
-    const [day, list] = await Promise.all([loadToday(uid), loadSessions(uid).catch(() => null)]);
-    const week = training && list ? await loadWeek(uid, day, list, diet).catch(() => null) : null;
-    return { day, list, week };
-  }
+  // Abre na hora com o último Hoje deste aparelho e atualiza por baixo. Dia e treinos chegam juntos, num carregamento só.
+  // svelte-ignore state_referenced_locally (cache só serve para a primeira pintura)
+  let today = $state.raw<TodayView | null>(cachedToday(user.uid));
+  let failed = $state(false);
+  $effect(() => {
+    let alive = true;
+    loadToday(user.uid, modules.treino && modules.progresso, modules.dieta)
+      .then(value => { if (alive) today = value.sessions || !today ? value : { ...value, sessions: today.sessions }; })
+      .catch(error => { console.warn('Hoje não atualizado agora:', error.message); failed = true; });
+    return () => { alive = false; };
+  });
   const weekLine = (state: string) => { const { lines } = getPet(); return state === 'conquista' ? lines.weekGood : state === 'evolucao' ? lines.weekPartial : lines.weekEmpty; };
   let days = $state(7);
   // Treino em andamento (neste app ou no antigo, mesmo rascunho): o cartão vira "Continuar".
-  const live = $derived(currentWorkout()?.session ? true : Boolean(activeWorkoutFrom(getLocalItem(`mol-workout-draft-${user.uid}`))));
+  const live = $derived.by(() => {
+    const workout = currentWorkout();
+    if (workout?.session) return workout.routine(workout.session.routineId)?.nome || 'Treino';
+    return activeWorkoutFrom(getLocalItem(`mol-workout-draft-${user.uid}`))?.name;
+  });
+  // Um copo com um toque, sem abrir a Dieta. Toques seguidos entram na fila, para nenhum copo se perder.
+  let water = $state<number | null>(null);
+  let queue: Promise<unknown> = Promise.resolve();
+  function drink(day: Today) {
+    queue = queue.then(async () => {
+      const before = water ?? day.waterMl;
+      const { ml, saved } = await addWater(user.uid);
+      water = ml;
+      if (!saved) toast('Sem internet: guardado no aparelho e enviado quando a conexão voltar.');
+      else toast(before < day.waterGoalMl && ml >= day.waterGoalMl ? getPet().lines.waterGoal : 'Copo de água somado (250 ml).');
+    }).catch(error => { console.error('Água não salva:', error); toast('Não foi possível somar a água. Tente de novo.'); });
+  }
   const ring = (eaten: number, goal: number) => Math.min(100, (eaten / goal) * 100);
 </script>
 
 <PageHeader title={firstName ? `Olá, ${firstName}` : 'Hoje'} />
 
-{#await today}
-  <div class="skeleton" role="status" aria-label="Carregando o seu dia"><div></div><div></div><div></div></div>
-{:then { day, list, week }}
+{#if today}
+  {@const { day, sessions: list, week } = today}
   {@const done = list ? workoutOnDay(list) : ''}
   <div class="grid">
     {#if modules.treino}
     <section class="card workout" aria-labelledby="hoje-treino">
       <h2 id="hoje-treino" class="label"><Icon name="Dumbbell" size={18} />Treino de hoje</h2>
-      {#if done && !live}
+      {#if live}
+        <p class="big">{live}</p>
+        <p class="muted">Treino em andamento</p>
+        <a class="btn-primary" href="#/treino?retomar=1"><Icon name="Play" size={20} />Continuar treino</a>
+      {:else if done}
         <!-- Já treinou hoje: o card comemora em vez de pedir para começar de novo. -->
         <p class="big">{done}</p>
         <p class="done"><Icon name="CircleCheck" size={18} />Feito hoje</p>
@@ -50,7 +74,11 @@
       {:else if day.routine}
         <p class="big">{day.routine.name}</p>
         <p class="muted num">{plural(day.routine.exercises, 'exercício', 'exercícios')} · cerca de {day.routine.minutes} min</p>
-        <a class="btn-primary" href={live ? '#/treino?retomar=1' : `#/treino?rotina=${day.routine.id}`}><Icon name="Play" size={20} />{live ? 'Continuar treino' : 'Começar treino'}</a>
+        {#if day.routine.exercises}
+          <a class="btn-primary" href="#/treino?rotina={day.routine.id}"><Icon name="Play" size={20} />Começar treino</a>
+        {:else}
+          <a class="btn-primary" href="#/treino/rotina/{day.routine.id}"><Icon name="Plus" size={20} />Adicionar exercícios</a>
+        {/if}
       {:else}
         <p class="muted">Você ainda não tem uma rotina.</p>
         <a class="btn-text flush" href="#/treino">Montar rotina</a>
@@ -73,11 +101,16 @@
       </div>
     </a>
 
-    <a class="card water link" href="#/dieta" aria-labelledby="hoje-agua">
-      <h2 id="hoje-agua" class="label"><Icon name="Droplet" size={18} />Água<span class="chev"><Icon name="ChevronRight" size={18} /></span></h2>
-      <p class="value num"><span class="big">{liters(day.waterMl)}</span> <span class="muted">de {liters(day.waterGoalMl)} L</span></p>
-      <progress max={day.waterGoalMl} value={Math.min(day.waterMl, day.waterGoalMl)} aria-label="Água do dia"></progress>
-    </a>
+    <section class="card water" aria-labelledby="hoje-agua">
+      <a class="link" href="#/dieta" aria-labelledby="hoje-agua">
+        <h2 id="hoje-agua" class="label"><Icon name="Droplet" size={18} />Água<span class="chev"><Icon name="ChevronRight" size={18} /></span></h2>
+      </a>
+      <div class="water-row">
+        <p class="value num"><span class="big">{liters(water ?? day.waterMl)}</span> <span class="muted">de {liters(day.waterGoalMl)} L</span></p>
+        <button class="cup" type="button" aria-label="Somar um copo de água (250 ml)" onclick={() => drink(day)}><Icon name="Plus" size={20} /></button>
+      </div>
+      <progress max={day.waterGoalMl} value={Math.min(water ?? day.waterMl, day.waterGoalMl)} aria-label="Água do dia"></progress>
+    </section>
     {/if}
 
     {#if week}
@@ -117,9 +150,11 @@
     </section>
     {/if}
   </div>
-{:catch}
+{:else if failed}
   <p class="card" role="alert">Não deu para carregar o seu dia. Confira a internet e abra de novo.</p>
-{/await}
+{:else}
+  <div class="skeleton" role="status" aria-label="Carregando o seu dia"><div></div><div></div><div></div></div>
+{/if}
 
 <style>
   .grid { display: grid; gap: var(--gutter-md); }
@@ -131,6 +166,10 @@
   .value .muted { font-size: 0.9375rem; }
   .link { display: block; color: inherit; text-decoration: none; }
   .link:active { transform: scale(0.99); }
+  /* Área de toque de 44 px sem mudar o desenho. */
+  .water .link { display: block; margin: -10px 0; padding: 10px 0; }
+  .water-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm); }
+  .cup { flex: none; width: 44px; height: 44px; border-radius: 9999px; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--primary-tint); color: var(--primary-text); }
   .flush { padding-left: 0; }
   .done { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: var(--primary-text); font-weight: 600; }
   .workout .btn-primary { margin-top: var(--gutter-md); }

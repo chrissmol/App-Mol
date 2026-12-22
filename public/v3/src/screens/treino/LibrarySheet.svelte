@@ -9,7 +9,7 @@
   import { formatWeight } from '../../../../js/utils/units.js';
   import { plural } from '../../../../js/utils/plural.js';
 
-  let { workout, routine, replace, onclose }: { workout: WorkoutState; routine: Routine; replace: number | null; onclose: () => void } = $props();
+  let { workout, routine, live, replace, onclose }: { workout: WorkoutState; routine: Routine; live: boolean; replace: number | null; onclose: () => void } = $props();
 
   const FILTERS = ['Favoritos', 'Recentes', 'Peito', 'Costas', 'Quadríceps', 'Posterior', 'Glúteos', 'Ombros', 'Braços', 'Abdômen', 'Máquina', 'Halteres', 'Barra', 'Polia'];
   const PAGE = 60;
@@ -25,6 +25,8 @@
   let customName = $state('');
   let customGroup = $state('Outros');
   let adding = $state(false);
+  /** Montando a rotina a biblioteca fica aberta: dá para adicionar vários de uma vez. */
+  let added = $state<string[]>([]);
   let opened = $state<string[]>([]);
 
   // svelte-ignore state_referenced_locally (sugestão calculada uma vez ao abrir)
@@ -49,8 +51,9 @@
   function toggle(base: string) { opened = opened.includes(base) ? opened.filter(item => item !== base) : [...opened, base]; }
   async function add(name: string) {
     if (adding) return;
+    if (added.includes(name)) return toast('Esse você já adicionou agora.');
     adding = true;
-    if (await workout.addExercise(routine, name, replace)) onclose();
+    if (await workout.addExercise(routine, name, replace)) { if (live || replacing) onclose(); else added.push(name); }
     adding = false;
   }
   function saveCustom() {
@@ -68,6 +71,7 @@
         <small>{sub ? exerciseEquipment(item) : `${detailedExerciseGroup(item)} · ${exerciseEquipment(item)}`}</small>
         {#if latest}<small class="last num">Último: {formatWeight(latest.kg)} × {latest.reps}</small>{/if}
       </span>
+      {#if added.includes(item.nome)}<span class="added"><Icon name="CircleCheck" size={18} />Adicionado</span>{/if}
     </button>
     <button class="icon" class:on={favorite} type="button" aria-pressed={favorite} aria-label="Favoritar {item.nome}" onclick={() => workout.toggleFavorite(item.nome)}><Icon name="Star" size={20} /></button>
     <button class="icon" type="button" aria-label="Como fazer {item.nome}" onclick={() => { detail = item.nome; }}><Icon name="Info" size={20} /></button>
@@ -131,6 +135,9 @@
       {/if}
     {/if}
   {/if}
+  {#if added.length && !creating}
+    <div class="finish"><button class="btn-primary" type="button" onclick={onclose}>Concluir · {plural(added.length, 'exercício', 'exercícios')}</button></div>
+  {/if}
 </Sheet>
 
 {#if detail}
@@ -139,8 +146,7 @@
 
 <style>
   .replacing { display: flex; gap: var(--gutter-sm); align-items: flex-start; margin: 0 0 var(--gutter-md); padding: var(--gutter-sm) var(--gutter-md); border-radius: var(--r); background: var(--primary-tint); color: var(--on-primary-tint); font-size: 0.9375rem; }
-  .search { display: flex; align-items: center; gap: var(--gutter-sm); min-height: 44px; padding: 0 var(--gutter-md); margin-bottom: var(--gutter-sm); border-radius: var(--r); background: var(--card); color: var(--on-surface-variant); }
-  .search input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; outline: none; color: var(--on-surface); }
+  .search { margin-bottom: var(--gutter-sm); }
   .count { margin: var(--gutter-sm) 0; }
   .item { display: flex; align-items: center; padding-right: var(--gutter-xs); }
   .item .row { flex: 1; min-width: 0; }
@@ -155,6 +161,10 @@
   .icon { flex: 0 0 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--on-surface-variant); cursor: pointer; }
   .icon.on { color: var(--primary-text); }
   .icon.on :global(svg) { fill: currentColor; }
+  .added { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--primary-text); font-size: 0.8125rem; font-weight: 600; }
+  /* Desce até a borda da folha (o corpo tem respiro embaixo): sem isso a lista aparecia por baixo do botão. */
+  .finish { --foot: calc(var(--gutter-xl) + env(safe-area-inset-bottom)); position: sticky; bottom: calc(-1 * var(--foot)); margin: var(--gutter-md) 0 calc(-1 * var(--foot)); padding: var(--gutter-sm) 0 var(--foot); background: var(--surface); }
+  .finish .btn-primary { width: 100%; }
   .more { display: flex; margin: var(--gutter-md) auto 0; }
   .empty { text-align: center; padding: var(--gutter-xl) 0; }
   .empty p { margin: 0 0 var(--gutter-sm); }

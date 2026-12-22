@@ -91,7 +91,7 @@
         <li><label class="row"><span>Nascimento</span><span class="date-wrap"><input class="inline" class:blank={!form.birth} type="date" min="1920-01-01" autocomplete="bday" bind:value={form.birth} />{#if !form.birth}<span class="hint" aria-hidden="true">Selecione</span>{/if}</span></label></li>
         <li><label class="row"><span>Altura</span><input class="inline num" inputmode="decimal" placeholder={imperial ? 'Ex.: 69' : 'Ex.: 175'} autocomplete="off" bind:value={form.height} /><span class="unit">{lengthUnit()}</span></label></li>
         <!-- Peso vem do último registro; registrar e editar fica só na Evolução. -->
-        <li><a class="row" href="#/voce/evolucao/peso"><span>Peso atual</span><span class="trail end num">{latest ? formatWeight(latest) : 'Registrar'}<Icon name="ChevronRight" size={18} /></span></a></li>
+        <li><a class="row" href="#/voce/evolucao/peso?de=dados"><span>Peso atual</span><span class="trail end num">{latest ? formatWeight(latest) : 'Registrar'}<Icon name="ChevronRight" size={18} /></span></a></li>
         <li><label class="row"><span>Meta de peso</span><input class="inline num" inputmode="decimal" placeholder={imperial ? 'Ex.: 165' : 'Ex.: 75,5'} autocomplete="off" bind:value={form.goalWeight} /><span class="unit">{weightUnit()}</span></label></li>
       </ul>
 

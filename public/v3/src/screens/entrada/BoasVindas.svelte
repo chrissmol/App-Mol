@@ -5,6 +5,7 @@
   import { addDoc, collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
   import Icon from '../../lib/Icon.svelte';
   import AssistantSheet from '../../lib/AssistantSheet.svelte';
+  import { replaceHash } from '../../lib/route';
   import { toast } from '../../lib/overlay.svelte';
   import { saveOnline } from '../../../../js/utils/timeout.js';
   import { getDb } from '../../../../js/config/firebase-config.js';
@@ -30,6 +31,7 @@
   let use = $state<(typeof USES)[number][0]>('complete');
   let saving = $state(false);
   let saved = false;
+  let savedKg = 0; // voltar e salvar de novo não repete o mesmo peso no histórico
   let assistant = $state<'treino' | 'dieta' | null>(null);
   let heading = $state<HTMLElement>();
 
@@ -66,7 +68,10 @@
     }
     const db = await getDb();
     await saveOnline(() => setDoc(doc(db, 'users', user.uid), data, { merge: true }));
-    if (complete && inputs.pesoKg >= 20 && inputs.pesoKg <= 400) await saveOnline(() => addDoc(collection(db, 'pesos'), { userId: user.uid, pesoKg: inputs.pesoKg, registradoEm: serverTimestamp() }));
+    if (complete && inputs.pesoKg >= 20 && inputs.pesoKg <= 400 && inputs.pesoKg !== savedKg) {
+      await saveOnline(() => addDoc(collection(db, 'pesos'), { userId: user.uid, pesoKg: inputs.pesoKg, registradoEm: serverTimestamp() }));
+      savedKg = inputs.pesoKg;
+    }
     removeSessionItems(`mol-profile-cache-${user.uid}`, `mol-profile-dashboard-${user.uid}`);
     setLocalItem(`mol-onboarding-done-${user.uid}`, '1');
     saved = true;
@@ -94,16 +99,19 @@
     // Marca no aparelho também: sem conexão, o perfil ainda não diz que terminou e o Hoje traria a pessoa de volta.
     setLocalItem(`mol-onboarding-done-${user.uid}`, '1');
     try { if (!saved) await save(false); } catch (error) { console.warn('Pular boas-vindas:', (error as Error).message); }
-    location.replace('#/hoje');
+    replaceHash('#/hoje');
   }
 
+  const missing = $derived(missingGoalInputs(inputs) as string[]);
+  /** Primeiro passo com dado faltando: corpo, ou a rotina quando só falta ela. */
+  const complete = () => go(STEPS.indexOf(missing.some(item => item !== 'nível de atividade') ? 'body' : 'routine'));
   const profileLine = $derived(`Objetivo: ${form.goal || 'não informado'}. Treinos por semana: ${weekly}.${goals ? ` Meta: ${goals.kcal} kcal, proteína ${goals.macroGoals.protein} g, carboidrato ${goals.macroGoals.carbs} g, gordura ${goals.macroGoals.fat} g.` : ''}`);
 </script>
 
 <main class="welcome">
   <div class="panel">
     <div class="bar">
-      {#if step > 0 && name !== 'plan'}<button class="btn-text" type="button" onclick={() => go(step - 1)}><Icon name="ChevronLeft" size={20} />Voltar</button>{:else}<span></span>{/if}
+      {#if step > 0 && (name !== 'plan' || !goals)}<button class="btn-text" type="button" onclick={() => go(step - 1)}><Icon name="ChevronLeft" size={20} />Voltar</button>{:else}<span></span>{/if}
       <progress max={STEPS.length} value={step + 1} aria-label="Boas-vindas: passo {step + 1} de {STEPS.length}">Passo {step + 1} de {STEPS.length}</progress>
       {#if name !== 'plan'}<button class="btn-text" type="button" onclick={skip}>Pular</button>{:else}<span></span>{/if}
     </div>
@@ -182,12 +190,13 @@
                 <p class="macros num"><span>Proteína {goals.macroGoals.protein} g</span><span>Carboidrato {goals.macroGoals.carbs} g</span><span>Gordura {goals.macroGoals.fat} g</span></p>
                 <p class="muted">{goals.explicacao} É uma estimativa: acompanhe seu peso por 2 a 3 semanas e ajuste. Não substitui nutricionista.</p>
               {:else}
-                <p class="muted">Para calcular sua meta, preencha: {(missingGoalInputs(inputs) as string[]).join(', ')}. Você pode completar depois em Você › Dados pessoais.</p>
+                <p class="muted">Para calcular sua meta, falta: {missing.join(', ')}. Dá para completar depois em Você › Dados pessoais.</p>
+                <button class="btn-text" type="button" onclick={complete}>Completar agora</button>
               {/if}
               {#if use !== 'diet'}<p class="train">Meta de treino: <strong>{weekly} {weekly === 1 ? 'treino' : 'treinos'} por semana</strong>.</p>{/if}
             </section>
             <div class="plan-actions">
-              <a class="btn-primary" href="#/hoje">Começar a usar o Mol</a>
+              <a class="btn-primary" href="#/hoje" onclick={event => { event.preventDefault(); replaceHash('#/hoje'); }}>Começar a usar o Mol</a>
               {#if use !== 'diet'}<button class="btn-secondary" type="button" onclick={() => { assistant = 'treino'; }}><Icon name="Sparkles" size={18} />Montar meu treino com {who}</button>{/if}
               {#if use !== 'training'}<button class="btn-secondary" type="button" onclick={() => { assistant = 'dieta'; }}><Icon name="Sparkles" size={18} />Montar minha dieta com {who}</button>{/if}
             </div>
@@ -236,15 +245,16 @@
   .pet-choice img { flex: none; border-radius: 9999px; background: var(--surface); }
   .tick { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9999px; border: 1.5px solid var(--outline); color: transparent; }
   .choice:has(input:checked) .tick { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-  .segmented { display: grid; grid-template-columns: 1fr 1fr; padding: 2px; border-radius: 10px; background: var(--outline-variant); }
+  .segmented { display: grid; }
   .segmented label { position: relative; cursor: pointer; }
   .segmented input { position: absolute; opacity: 0; }
   .segmented span { display: grid; place-items: center; min-height: 44px; border-radius: 8px; font-weight: 500; transition: background 200ms var(--ease); }
   .segmented input:checked + span { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; }
+  :global([data-theme='dark']) .segmented input:checked + span { background: #636366; }
   .segmented input:focus-visible + span { outline: 3px solid var(--primary-text); }
   .unit { flex: none; color: var(--on-surface-variant); }
   .weekly { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-md); }
-  .stepper { display: flex; align-items: center; gap: var(--gutter-sm); padding: 2px; border-radius: 10px; background: var(--outline-variant); }
+  .stepper { display: flex; align-items: center; gap: var(--gutter-sm); padding: 2px; border-radius: 10px; background: var(--fill); }
   .stepper button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: var(--card); color: var(--primary-text); cursor: pointer; }
   .stepper button:disabled { color: var(--on-surface-variant); opacity: 0.5; cursor: default; }
   .stepper strong { min-width: 24px; text-align: center; }

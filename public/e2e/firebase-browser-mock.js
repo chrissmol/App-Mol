@@ -149,6 +149,10 @@ export const getDoc = async reference => {
 export const getDocs = async reference => {
   await latency();
   const path = referencePath(reference);
+  // Contagem de leituras por coleção: os testes conferem que trocar de tela não relê o histórico inteiro.
+  const reads = window.__molReads ||= {};
+  const name = path.find(part => typeof part === 'string');
+  reads[name] = (reads[name] || 0) + 1;
   if (path.includes('customFoods')) {
     return querySnapshot(JSON.parse(localStorage.getItem('__mol_e2e_custom_foods') || '[]'));
   }

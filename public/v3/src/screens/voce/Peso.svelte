@@ -52,9 +52,11 @@
     if (!last || !hasTarget) return { status: 'Sem meta', text: 'Registre o peso e uma meta em Dados pessoais para ver sua trajetória.' };
     const difference = target - last.kg;
     if (Math.abs(difference) < 0.1) return { status: 'Meta atingida', text: 'Você chegou à meta de peso registrada.' };
+    // Quem está perdendo peso também "falta" até a meta; só está além quem já passou por ela.
+    const missing = difference > 0 === target > first!.kg;
     const height = Number(profile.alturaCm);
     const bmi = height > 0 ? last.kg / ((height / 100) ** 2) : null;
-    return { status: kg1(Math.abs(difference)), text: `${difference > 0 ? 'Faltam' : 'Você está'} ${kg1(Math.abs(difference))} ${difference > 0 ? 'para chegar à meta.' : 'além da meta.'}${bmi ? ` IMC atual: ${bmi.toFixed(1).replace('.', ',')}.` : ''}` };
+    return { status: kg1(Math.abs(difference)), text: `${missing ? 'Faltam' : 'Você está'} ${kg1(Math.abs(difference))} ${missing ? 'para chegar à meta.' : 'além da meta.'}${bmi ? ` IMC atual: ${bmi.toFixed(1).replace('.', ',')}.` : ''}` };
   });
 
   const valid = (value: unknown) => { const kg = Number(fromDisplayWeight(value)); return Number.isFinite(kg) && kg >= 20 && kg <= 400 ? kg : null; };
@@ -120,8 +122,8 @@
   <div class="col">
     <section class="card now">
       <p class="muted">Peso atual</p>
-      <p class="big num">{last ? formatWeight(last.kg) : `— ${weightUnit()}`}</p>
-      <p class="muted">{ordered.length > 1 ? `${formatWeight(last!.kg - first!.kg, { signDisplay: 'always', maximumFractionDigits: 1 })} desde o primeiro registro.` : 'Registre o primeiro peso para acompanhar.'}</p>
+      <p class="big num">{last ? formatWeight(last.kg) : '—'}</p>
+      <p class="muted">{ordered.length > 1 ? `${formatWeight(last!.kg - first!.kg, { signDisplay: 'always', maximumFractionDigits: 1 }).replace('-', '−')} desde o primeiro registro.` : 'Registre o primeiro peso para acompanhar.'}</p>
       <form class="add" onsubmit={save}>
         <label class="field-box"><span class="sr-only">Peso em {weightUnit()}</span>
           <input inputmode="decimal" placeholder="Novo peso" bind:value={input} autocomplete="off" /><span class="unit">{weightUnit()}</span>
@@ -203,7 +205,7 @@
 {/if}
 
 <style>
-  .layout, .col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gutter-lg); align-content: start; }
+  .layout, .col { --gap: var(--gutter-lg); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-content: start; }
   .now p { margin: 0; }
   .big { font-size: 2.5rem; font-weight: 700; letter-spacing: -0.5px; line-height: 3rem; }
   .add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--gutter-sm); margin-top: var(--gutter-lg); }
@@ -228,10 +230,9 @@
   .trio { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gutter-sm); margin: var(--gutter-md) 0; text-align: center; }
   .trio p { margin: 0; }
   .strong { font-weight: 600; font-size: 1.0625rem; }
-  .first { margin-top: 0; }
   .static { cursor: default; }
   .spaced { margin-top: var(--gutter-xl); }
   .center-row { justify-content: center; }
   .full { width: 100%; justify-content: center; }
-  @media (min-width: 1024px) { .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+  @media (min-width: 1024px) { .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .first { margin-top: 0; } }
 </style>

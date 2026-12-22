@@ -1,5 +1,5 @@
 // Estado da Dieta no Mol novo: mesmas coleções (dietas, diario, users, pesos, sessoes) e regras do app atual.
-import { collection, doc, getDoc, getDocsFromServer, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { getDb } from '../../../../js/config/firebase-config.js';
 import { saveOnline, withTimeout } from '../../../../js/utils/timeout.js';
 import { getLocalItem, setLocalItem } from '../../../../js/utils/storage.js';
@@ -8,6 +8,7 @@ import { flushDiary, hasPendingDiary, recordDiaryChange, withPendingDiary } from
 import { applyDiaryChange, dayKey, diaryChange, diaryDocId, normalizeDiary, rememberFood, waterGoalMl, workoutOnDay } from '../../../../js/modules/food-diary.js';
 import { recentWeightTrend } from '../../../../js/modules/dashboard-analytics.js';
 import { toast } from '../../lib/overlay.svelte';
+import { recentSessions, recentWeights } from '../voce/data';
 
 export interface Food { id: string; nome: string; gramas: number; kcal100: number; proteina100: number; carbo100: number; gordura100: number; quantidade?: number; unidade?: string; gramasUnidade?: number }
 export interface Meal { id: string; nome: string; hora: string; diasSemana?: number[]; observacao?: string; alimentos: Food[]; opcoes?: unknown }
@@ -107,15 +108,15 @@ export class DietState {
     try {
       const [snapshot, weights, sessions] = await Promise.all([
         withTimeout(getDoc(doc(db, 'diario', diaryDocId(this.uid, key))), 'O diário'),
-        full ? withTimeout(getDocsFromServer(query(collection(db, 'pesos'), where('userId', '==', this.uid))), 'Os pesos').catch(() => null) : none,
-        full ? withTimeout(getDocsFromServer(query(collection(db, 'sessoes'), where('userId', '==', this.uid))), 'O histórico').catch(() => null) : none,
+        full ? recentWeights(this.uid).catch(() => null) : none,
+        full ? recentSessions(this.uid).catch(() => null) : none,
       ]);
-      if (sessions) this.workoutToday = workoutOnDay(sessions.docs.map((item: { data: () => unknown }) => item.data()), key);
+      if (sessions) this.workoutToday = workoutOnDay(sessions, key);
       // Se a pessoa já registrou algo enquanto carregava, a gravação dela vale mais que a leitura antiga.
       if (version === this.diaryVersion) this.diary = withPendingDiary(this.uid, key, snapshot.data());
       if (weights) {
         this.weightsLoaded = true;
-        this.lastKg = recentWeightTrend(weights.docs.map((item: { data: () => unknown }) => item.data())).last?.pesoKg ?? null;
+        this.lastKg = recentWeightTrend(weights).last?.pesoKg ?? null;
         this.waterGoal = waterGoalMl(this.lastKg ?? this.profileKg);
       }
       this.diaryReady = true;

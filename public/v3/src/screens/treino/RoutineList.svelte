@@ -4,6 +4,7 @@
   import Pet from '../../lib/Pet.svelte';
   import Sheet from '../../lib/Sheet.svelte';
   import { leaveTo, goAfterPaint } from '../../lib/route';
+  import { modules } from '../../lib/modules.svelte';
   import AssistantSheet from '../../lib/AssistantSheet.svelte';
   import { confirmAction } from '../../lib/overlay.svelte';
   import { WEEKDAYS, type Routine, type WorkoutState } from './workout.svelte';
@@ -52,7 +53,7 @@
   <button class="btn-primary" type="button" onclick={() => { sheet = 'new'; }}><Icon name="Plus" size={20} />Nova rotina</button>
   <ul class="group">
     <li><button class="row" type="button" onclick={() => { sheet = 'templates'; }}><span class="icon-tile"><Icon name="ClipboardList" size={18} /></span><span>Modelos prontos</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>
-    <li><button class="row" type="button" onclick={() => { assistant = true; }}><span class="icon-tile"><Icon name="Sparkles" size={18} /></span><span>Montar com o assistente</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>
+    {#if modules.assistente}<li><button class="row" type="button" onclick={() => { assistant = true; }}><span class="icon-tile"><Icon name="Sparkles" size={18} /></span><span>Montar com o assistente</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>{/if}
   </ul>
 </div>
 
@@ -100,7 +101,7 @@
 <h2 class="section-title">Acompanhar</h2>
 <ul class="group">
   <li><a class="row" href="#/voce/historico?de=treino"><span class="icon-tile"><Icon name="CalendarDays" size={18} /></span><span>Histórico</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
-  <li><a class="row" href="#/voce/progresso?de=treino"><span class="icon-tile"><Icon name="TrendingUp" size={18} /></span><span>Progresso</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
+  {#if modules.progresso}<li><a class="row" href="#/voce/progresso?de=treino"><span class="icon-tile"><Icon name="TrendingUp" size={18} /></span><span>Progresso</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>{/if}
 </ul>
 
 {#if assistant}
@@ -124,15 +125,14 @@
 
 <style>
   .routines > div { min-height: 64px; }
-  .actions { display: grid; gap: var(--gutter-sm); }
+  .search { margin-bottom: var(--gutter-md); }
+  .actions { display: grid; gap: var(--gutter-md); }
   .actions + .card { margin-top: var(--gutter-md); }
   .live { display: flex; align-items: center; gap: var(--gutter-md); margin-bottom: var(--gutter-md); text-decoration: none; color: inherit; }
   .live .stack { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .live .time { font-weight: 600; color: var(--primary-text); }
   .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--primary-text); animation: pulse 1.6s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: 0.3; } }
-  .search { display: flex; align-items: center; gap: var(--gutter-sm); min-height: 44px; padding: 0 var(--gutter-md); margin-bottom: var(--gutter-md); border-radius: var(--r); background: var(--card); box-shadow: var(--shadow-card); color: var(--on-surface-variant); }
-  .search input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; outline: none; color: var(--on-surface); }
   .routine { display: flex; align-items: center; gap: var(--gutter-xs); padding-right: var(--gutter-sm); }
   .group > li.routine + li.routine { margin-left: var(--gutter-lg); }
   .group > li.routine + li.routine .info { padding-left: 0; }

@@ -21,7 +21,7 @@
 <Sheet title="Nova rotina" {onclose}>
   {#snippet action()}<button class="btn-text" type="button" disabled={saving} onclick={save}>{saving ? 'Salvando…' : 'Criar'}</button>{/snippet}
   <ul class="group">
-    <li><label class="row"><span>Nome</span><input class="inline" maxlength="60" autocomplete="off" placeholder="Ex.: Peito e tríceps" bind:value={name} /></label></li>
+    <li><label class="row"><span>Nome</span><input class="inline" maxlength="60" autocomplete="off" placeholder="Peito e tríceps" bind:value={name} /></label></li>
     <li><label class="row"><span>Horário <small class="muted">opcional</small></span><input class="inline num" type="time" bind:value={time} /></label></li>
   </ul>
   <h3 class="section-title">Dias de treino</h3>

@@ -10,6 +10,7 @@
   let box = $state<HTMLElement>();
   let failed = $state(false);
   let paint = () => {};
+  let painted = '';
 
   // width/height do canvas = tamanho do mapa: o espaço fica reservado antes da imagem chegar (o card não cresce depois).
   // Ordem das zonas no canal R do mapa (1..11), igual à de scripts/boneco/gerar-mapa.py.
@@ -44,6 +45,10 @@
         colors.push(!level ? p.neutral : level >= 0.6 ? p.strong : p.weak);
       });
       colors.push(p.body);
+      // Mesmas cores: não redesenha 1,2 milhão de pontos (antes, cada toque na tela e cada tecla no treino redesenhava).
+      const key = `${dark}|${colors.join('|')}`;
+      if (key === painted) return;
+      painted = key;
       const out = context.createImageData(canvas.width, canvas.height);
       const data = out.data;
       for (let i = 0; i < source.length; i += 4) {
@@ -62,7 +67,7 @@
 
     // Tema claro/escuro muda as cores.
     const theme = new MutationObserver(() => paint());
-    theme.observe(document.documentElement, { attributes: true });
+    theme.observe(document.documentElement, { attributeFilter: ['data-theme'] });
     return () => theme.disconnect();
   });
 
