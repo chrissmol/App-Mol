@@ -164,13 +164,13 @@ export function reminderSchedule(prefs, { modules = {}, routines = [], skipWorko
   const pet = getPet();
   const message = type => {
     const { title, body, petState } = reminderContent(type);
-    return { title, body, icon: pet.id === 'nenhum' ? notificationIcon : petImageSrc(pet, petState) };
+    return { title: tr(title), body: tr(body), icon: pet.id === 'nenhum' ? notificationIcon : petImageSrc(pet, petState) };
   };
   return {
     timeZone, workoutTime: prefs.workoutTime, mealTime: prefs.mealTime,
     workout: modules.treino !== false, meal: modules.dieta !== false, skipWorkoutOn,
     routines: routines.filter(item => item?.diasSemana?.length).map(({ nome, diasSemana, horario }) => ({ nome, diasSemana, horario: horario || '' })),
-    texts: { workout: message('workout'), meal: message('meal') }
+    texts: { workout: message('workout'), meal: message('meal'), today: tr('Hoje é {}.') }
   };
 }
 

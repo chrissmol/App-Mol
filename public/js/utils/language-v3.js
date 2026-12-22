@@ -122,6 +122,8 @@ ombros | shoulders | hombros
 Continuar {} | Continue {} | Continuar {}
 opcional | optional | opcional
 Pet, vibração e o que aparece | Pet, vibration and what shows up | Mascota, vibración y lo que aparece
+Chegam no horário, mesmo com o Mol fechado. | They arrive on time, even with Mol closed. | Llegan a la hora, incluso con Mol cerrado.
+Neste aparelho, saem só com o Mol aberto. | On this device, they only show with Mol open. | En este dispositivo, solo salen con Mol abierto.
 meta semanal | weekly goal | meta semanal
 peso atual | current weight | peso actual
 Seu progresso | Your progress | Tu progreso

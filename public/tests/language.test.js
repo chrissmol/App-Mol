@@ -113,7 +113,7 @@ describe('cobertura do app novo (/v3)', () => {
   it('todo texto das telas tem inglês e espanhol', async () => {
     const { scanTexts } = await import('../scripts/i18n-scan.mjs');
     // Não aparecem na tela: ícones, teclas e nomes técnicos; palavras de busca em minúsculas; pedidos escritos para a IA.
-    const technical = /^(Enter|Escape|Tab|Home|End|House|Dumbbell|Utensils|Sparkles|User|Play|Pause|Palette|Eye|SlidersHorizontal|Smartphone|ShieldCheck|Info|Circle|CircleCheck|Minus|Notification|MacIntel|Wikipedia|Open Food Facts|Opcoes|Opcao|Refeicao|HTTP \{\}|(Arrow|Chevron|Trending)\w+|\w+Error|HK\w+|[A-Z]+(_[A-Z]+)*)$|system-ui|var\(--|\brounded|\bfixed |\bbg-|\bpx-|\bshadow-|duration-300|assistant-(msg|entry)|^\{\} \{\} \(\{\} kcal\)$/;
+    const technical = /^(Enter|Escape|Tab|Home|End|House|Dumbbell|Utensils|Sparkles|User|Play|Pause|Palette|Eye|SlidersHorizontal|Smartphone|ShieldCheck|Info|Circle|CircleCheck|Minus|Notification|MacIntel|PushManager|Content-Type|Bearer \{\}|servidor de lembretes respondeu \{\}|Wikipedia|Open Food Facts|Opcoes|Opcao|Refeicao|HTTP \{\}|(Arrow|Chevron|Trending)\w+|\w+Error|HK\w+|[A-Z]+(_[A-Z]+)*)$|system-ui|var\(--|\brounded|\bfixed |\bbg-|\bpx-|\bshadow-|duration-300|assistant-(msg|entry)|^\{\} \{\} \(\{\} kcal\)$/;
     const forAssistant = /^A pessoa |CONTEXTO DA TELA|use propor_|^PERSONA|^Conteúdo do arquivo|^Objetivo: \{\}\. Treinos|^não informado$|^Meta: \{\} kcal, prot|canal de suporte|^o e-mail \{\}$/;
     // Pedaços de frase: a frase inteira tem tradução.
     const pieces = /^(Você está|para chegar à meta\.|além da meta\.|Próxima: \{\}série \{\} de \{\}\{\})$/;

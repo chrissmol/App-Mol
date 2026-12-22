@@ -34,7 +34,8 @@ export function cleanSchedule(raw) {
       horario: TIME.test(item?.horario) ? item.horario : ''
     })),
     skipWorkoutOn: DAY.test(raw.skipWorkoutOn) ? raw.skipWorkoutOn : '',
-    texts: { workout: message(raw.texts?.workout), meal: message(raw.texts?.meal) }
+    // `today` vem no idioma do app; agenda antiga, sem ele, fica em português.
+    texts: { workout: message(raw.texts?.workout), meal: message(raw.texts?.meal), today: text(raw.texts?.today, 60) || 'Hoje é {}.' }
   };
 }
 
@@ -88,5 +89,5 @@ export function nextReminders(schedule, after) {
 export function messageFor({ type, routine }, texts) {
   const { title, body, icon } = texts[type];
   const isWorkout = type === 'workout';
-  return { title, body: `${isWorkout && routine ? `Hoje é ${routine}. ` : ''}${body}`, icon, tag: isWorkout ? 'mol-treino' : 'mol-refeicao', url: isWorkout ? '/v3/#/treino' : '/v3/#/dieta' };
+  return { title, body: `${isWorkout && routine ? `${(texts.today || 'Hoje é {}.').replace('{}', () => routine)} ` : ''}${body}`, icon, tag: isWorkout ? 'mol-treino' : 'mol-refeicao', url: isWorkout ? '/v3/#/treino' : '/v3/#/dieta' };
 }
