@@ -1,4 +1,4 @@
-//#region node_modules/lucide/dist/esm/defaultAttributes.mjs
+// node_modules/lucide/dist/esm/defaultAttributes.mjs
 var e = {
 	xmlns: "http://www.w3.org/2000/svg",
 	width: 24,
@@ -24,23 +24,22 @@ var e = {
 		...r
 	},
 	n
-]), r = (...e) => e.filter((e, t, n) => !!e && e.trim() !== "" && n.indexOf(e) === t).join(" ").trim(), i = (e) => {
-	for (let t in e) if (t.startsWith("aria-") || t === "role" || t === "title") return !0;
+]), r = (...e) => {
+	let t = /* @__PURE__ */ new Set();
+	for (let n of e) if (typeof n == "string") for (let e of n.split(/\s+/)) e && t.add(e);
+	return [...t].join(" ");
+}, i = (e) => {
+	if (typeof e != "object" || !e) return !1;
+	for (let t in e) if (Object.prototype.hasOwnProperty.call(e, t) && (t.startsWith("aria-") || t === "role" || t === "title") && e[t] != null) return !0;
 	return !1;
 }, a = (e) => {
 	let t = "", n = !1;
-	for (let r of e) {
-		if (r === "-" || r === "_" || r <= " ") {
-			n = t.length > 0;
-			continue;
-		}
-		t.length === 0 ? t += r.toLowerCase() : t += n ? r.toUpperCase() : r, n = !1;
-	}
+	for (let r of e) r === "-" || r === "_" || r <= " " ? n = t.length > 0 : (t.length === 0 ? t += r.toLowerCase() : t += n ? r.toUpperCase() : r, n = !1);
 	return t;
 }, ee = (e) => {
 	let t = a(e);
 	return t.charAt(0).toUpperCase() + t.slice(1);
-}, te = (e) => Array.from(e.attributes).reduce((e, t) => (e[t.name] = t.value, e), {}), o = (e) => typeof e == "string" ? e : !e || !e.class ? "" : e.class && typeof e.class == "string" ? e.class.split(" ") : e.class && Array.isArray(e.class) ? e.class : "", s = (t, { nameAttr: a, icons: s, attrs: c }) => {
+}, te = (e) => Array.from(e.attributes).reduce((e, t) => (e[t.name] = t.value, e), {}), o = (e) => typeof e == "string" ? e.split(" ").filter(Boolean) : !e || !e.class ? [] : e.class && typeof e.class == "string" ? e.class.split(" ").filter(Boolean) : e.class && Array.isArray(e.class) ? e.class.filter(Boolean) : [], s = (t, { nameAttr: a, icons: s, attrs: c }) => {
 	let l = t.getAttribute(a);
 	if (l == null) return;
 	let u = s[ee(l)];
@@ -55,7 +54,7 @@ var e = {
 	g && Object.assign(p, { class: g });
 	let _ = n(u, p);
 	return t.parentNode?.replaceChild(_, t);
-}, c = [["path", { d: "M12 6.528V3a1 1 0 0 1 1-1h0" }], ["path", { d: "M18.237 21A15 15 0 0 0 22 11a6 6 0 0 0-10-4.472A6 6 0 0 0 2 11a15.1 15.1 0 0 0 3.763 10 3 3 0 0 0 3.648.648 5.5 5.5 0 0 1 5.178 0A3 3 0 0 0 18.237 21" }]], l = [
+}, c = [["path", { d: "M12 6.528V3a1 1 0 0 1 1-1" }], ["path", { d: "M18.237 21A15 15 0 0 0 22 11a6 6 0 0 0-10-4.472A6 6 0 0 0 2 11a15.1 15.1 0 0 0 3.763 10 3 3 0 0 0 3.648.648 5.5 5.5 0 0 1 5.178 0A3 3 0 0 0 18.237 21" }]], l = [
 	["rect", {
 		width: "20",
 		height: "5",
@@ -120,7 +119,7 @@ var e = {
 		cy: "12",
 		r: "10"
 	}],
-	["path", { d: "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" }],
+	["path", { d: "M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" }],
 	["path", { d: "M12 17h.01" }]
 ], C = [["circle", {
 	cx: "12",
@@ -148,7 +147,7 @@ var e = {
 	["path", { d: "M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" }],
 	["path", { d: "m9.6 14.4 4.8-4.8" }]
 ], O = [
-	["path", { d: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" }],
+	["path", { d: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49" }],
 	["path", { d: "M14.084 14.158a3 3 0 0 1-4.242-4.242" }],
 	["path", { d: "M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" }],
 	["path", { d: "m2 2 20 20" }]
@@ -260,7 +259,7 @@ var e = {
 		r: "5"
 	}],
 	["path", { d: "M12 18v-2h-.5" }]
-], R = [
+], R = [["path", { d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" }]], z = [
 	["rect", {
 		width: "20",
 		height: "14",
@@ -280,7 +279,7 @@ var e = {
 		y1: "17",
 		y2: "21"
 	}]
-], z = [["path", { d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" }]], B = [
+], B = [
 	["path", { d: "M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" }],
 	["circle", {
 		cx: "13.5",
@@ -322,7 +321,7 @@ var e = {
 	cx: "11",
 	cy: "11",
 	r: "8"
-}]], q = [["path", { d: "M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" }], ["path", { d: "m21.854 2.147-10.94 10.939" }]], J = [
+}]], q = [["path", { d: "M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" }], ["path", { d: "M20.7 3.3 9.34 14.66" }]], J = [
 	["path", { d: "M14 17H5" }],
 	["path", { d: "M19 7h-9" }],
 	["circle", {
@@ -346,13 +345,13 @@ var e = {
 	["path", { d: "M8 10v4" }],
 	["path", { d: "M8 12H3" }]
 ], Z = [["rect", {
-	width: "14",
-	height: "20",
-	x: "5",
+	x: "6",
 	y: "2",
+	width: "12",
+	height: "20",
 	rx: "2",
 	ry: "2"
-}], ["path", { d: "M12 18h.01" }]], re = [["path", { d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" }]], ie = [
+}], ["path", { d: "M12 18h.01" }]], re = [["path", { d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" }]], ie = [
 	["circle", {
 		cx: "12",
 		cy: "12",
@@ -415,7 +414,7 @@ var e = {
 }]], de = [
 	["path", { d: "M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" }],
 	["path", { d: "M7 2v20" }],
-	["path", { d: "M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" }]
+	["path", { d: "M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" }]
 ], fe = [["path", { d: "M18 6 6 18" }], ["path", { d: "m6 6 12 12" }]], $ = ({ icons: e = {}, nameAttr: t = "data-lucide", attrs: n = {}, root: r = document, inTemplates: i } = {}) => {
 	if (!Object.values(e).length) throw Error("Please provide an icons object.\nIf you want to use all the icons you can import it like:\n `import { createIcons, icons } from 'lucide';\nlucide.createIcons({icons});`");
 	if (r === void 0) throw Error("`createIcons()` only works in a browser environment.");
@@ -438,5 +437,4 @@ var e = {
 		})));
 	}
 };
-//#endregion
-export { c as Apple, l as Archive, u as ArrowLeft, d as BellRing, f as CalendarCheck, p as CalendarDays, m as ChartNoAxesColumnIncreasing, h as ChartNoAxesCombined, g as Check, x as CheckCircle2, _ as ChevronDown, v as ChevronLeft, y as ChevronRight, b as ChevronUp, S as CircleHelp, C as Clock3, w as Compass, T as Copy, E as Download, D as Dumbbell, k as Eye, O as EyeOff, A as FilePlus2, j as Info, M as Languages, N as Layers3, P as LayoutDashboard, F as LayoutTemplate, I as LockKeyhole, L as LogOut, ne as Medal, R as Monitor, z as Moon, B as Palette, V as Pencil, H as Play, U as Plus, W as Ruler, G as Scale, K as Search, q as Send, J as Settings2, Y as ShieldCheck, X as SlidersHorizontal, Z as Smartphone, re as Star, ie as Sun, ae as Target, oe as TimerReset, se as Trash2, Q as TriangleAlert, ce as Trophy, le as Upload, ue as User, de as Utensils, fe as X, $ as createIcons };
+export { c as Apple, l as Archive, u as ArrowLeft, d as BellRing, f as CalendarCheck, p as CalendarDays, m as ChartNoAxesColumnIncreasing, h as ChartNoAxesCombined, g as Check, x as CheckCircle2, _ as ChevronDown, v as ChevronLeft, y as ChevronRight, b as ChevronUp, S as CircleHelp, C as Clock3, w as Compass, T as Copy, E as Download, D as Dumbbell, k as Eye, O as EyeOff, A as FilePlus2, j as Info, M as Languages, N as Layers3, P as LayoutDashboard, F as LayoutTemplate, I as LockKeyhole, L as LogOut, ne as Medal, z as Monitor, R as Moon, B as Palette, V as Pencil, H as Play, U as Plus, W as Ruler, G as Scale, K as Search, q as Send, J as Settings2, Y as ShieldCheck, X as SlidersHorizontal, Z as Smartphone, re as Star, ie as Sun, ae as Target, oe as TimerReset, se as Trash2, Q as TriangleAlert, ce as Trophy, le as Upload, ue as User, de as Utensils, fe as X, $ as createIcons };
