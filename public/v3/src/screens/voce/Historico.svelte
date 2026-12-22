@@ -183,8 +183,8 @@
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gutter-lg); }
   .main { min-width: 0; }
   .side { display: grid; gap: var(--gutter-lg); align-content: start; }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter-md); }
-  .stats p { margin: 0; }
+  .stats { display: grid; grid-template-columns: auto auto; gap: var(--gutter-md); }
+  .stats p { margin: 0; white-space: nowrap; }
   .big { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.3px; line-height: 2.25rem; }
   .center { text-align: center; margin: var(--gutter-md) 0 0; }
   .full { width: 100%; justify-content: center; }

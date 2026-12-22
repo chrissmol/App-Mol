@@ -152,7 +152,7 @@
         <section class="card water" aria-labelledby="dieta-agua">
           <div>
             <h2 id="dieta-agua">Água</h2>
-            <p class="num"><strong>{liters(diet.diary.aguaMl)} L</strong> <span class="muted">de {liters(diet.waterGoal)} L · {plural(Math.round(diet.diary.aguaMl / DIARY_LIMITS.waterStep), 'copo', 'copos')}</span></p>
+            <p class="num"><strong>{liters(diet.diary.aguaMl)} L</strong> <span class="muted">de {liters(diet.waterGoal)} L</span></p><p class="muted num">{plural(Math.round(diet.diary.aguaMl / DIARY_LIMITS.waterStep), 'copo', 'copos')}</p>
           </div>
           <div class="stepper">
             <button type="button" aria-label="Tirar um copo de água" disabled={!diet.diary.aguaMl} onclick={() => water(-1)}><Icon name="Minus" size={20} /></button>
@@ -281,7 +281,7 @@
   h2 { display: flex; align-items: center; gap: var(--gutter-xs); }
 
   .water { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-md); }
-  .water p { margin: 0; }
+  .water p { margin: 0; text-wrap: balance; }
   .stepper { display: flex; gap: var(--gutter-sm); flex: none; }
   .stepper button { width: 44px; height: 44px; border-radius: 9999px; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--outline-variant); color: var(--on-surface); }
   .stepper button:last-child { background: var(--primary-tint); color: var(--primary-text); }
