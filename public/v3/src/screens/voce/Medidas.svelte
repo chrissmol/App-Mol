@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { locale } from '../../../../js/utils/language-preference.js';
   import { doc, setDoc } from 'firebase/firestore';
   import { toast } from '../../lib/overlay.svelte';
   import { saveOnline } from '../../../../js/utils/timeout.js';
   import { clearCaches, fetchProfile } from './data';
   import { getDb } from '../../../../js/config/firebase-config.js';
   import { dateFrom } from '../../../../js/modules/evolution-analytics.js';
-  import { formatLength, fromDisplayLength, lengthUnit, toDisplayLength } from '../../../../js/utils/units.js';
+  import { decimalText, formatLength, fromDisplayLength, lengthUnit, toDisplayLength } from '../../../../js/utils/units.js';
 
   let { uid, profile, onchange }: { uid: string; profile: Record<string, any>; onchange: () => Promise<void> } = $props();
 
@@ -21,7 +22,7 @@
   const lastOf = (key: Key) => [...history].reverse().map(item => measure(item[key])).find(value => value !== null) ?? null;
 
   // svelte-ignore state_referenced_locally (campos começam com a última medida; depois são do usuário)
-  let values = $state<Record<Key, string>>(Object.fromEntries(FIELDS.map(([key]) => [key, String(toDisplayLength(lastOf(key) ?? '')).replace('.', ',')])) as Record<Key, string>);
+  let values = $state<Record<Key, string>>(Object.fromEntries(FIELDS.map(([key]) => [key, decimalText(toDisplayLength(lastOf(key) ?? ''))])) as Record<Key, string>);
   let saving = $state(false);
 
   const changes = $derived(FIELDS.map(([key, label]) => {
@@ -75,7 +76,7 @@
       <ul class="group">
         {#each history.slice(-5).reverse() as record, index (index)}
           <li><div class="row static"><span class="stack">
-            <span>{dateFrom(record.registradoEm)?.toLocaleDateString('pt-BR') || 'Data não informada'}</span>
+            <span>{dateFrom(record.registradoEm)?.toLocaleDateString(locale()) || 'Data não informada'}</span>
             <small class="num">{FIELDS.map(([key, label]) => (measure(record[key]) !== null ? `${label} ${formatLength(measure(record[key]))}` : null)).filter(Boolean).join(' · ')}</small>
           </span></div></li>
         {/each}

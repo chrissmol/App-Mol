@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from '../../../../js/utils/language-preference.js';
   import AssistantSheet from '../../lib/AssistantSheet.svelte';
   import type { User } from 'firebase/auth';
   import PageHeader from '../../lib/PageHeader.svelte';
@@ -95,7 +96,7 @@
     if (!dayMeals.length) return toast('Nenhuma refeição neste dia para compartilhar.');
     const text = dietPlanText(dayMeals, `Minha dieta no Mol · ${DAY_LABELS[day]}`);
     try {
-      if (navigator.share) return void await navigator.share({ title: 'Minha dieta no Mol', text });
+      if (navigator.share) return void await navigator.share({ title: tr('Minha dieta no Mol'), text });
       await navigator.clipboard.writeText(text);
       toast('Dieta copiada.');
     } catch (error) { if ((error as Error)?.name !== 'AbortError') toast('Não foi possível compartilhar a dieta.'); }

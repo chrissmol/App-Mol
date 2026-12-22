@@ -1,3 +1,4 @@
+import { locale } from './language-preference.js';
 // Unidades de exibição. Tudo continua gravado em kg e cm; só a tela converte.
 const LB_PER_KG = 2.2046226218;
 const CM_PER_IN = 2.54;
@@ -10,6 +11,9 @@ export function unitSystem() {
 
 export const weightUnit = (system = unitSystem()) => system === 'imperial' ? 'lb' : 'kg';
 export const lengthUnit = (system = unitSystem()) => system === 'imperial' ? 'pol' : 'cm';
+
+/** Número para campo de digitar: vírgula em português e espanhol, ponto em inglês. */
+export const decimalText = value => (locale() === 'en-US' ? String(value) : String(value).replace('.', ','));
 
 const round = (value, step) => Math.round(value / step) * step;
 
@@ -31,13 +35,13 @@ export function fromDisplayWeight(value, system = unitSystem()) {
 /** "80 kg" ou "176,4 lb"; options vão para toLocaleString (ex.: signDisplay). */
 export function formatWeight(kg, options = {}, system = unitSystem()) {
   const value = Number(toDisplayWeight(kg, system));
-  return `${kg === '' || kg == null || !Number.isFinite(value) ? '-' : value.toLocaleString('pt-BR', { maximumFractionDigits: 1, ...options })} ${weightUnit(system)}`;
+  return `${kg === '' || kg == null || !Number.isFinite(value) ? '-' : value.toLocaleString(locale(), { maximumFractionDigits: 1, ...options })} ${weightUnit(system)}`;
 }
 
 /** "92 cm" ou "36,2 pol". */
 export function formatLength(cm, options = {}, system = unitSystem()) {
   const value = Number(toDisplayLength(cm, system));
-  return `${cm === '' || cm == null || !Number.isFinite(value) ? '-' : value.toLocaleString('pt-BR', { maximumFractionDigits: 1, ...options })} ${lengthUnit(system)}`;
+  return `${cm === '' || cm == null || !Number.isFinite(value) ? '-' : value.toLocaleString(locale(), { maximumFractionDigits: 1, ...options })} ${lengthUnit(system)}`;
 }
 
 export const toDisplayLength = (cm, system = unitSystem()) => cm === '' || cm == null ? '' : system === 'imperial' ? Number((Number(cm) / CM_PER_IN).toFixed(1)) : Number(cm);

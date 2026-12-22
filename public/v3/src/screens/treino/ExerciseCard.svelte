@@ -4,7 +4,7 @@
   import { METHOD_META, previousSet, setLabels } from '../../../../js/modules/workout-flow.js';
   import { progressionAdvice } from '../../../../js/modules/workout-coach.js';
   import { SET_METHODS, setSummary } from '../../../../js/modules/workout-session.js';
-  import { formatWeight, fromDisplayWeight, toDisplayWeight, weightUnit } from '../../../../js/utils/units.js';
+  import { decimalText, formatWeight, fromDisplayWeight, toDisplayWeight, weightUnit } from '../../../../js/utils/units.js';
 
   let { workout, routine, index, live, current, onmenu, onsettype, onmethod, oninfo, ondetail }: {
     workout: WorkoutState; routine: Routine; index: number; live: boolean; current: boolean;
@@ -66,10 +66,10 @@
           <!-- Sem a unidade (a coluna já diz {unit}): "40,5 kg × 10" não cabia no celular e virava "40,5 k…". -->
           <button class="previous num" type="button" aria-label={previous ? `${set.sugerida ? 'Usar sugestão' : 'Copiar anterior'}: ${formatWeight(previous.kg)} × ${previous.reps}` : 'Sem série anterior'} onclick={() => workout.copyPrevious(routine, index, setIndex)}>
             <!-- Série nova: a carga em cinza é sugestão pelo padrão de hoje, não algo já feito. -->
-            {#if set.sugerida && set.kg === '' && set.reps === ''}<Icon name="Sparkles" size={16} />{:else if set.sugerida}–{:else}{previous ? `${String(toDisplayWeight(previous.kg)).replace('.', ',')} ×${previous.reps}` : '–'}{/if}
+            {#if set.sugerida && set.kg === '' && set.reps === ''}<Icon name="Sparkles" size={16} />{:else if set.sugerida}–{:else}{previous ? `${decimalText(toDisplayWeight(previous.kg))} ×${previous.reps}` : '–'}{/if}
           </button>
           <input class="num" type="text" inputmode="decimal" aria-label="Carga em {unit} da série {labels[setIndex]}"
-            placeholder={previous ? String(toDisplayWeight(previous.kg)).replace('.', ',') : '–'} value={String(toDisplayWeight(set.kg)).replace('.', ',')}
+            placeholder={previous ? decimalText(toDisplayWeight(previous.kg)) : '–'} value={decimalText(toDisplayWeight(set.kg))}
             oninput={event => { set.kg = fromDisplayWeight(event.currentTarget.value); workout.typed(routine); }} onchange={() => workout.typed(routine, true)} />
           <input class="num" type="text" inputmode="numeric" aria-label="Repetições da série {labels[setIndex]}"
             placeholder={previous ? String(previous.reps) : '–'} value={set.reps}

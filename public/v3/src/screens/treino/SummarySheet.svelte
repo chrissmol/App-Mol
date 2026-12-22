@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, tr } from '../../../../js/utils/language-preference.js';
   import Sheet from '../../lib/Sheet.svelte';
   import Icon from '../../lib/Icon.svelte';
   import { toast } from '../../lib/overlay.svelte';
@@ -25,7 +26,7 @@
       const blob = await workoutSummaryImage({ ...summary, records: summary.records.length }) as Blob | null;
       if (!blob) return toast('Não foi possível criar a imagem do resumo.');
       const file = new File([blob], 'mol-resumo-treino.png', { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) return void await navigator.share({ title: 'Meu treino no Mol', files: [file] });
+      if (navigator.canShare?.({ files: [file] })) return void await navigator.share({ title: tr('Meu treino no Mol'), files: [file] });
       const url = URL.createObjectURL(blob);
       const link = Object.assign(document.createElement('a'), { href: url, download: file.name });
       link.click();
@@ -47,7 +48,7 @@
 
   <div class="stats">
     <div><strong class="num">{summary.series}</strong><small>Séries</small></div>
-    <div><strong class="num">{Math.round(summary.volume).toLocaleString('pt-BR')}</strong><small>Volume ({weightUnit()})</small></div>
+    <div><strong class="num">{Math.round(summary.volume).toLocaleString(locale())}</strong><small>Volume ({weightUnit()})</small></div>
     <div><strong class="num">{summary.minutes} min</strong><small>Duração</small></div>
     <div><strong class="num accent">{summary.records.length}</strong><small>Novos recordes</small></div>
   </div>

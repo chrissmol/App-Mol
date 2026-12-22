@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale } from '../../../../js/utils/language-preference.js';
   import Sheet from '../../lib/Sheet.svelte';
   import Icon from '../../lib/Icon.svelte';
   import type { DietState, Food } from './diet.svelte';
@@ -14,7 +15,7 @@
   // svelte-ignore state_referenced_locally (recentes de quando a folha abriu)
   const recent = diet.recentFoods();
   const results = $derived(term.trim() ? searchFoodCatalog(term.trim().toLocaleLowerCase('pt-BR')) as Food[] : searchFoodCatalog('') as Food[]);
-  const gram = (value?: number) => value?.toLocaleString('pt-BR') ?? '?';
+  const gram = (value?: number) => value?.toLocaleString(locale()) ?? '?';
   const per100 = (food: { kcal100: number; proteina100?: number; carbo100?: number; gordura100?: number }) => `${kcal(food.kcal100)} kcal · P ${gram(food.proteina100)} · C ${gram(food.carbo100)} · G ${gram(food.gordura100)} por 100 g`;
 
   // Produtos do mercado (Open Food Facts, pelo Worker), com espera curta enquanto digita.

@@ -1,9 +1,9 @@
 <script lang="ts">
+  import Sheet from './Sheet.svelte';
   import { overlay } from './overlay.svelte';
 
   let confirmBox = $state<HTMLDialogElement>();
   let passwordBox = $state<HTMLDialogElement>();
-  let legalBox = $state<HTMLDialogElement>();
   let password = $state('');
 
   // Abre o <dialog> nativo quando há algo a mostrar: foco preso e Esc de graça.
@@ -14,7 +14,6 @@
   };
   $effect(() => sync(confirmBox, Boolean(overlay.confirm)));
   $effect(() => sync(passwordBox, Boolean(overlay.password)));
-  $effect(() => sync(legalBox, Boolean(overlay.legal)));
 
   function answer(ok: boolean) { overlay.confirm?.resolve(ok); overlay.confirm = null; }
   function sendPassword(value: string) { overlay.password?.(value); overlay.password = null; password = ''; }
@@ -44,19 +43,15 @@
   </form>
 </dialog>
 
-<dialog class="sheet" bind:this={legalBox} aria-labelledby="legal-title" onclose={() => { overlay.legal = null; }}>
-  {#if overlay.legal}
-    <div class="sheet-head">
-      <h2 id="legal-title">{overlay.legal.title}</h2>
-      <button class="btn-text" type="button" onclick={() => { overlay.legal = null; }}>OK</button>
-    </div>
+{#if overlay.legal}
+  <Sheet title={overlay.legal.title} onclose={() => { overlay.legal = null; }}>
     <p class="muted">{overlay.legal.updated}</p>
     {#each overlay.legal.sections as [title, copy] (title)}
       <h3>{title}</h3>
-      <p>{copy}</p>
+      <p class="legal">{copy}</p>
     {/each}
-  {/if}
-</dialog>
+  </Sheet>
+{/if}
 
 {#if overlay.toast}
   <!-- popover: entra na camada de cima do navegador; sem isso o aviso ficava escondido atrás da folha aberta. -->
@@ -92,20 +87,8 @@
   .actions .strong { font-weight: 600; }
   .actions .danger { color: var(--error-text); }
 
-  .sheet {
-    margin: auto 0 0; width: 100%; max-width: 100%; max-height: 90dvh; overflow-y: auto;
-    background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0;
-    padding: var(--gutter-sm) var(--gutter-lg) calc(var(--gutter-xl) + env(safe-area-inset-bottom));
-  }
-  .sheet[open] { animation: up 380ms var(--ease-sheet); }
-  @keyframes up { from { transform: translateY(100%); } }
-  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-md); min-height: 52px; }
-  .sheet h2 { margin: 0; font-size: 1.25rem; font-weight: 700; }
-  .sheet h3 { margin: var(--gutter-lg) 0 var(--gutter-xs); font-size: 1rem; font-weight: 600; }
-  .sheet p { margin: 0; line-height: 1.5rem; }
-  @media (min-width: 1024px) {
-    .sheet { margin: auto; max-width: 560px; border-radius: var(--r-xl); }
-  }
+  h3 { margin: var(--gutter-lg) 0 var(--gutter-xs); font-size: 1rem; font-weight: 600; }
+  .muted, .legal { margin: 0; line-height: 1.5rem; }
 
   .toast {
     position: fixed; z-index: 40; inset: auto; left: 50%; border: 0; overflow: visible; transform: translateX(-50%);

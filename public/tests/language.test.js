@@ -1,6 +1,8 @@
 import { JSDOM } from 'jsdom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { applyLanguage, resolveLanguagePreference, t } from '../js/utils/language.js';
+import { applyLanguage, hasTranslation, resolveLanguagePreference, t, translateTextValue } from '../js/utils/language.js';
+import { tr } from '../js/utils/language-preference.js';
+import { searchFoodCatalog } from '../js/modules/nutrition.js';
 
 function setupDom() {
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'http://localhost/' });
@@ -97,12 +99,55 @@ describe('cobertura das telas em inglês e espanhol', () => {
         applyLanguage({ mode: 'system', value: 'pt-BR' });
         for (const [node, clean] of originals) {
           // Palavra igual nos dois idiomas (ex.: "Perfil", "Meta") conta se existir no dicionário.
-          if (node.nodeValue.replace(/\s+/g, ' ').trim() === clean && t(clean, null, code) === null) (missing[`${code} ${file}`] ||= []).push(clean);
+          if (node.nodeValue.replace(/\s+/g, ' ').trim() === clean && !hasTranslation(clean, code)) (missing[`${code} ${file}`] ||= []).push(clean);
         }
         dom.window.close();
       }
       vi.unstubAllGlobals();
     }
     expect(missing).toEqual({});
+  });
+});
+
+describe('cobertura do app novo (/v3)', () => {
+  it('todo texto das telas tem inglês e espanhol', async () => {
+    const { scanTexts } = await import('../scripts/i18n-scan.mjs');
+    // Não aparecem na tela: ícones, teclas e nomes técnicos; palavras de busca em minúsculas; pedidos escritos para a IA.
+    const technical = /^(Enter|Escape|Tab|Home|End|House|Dumbbell|Utensils|Sparkles|User|Play|Pause|Palette|Eye|SlidersHorizontal|Smartphone|ShieldCheck|Info|Circle|CircleCheck|Minus|Notification|MacIntel|Wikipedia|Open Food Facts|Opcoes|Opcao|Refeicao|HTTP \{\}|(Arrow|Chevron|Trending)\w+|\w+Error|HK\w+|[A-Z]+(_[A-Z]+)*)$|system-ui|var\(--|\brounded|\bfixed |\bbg-|\bpx-|\bshadow-|duration-300|assistant-(msg|entry)|^\{\} \{\} \(\{\} kcal\)$/;
+    const forAssistant = /^A pessoa |CONTEXTO DA TELA|use propor_|^PERSONA|^Conteúdo do arquivo|^Objetivo: \{\}\. Treinos|^não informado$|^Meta: \{\} kcal, prot|canal de suporte|^o e-mail \{\}$/;
+    // Pedaços de frase: a frase inteira tem tradução.
+    const pieces = /^(Você está|para chegar à meta\.|além da meta\.|Próxima: \{\}série \{\} de \{\}\{\})$/;
+    const keywordFiles = ['js/modules/exercise-presentation.js', 'js/data/exercicios-data.js', 'js/utils/pet.js'];
+    const missing = [];
+    for (const [text, files] of scanTexts()) {
+      const only = [...files];
+      if (technical.test(text) || forAssistant.test(text) || pieces.test(text) || only.every(file => file === 'js/modules/assistant.js')) continue;
+      if (/^[a-zà-ÿ]/.test(text) && only.every(file => keywordFiles.includes(file))) continue;
+      for (const code of ['en-US', 'es-ES']) if (!hasTranslation(text, code)) missing.push(`${code} ${only[0]}: ${text}`);
+    }
+    expect(missing).toEqual([]);
+  }, 30_000);
+
+  it('traduz o que vem dentro da frase e acompanha a troca de texto', async () => {
+    expect(translateTextValue('Supino Reto (Barra)', 'en-US')).toBe('Bench Press (Barbell)');
+    expect(translateTextValue('Você está 2 kg além da meta. IMC atual: 24,3.', 'en-US')).toContain('past your goal');
+    expect(translateTextValue('Próxima: Supino Reto, série 2 de 4 · 80 kg × 8', 'en-US')).toBe('Next: Bench Press, set 2 of 4 · 80 kg × 8');
+    expect(translateTextValue('Queijo da vovó', 'en-US')).toBe('Queijo da vovó');
+    expect(translateTextValue('Dieta', 'pt-BR')).toBe('Dieta');
+    const dom = setupDom();
+    vi.stubGlobal('navigator', { languages: ['en-US'], language: 'en-US' });
+    dom.window.document.body.innerHTML = '<p>Supino Reto</p><p data-no-i18n>Supino Reto</p>';
+    applyLanguage({ mode: 'en-US', value: 'en-US' });
+    const [shown, raw] = dom.window.document.querySelectorAll('p');
+    expect(shown.textContent).toBe('Bench Press');
+    expect(raw.textContent).toBe('Supino Reto');
+    shown.firstChild.nodeValue = 'Remada Baixa';
+    await vi.waitFor(() => expect(shown.textContent).toBe('Seated Cable Row'));
+    expect(tr('Supino Reto')).toBe('Bench Press');
+    expect(searchFoodCatalog('chicken').length).toBeGreaterThan(0);
+    applyLanguage({ mode: 'pt-BR', value: 'pt-BR' });
+    expect(shown.textContent).toBe('Remada Baixa');
+    expect(tr('Supino Reto')).toBe('Supino Reto');
+    dom.window.close();
   });
 });

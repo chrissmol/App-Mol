@@ -1,4 +1,5 @@
 // Leituras de Você (Histórico, Progresso, Evolução, Perfil): mesmas coleções e caches do app atual.
+import { locale } from '../../../../js/utils/language-preference.js';
 import { collection, doc, getCountFromServer, getDoc, getDocsFromServer, query, where } from 'firebase/firestore';
 import { getDb } from '../../../../js/config/firebase-config.js';
 import { withTimeout } from '../../../../js/utils/timeout.js';
@@ -80,4 +81,4 @@ export function formatDuration(seconds: unknown) {
   return `${hours}h${minutes % 60 ? ` ${minutes % 60}min` : ''}`;
 }
 
-export const shortDate = (date: Date | null | undefined) => (date ? date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) : '');
+export const shortDate = (date: Date | null | undefined) => (date ? date.toLocaleDateString(locale(), { day: '2-digit', month: 'short' }) : '');

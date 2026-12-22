@@ -1,6 +1,7 @@
 <script lang="ts">
   // Boas-vindas guiadas pelo pet: quem acompanha, objetivo, corpo e rotina → meta diária explicada.
   // Grava os mesmos campos do app atual (users, pesos) e a mesma marca no aparelho.
+  import { locale } from '../../../../js/utils/language-preference.js';
   import type { User } from 'firebase/auth';
   import { addDoc, collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
   import Icon from '../../lib/Icon.svelte';
@@ -186,7 +187,7 @@
             <section class="card plan">
               <p class="eyebrow">Meta diária</p>
               {#if goals}
-                <p class="kcal num">{goals.kcal.toLocaleString('pt-BR')} kcal</p>
+                <p class="kcal num">{goals.kcal.toLocaleString(locale())} kcal</p>
                 <p class="macros num"><span>Proteína {goals.macroGoals.protein} g</span><span>Carboidrato {goals.macroGoals.carbs} g</span><span>Gordura {goals.macroGoals.fat} g</span></p>
                 <p class="muted">{goals.explicacao} É uma estimativa: acompanhe seu peso por 2 a 3 semanas e ajuste. Não substitui nutricionista.</p>
               {:else}

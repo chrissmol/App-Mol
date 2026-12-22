@@ -1,15 +1,13 @@
 import { EXTRA_PATTERNS, EXTRA_STRINGS } from './language-extra.js';
 import { PAGE_STRINGS } from './language-pages.js';
-const STORAGE_KEY = 'mol-accessibility';
+import { V3_ROWS } from './language-v3.js';
+import { CONTENT_ROWS } from './language-content.js';
+import { canonicalExerciseName } from '../modules/exercise-aliases.js';
+import { STORAGE_KEY, closestSupported, readAccessibilityLanguage, resolveLanguagePreference, setTranslator } from './language-preference.js';
+
+export { resolveLanguagePreference, supportedLanguages } from './language-preference.js';
+
 const LEGACY_LANGUAGE_KEY = 'mol-language';
-
-export const supportedLanguages = [
-  { code: 'pt-BR', label: 'Português', shortLabel: 'PT' },
-  { code: 'en-US', label: 'English', shortLabel: 'EN' },
-  { code: 'es-ES', label: 'Español', shortLabel: 'ES' }
-];
-
-const languageSet = new Set(supportedLanguages.map(language => language.code));
 
 const dictionary = {
   'pt-BR': {},
@@ -503,32 +501,21 @@ const dictionary = {
 // Telas e avisos que faltavam ficam em language-pages.js; o que já existe acima/abaixo tem prioridade.
 for (const code of ['en-US', 'es-ES']) dictionary[code] = { ...PAGE_STRINGS[code], ...dictionary[code], ...EXTRA_STRINGS[code] };
 
-function closestSupported(language) {
-  const normalized = String(language || '').trim();
-  if (languageSet.has(normalized)) return normalized;
-  const base = normalized.toLocaleLowerCase('en-US').split('-')[0];
-  if (base === 'en') return 'en-US';
-  if (base === 'es') return 'es-ES';
-  return 'pt-BR';
+// Telas do /v3 e conteúdo (exercícios, alimentos, guias): [português, inglês, espanhol]. "{}" é qualquer valor.
+const TEMPLATES = { 'en-US': [], 'es-ES': [] };
+const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const ROWS = new Set();
+for (const [source, en, es] of [...CONTENT_ROWS, ...V3_ROWS]) {
+  ROWS.add(source);
+  if (!source.includes('{}')) { dictionary['en-US'][source] = en; dictionary['es-ES'][source] = es; continue; }
+  // Pouco texto fixo ("{} de {}") casaria com nome escrito pela pessoa: aí o primeiro valor precisa ser número.
+  const weak = source.replace(/\{\}|[^\p{L}]/gu, '').length < 5 && !/^\p{L}{3}/u.test(source);
+  const parts = source.split('{}').map(escapeRegex);
+  const pattern = new RegExp(`^${parts.map((part, index) => (index ? (weak && index === 1 ? '([−+-]?\\d.*?)' : '(.*?)') : '') + part).join('')}$`, 's');
+  TEMPLATES['en-US'].push([pattern, en]); TEMPLATES['es-ES'].push([pattern, es]);
 }
-
-function readAccessibilityLanguage() {
-  try {
-    const preferences = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    const language = preferences?.language || {};
-    return {
-      mode: ['system', ...languageSet].includes(language.mode) ? language.mode : 'system',
-      value: languageSet.has(language.value) ? language.value : 'pt-BR'
-    };
-  } catch {
-    return { mode: 'system', value: 'pt-BR' };
-  }
-}
-
-export function resolveLanguagePreference(preference = readAccessibilityLanguage()) {
-  if (preference.mode && preference.mode !== 'system') return closestSupported(preference.mode);
-  return closestSupported(navigator.languages?.[0] || navigator.language || preference.value);
-}
+// Mais texto fixo primeiro: "{} · cerca de {} min" ganha de "{} · {}".
+for (const list of Object.values(TEMPLATES)) list.sort((a, b) => b[0].source.length - a[0].source.length);
 
 export function currentLanguage() {
   return document.documentElement.lang || resolveLanguagePreference();
@@ -548,72 +535,150 @@ function translatePattern(clean, language) {
   return '';
 }
 
-function translateTextValue(value, language) {
-  const original = String(value || '');
-  const clean = original.replace(/\s+/g, ' ').trim();
-  if (!clean || language === 'pt-BR') return value;
+const lowerFirst = value => value.charAt(0).toLocaleLowerCase() + value.slice(1);
+const upperFirst = value => value.charAt(0).toLocaleUpperCase() + value.slice(1);
+
+const looseMaps = {};
+const looseWords = code => (looseMaps[code] ||= new Map(Object.entries(dictionary[code]).map(([source, value]) => [source.toLowerCase(), value])));
+
+/** Tradução de um trecho; '' quando não há. Valores dentro da frase (músculo, exercício, contagem) também são traduzidos. */
+function translateClean(clean, code) {
+  if (!/\p{L}/u.test(clean)) return '';
+  const words = dictionary[code];
+  if (Object.hasOwn(words, clean)) return words[clean];
+  // O valor pode vir com o separador junto (" · Ter").
+  const inner = value => {
+    const [, lead, rest] = /^([\s·,:–-]*)(.*)$/s.exec(value);
+    const done = translateClean(rest.trim(), code);
+    return done ? lead + done : value;
+  };
+  // "3 treinos", "80 kg": o número fica, o resto traduz.
+  const counted = /^([−+-]?[\d.,]+%?) (\p{L}.*)$/su.exec(clean);
+  if (counted && Object.hasOwn(words, counted[2])) return `${counted[1]} ${words[counted[2]]}`;
+  // "Evoluindo +18%"
+  const trailing = /^(\p{L}.*?) ([−+-]?[\d.,]+%?)$/su.exec(clean);
+  if (trailing && Object.hasOwn(words, trailing[1])) return `${words[trailing[1]]} ${trailing[2]}`;
+  for (const [pattern, template] of TEMPLATES[code] || []) {
+    const match = pattern.exec(clean);
+    if (!match) continue;
+    let next = 0;
+    return template.replace(/\{(\d?)\}/g, (_, index) => inner(match[index ? Number(index) : ++next] ?? ''));
+  }
+  const legacy = translatePattern(clean, code);
+  if (legacy) return legacy;
+  if (clean.includes(' · ')) return clean.split(' · ').map(inner).join(' · ');
+  // "Café da manhã: Refeição salva."
+  const colon = clean.indexOf(': ');
+  const head = colon > 0 && translateClean(clean.slice(0, colon), code);
+  if (head) return `${head}: ${inner(clean.slice(colon + 2))}`;
+  // Duas frases seguidas: cada uma por si.
+  const sentences = clean.split(/(?<=[.!?…]) (?=\p{Lu})/u);
+  if (sentences.length > 1) {
+    const done = sentences.map(inner);
+    return done.join() === sentences.join() ? '' : done.join(' ');
+  }
+  // "peito, costas e ombros": só quando todos os itens têm tradução.
+  const items = clean.split(/(, | e )/);
+  if (items.length > 1) {
+    const and = code === 'en-US' ? ' and ' : ' y ';
+    const done = items.map((item, index) => (index % 2 ? (item === ', ' ? item : and) : translateClean(item, code)));
+    if (done.every(Boolean)) return done.join('');
+  }
+  // "Supino Reto (Barra)": base e variação têm tradução própria.
+  const variant = /^(.+) \((.+)\)$/.exec(clean);
+  if (variant && Object.hasOwn(words, variant[1])) return `${words[variant[1]]} (${inner(variant[2])})`;
+  // Nome antigo de exercício, guardado no histórico: usa a tradução do nome atual.
+  const current = canonicalExerciseName(clean);
+  if (current && current !== clean) return translateClean(current, code);
+  // Maiúsculas diferentes ("Supino reto"): vale a mesma tradução, com a primeira letra como está escrita.
+  const loose = looseWords(code).get(clean.toLowerCase());
+  if (loose) return clean[0] === clean[0].toUpperCase() ? upperFirst(loose) : lowerFirst(loose);
+  // "+ Ovos + café"
+  if (clean.startsWith('+ ')) { const rest = translateClean(clean.slice(2), code); if (rest) return `+ ${rest}`; }
+  return '';
+}
+
+/** O texto fixo (com {} nos valores) tem tradução? Usado pelo teste de cobertura. */
+export const hasTranslation = (text, code) => ROWS.has(text) || Boolean(translateClean(text.replace(/\{\}$/, '7 kg').replaceAll('{}', '7'), code));
+
+const cache = new Map();
+export function translateTextValue(value, language = currentLanguage()) {
+  const original = String(value ?? '');
   const code = closestSupported(language);
-  const translated = dictionary[code]?.[clean] || translatePattern(clean, code);
+  const clean = original.replace(/\s+/g, ' ').trim();
+  if (!clean || code === 'pt-BR') return value;
+  const key = `${code}|${clean}`;
+  if (!cache.has(key)) {
+    if (cache.size > 4000) cache.clear();
+    cache.set(key, translateClean(clean, code));
+  }
+  const translated = cache.get(key);
   if (!translated) return value;
-  const leading = original.match(/^\s*/)?.[0] || '';
-  const trailing = original.match(/\s*$/)?.[0] || '';
-  return `${leading}${translated}${trailing}`;
+  return `${original.match(/^\s*/)[0]}${translated}${original.match(/\s*$/)[0]}`;
 }
 
-function translateStaticDom(language, root = document.body) {
-  if (!root) return;
-  const base = root.nodeType === 1 ? root : root.parentElement;
-  if (!base) return;
-  const nodeFilter = window.NodeFilter || { SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2 };
-  const walker = document.createTreeWalker(base, nodeFilter.SHOW_TEXT, {
-    acceptNode(node) {
-      const parent = node.parentElement;
-      if (!parent || ['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'OPTION'].includes(parent.tagName)) return nodeFilter.FILTER_REJECT;
-      if (parent.closest('[data-no-i18n], input, textarea, select, [contenteditable="true"]')) return nodeFilter.FILTER_REJECT;
-      return /[A-Za-zÀ-ÿ]/.test(node.nodeValue || '') ? nodeFilter.FILTER_ACCEPT : nodeFilter.FILTER_REJECT;
-    }
-  });
-  const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
-  nodes.forEach(node => {
-    if (!node.__molSourceText) node.__molSourceText = node.nodeValue;
-    node.nodeValue = translateTextValue(node.__molSourceText, language);
-  });
-  base.querySelectorAll?.('[placeholder], [aria-label], [title]').forEach(element => {
-    ['placeholder', 'aria-label', 'title'].forEach(attribute => {
-      if (!element.hasAttribute(attribute)) return;
-      const key = `molSource${attribute.replace(/(^|-)([a-z])/g, (_, __, letter) => letter.toUpperCase())}`;
-      if (!element.dataset[key]) element.dataset[key] = element.getAttribute(attribute);
-      element.setAttribute(attribute, translateTextValue(element.dataset[key], language));
-    });
-  });
+const SKIP = '[data-no-i18n], script, style, textarea, input, [contenteditable="true"]';
+const ATTRIBUTES = ['placeholder', 'aria-label', 'title', 'alt'];
+// O texto original de cada nó. Se a tela trocou o texto depois, o valor atual difere do traduzido e vira o novo original.
+const sources = new WeakMap();
+
+function translateSlot(owner, slot, current, write, language) {
+  if (!current || !/\p{L}/u.test(current)) return;
+  const slots = sources.get(owner) || {};
+  const known = slots[slot];
+  const source = known && known.out === current ? known.source : current;
+  const out = translateTextValue(source, language);
+  slots[slot] = { source, out };
+  sources.set(owner, slots);
+  if (out !== current) write(out);
 }
 
-let observer = null;
-let scheduled = 0;
-
-function scheduleTranslate() {
-  window.clearTimeout(scheduled);
-  scheduled = window.setTimeout(() => translateStaticDom(currentLanguage()), 30);
+function translateTextNode(node, language) {
+  if (!node.parentElement || node.parentElement.closest(SKIP)) return;
+  translateSlot(node, 'text', node.nodeValue, value => { node.nodeValue = value; }, language);
 }
+
+function translateAttributes(element, language) {
+  if (element.closest('[data-no-i18n]')) return;
+  for (const name of ATTRIBUTES) translateSlot(element, name, element.getAttribute(name), value => element.setAttribute(name, value), language);
+}
+
+function translateStaticDom(language, root = document.documentElement) {
+  if (root.nodeType === 3) return translateTextNode(root, language);
+  if (root.nodeType !== 1) return;
+  const walker = document.createTreeWalker(root, 4);
+  while (walker.nextNode()) translateTextNode(walker.currentNode, language);
+  translateAttributes(root, language);
+  root.querySelectorAll(ATTRIBUTES.map(name => `[${name}]`).join()).forEach(element => translateAttributes(element, language));
+}
+
+let observed = null;
 
 function observeDynamicText() {
-  if (observer || !document.body || !('MutationObserver' in window)) return;
-  observer = new window.MutationObserver(mutations => {
-    if (mutations.some(mutation => mutation.addedNodes.length || mutation.type === 'attributes')) scheduleTranslate();
+  if (observed === document || !('MutationObserver' in window)) return;
+  observed = document;
+  // Roda antes de o navegador desenhar: o texto em português não chega a piscar.
+  const observer = new window.MutationObserver(mutations => {
+    const language = currentLanguage();
+    for (const mutation of mutations) {
+      if (mutation.type === 'childList') mutation.addedNodes.forEach(node => translateStaticDom(language, node));
+      else if (mutation.type === 'attributes') translateAttributes(mutation.target, language);
+      else translateTextNode(mutation.target, language);
+    }
   });
-  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title'] });
+  observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRIBUTES });
 }
 
 export function applyLanguage(preference = readAccessibilityLanguage()) {
   const language = resolveLanguagePreference(preference);
   document.documentElement.lang = language;
+  setTranslator(language, value => translateTextValue(value, language));
   document.documentElement.dataset.language = language;
   try { localStorage.setItem(LEGACY_LANGUAGE_KEY, language); } catch { /* armazenamento pode estar indisponível */ }
   document.querySelectorAll('[data-i18n]').forEach(element => {
     element.textContent = t(element.dataset.i18n, element.textContent, language);
   });
-  if (document.body && 'createTreeWalker' in document) translateStaticDom(language);
+  if ('createTreeWalker' in document) translateStaticDom(language);
   observeDynamicText();
   window.dispatchEvent(new CustomEvent('mol-languagechange', { detail: { language } }));
   return language;
@@ -624,7 +689,6 @@ export function initializeLanguage() {
   if (window.__molLanguageListener) return;
   window.__molLanguageListener = true;
   window.addEventListener('pageshow', () => applyLanguage());
-  window.addEventListener('mol-languagechange', scheduleTranslate);
   window.addEventListener('storage', event => {
     if (event.key === STORAGE_KEY || event.key === LEGACY_LANGUAGE_KEY) applyLanguage();
   });

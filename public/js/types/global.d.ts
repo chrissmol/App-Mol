@@ -18,7 +18,7 @@ declare global {
   }
 
   interface Node {
-    __molSourceText?: string;
+   
   }
 
   interface Element {

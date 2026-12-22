@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, tr } from '../../../../js/utils/language-preference.js';
   import PageHeader from '../../lib/PageHeader.svelte';
   import Icon from '../../lib/Icon.svelte';
   import Bars from './Bars.svelte';
@@ -59,8 +60,9 @@
 
   const TREND = { improving: ['Evoluindo', 'TrendingUp'], stable: ['Estável', 'Minus'], declining: ['Atenção', 'TrendingDown'] } as const;
   // O ano só aparece quando não é o atual (quebrava a linha no celular).
-  const shortDay = (date: Date) => date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
-  const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toLocaleString('pt-BR')}%`;
+  const shortDay = (date: Date) => date.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+  const dayMonth = (date: Date) => (locale() === 'en-US' ? [date.getMonth() + 1, date.getDate()] : [date.getDate(), date.getMonth() + 1]).join('/');
+  const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toLocaleString(locale())}%`;
   function points(name: string) {
     return (exerciseProgress(list, name) as { date: Date; oneRM: number }[]).filter(point => point.oneRM).slice(-12);
   }
@@ -68,9 +70,9 @@
   async function share() {
     const since = Date.now() - days * 86400000;
     const kg = list.filter(session => (workoutDate(session)?.getTime() ?? 0) >= since).reduce((sum, session) => sum + sessionMetrics(session).volume, 0);
-    const text = `Meu resumo Mol · últimos ${days} dias\n${plural(totalSets, 'série', 'séries')} · ${formatWeight(Math.round(kg))} de volume · ${plural(records.length, 'exercício monitorado', 'exercícios monitorados')}`;
+    const text = [`Meu resumo Mol · últimos ${days} dias`, `${plural(totalSets, 'série', 'séries')} · ${formatWeight(Math.round(kg))} de volume · ${plural(records.length, 'exercício monitorado', 'exercícios monitorados')}`].map(tr).join('\n');
     try {
-      if (navigator.share) { await navigator.share({ title: 'Meu progresso no Mol', text }); return; }
+      if (navigator.share) { await navigator.share({ title: tr('Meu progresso no Mol'), text }); return; }
       await navigator.clipboard.writeText(text);
       toast('Resumo copiado.');
     } catch (error) {
@@ -108,7 +110,7 @@
       </section>
 
       <section class="card stats">
-        <div><p class="big num">{totalSets.toLocaleString('pt-BR')}</p><p class="muted">séries</p></div>
+        <div><p class="big num">{totalSets.toLocaleString(locale())}</p><p class="muted">séries</p></div>
         <div><p class="big num">{groups.length}</p><p class="muted">grupos</p></div>
         <div><p class="big num">{records.length}</p><p class="muted">recordes</p></div>
       </section>
@@ -157,7 +159,7 @@
         <p class="muted">{volumeText}</p>
         <div class="weeks">
           <Bars label="Volume das últimas 8 semanas: {week.weeklyVolume.map(item => formatWeight(item.kg)).join(', ')}" points={week.weeklyVolume.map((item, i) => ({ value: item.kg, title: formatWeight(item.kg), strong: i === week.weeklyVolume.length - 1 }))} />
-          <p class="muted ticks">{#each week.weeklyVolume as item, i (i)}<span>{item.start.getDate()}/{item.start.getMonth() + 1}</span>{/each}</p>
+          <p class="muted ticks">{#each week.weeklyVolume as item, i (i)}<span>{dayMonth(item.start)}</span>{/each}</p>
         </div>
       </section>
 
@@ -177,7 +179,7 @@
                   {#if chart.length >= 2}
                     <div class="chart">
                       <Bars relative height={96} label="1RM estimado de {trend.name}: de {formatWeight(chart[0].oneRM)} para {formatWeight(chart.at(-1)!.oneRM)} em {chart.length} treinos"
-                        points={chart.map((point, i) => ({ value: point.oneRM, title: `${point.date.toLocaleDateString('pt-BR')}: ${formatWeight(point.oneRM)}`, strong: i === chart.length - 1 }))} />
+                        points={chart.map((point, i) => ({ value: point.oneRM, title: `${point.date.toLocaleDateString(locale())}: ${formatWeight(point.oneRM)}`, strong: i === chart.length - 1 }))} />
                       <p class="muted ends"><span>{shortDate(chart[0].date)}</span><span>{shortDate(chart.at(-1)!.date)}</span></p>
                     </div>
                   {/if}
@@ -199,7 +201,7 @@
                 <div class="text">
                   <strong>{record.name}</strong>
                   <span class="muted num">{formatWeight(record.weight)} × {record.reps} rep. · {record.date ? shortDay(record.date) : 'sem data'}</span>
-                  <span class="gain" class:first={record.improvement == null}>{record.improvement == null ? 'Primeira marca calculável' : `+${record.improvement.toLocaleString('pt-BR')}% sobre a marca anterior`}</span>
+                  <span class="gain" class:first={record.improvement == null}>{record.improvement == null ? 'Primeira marca calculável' : `+${record.improvement.toLocaleString(locale())}% sobre a marca anterior`}</span>
                 </div>
                 <div class="rm"><strong class="num">{formatWeight(record.e1rm)}</strong><small class="muted">1RM estimado</small></div>
               </li>

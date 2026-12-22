@@ -1,3 +1,4 @@
+import { tr } from '../utils/language-preference.js';
 import { formatWeight } from '../utils/units.js';
 import { estimate1RM } from './workout-analytics.js';
 function finite(value) {
@@ -70,6 +71,6 @@ export function matchesExerciseSearch(exercise, query, detailedGroup = () => '',
   const aliases = { peitoral: 'peito', chest: 'peito', dorsal: 'costas', lombar: 'costas', biceps: 'biceps', triceps: 'triceps', perna: 'quadriceps' };
   const tokens = normalizedSearchText(query).split(' ').filter(Boolean).map(token => aliases[token] || token);
   if (!tokens.length) return true;
-  const haystack = normalizedSearchText([exercise?.nome, exercise?.apelidos, exercise?.grupo, detailedGroup(exercise), equipment(exercise)].filter(Boolean).join(' '));
+  const haystack = normalizedSearchText([exercise?.nome, exercise?.apelidos, exercise?.grupo, detailedGroup(exercise), equipment(exercise)].filter(Boolean).flatMap(text => [text, tr(text)]).join(' '));
   return tokens.every(token => haystack.includes(token));
 }

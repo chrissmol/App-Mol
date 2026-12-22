@@ -235,7 +235,7 @@ textarea.block { display: block; width: 100%; min-height: 96px; padding: var(--g
 .empty-state .btn-text { margin-top: var(--gutter-xs); }
 /* Seletor segmentado do iOS: fundo cinza e a opção escolhida em branco. */
 .segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: 10px; background: var(--fill); }
-.segmented.wide { display: grid; }
+.segmented.wide { display: grid; grid-auto-columns: minmax(min-content, 1fr); }
 .segmented.wide button { min-width: 0; padding: 0 var(--gutter-xs); }
 .segmented button { min-height: 44px; min-width: 76px; padding: 0 var(--gutter-md); border: 0; border-radius: 8px; background: none; color: var(--on-surface); font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background 200ms var(--ease); }
 .segmented button:is([aria-pressed='true'], [aria-selected='true']) { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-weight: 600; }

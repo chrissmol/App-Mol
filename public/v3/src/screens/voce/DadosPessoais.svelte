@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale } from '../../../../js/utils/language-preference.js';
   import { doc, setDoc } from 'firebase/firestore';
   import PageHeader from '../../lib/PageHeader.svelte';
   import Icon from '../../lib/Icon.svelte';
@@ -9,7 +10,7 @@
   import { parsePersonalData } from '../../../../js/modules/personal-data.js';
   import { recentWeightTrend } from '../../../../js/modules/dashboard-analytics.js';
   import { ACTIVITY_LEVELS, calculateNutritionGoals, missingGoalInputs, normalizeActivity, paceApplies } from '../../../../js/modules/nutrition-goals.js';
-  import { formatWeight, fromDisplayLength, fromDisplayWeight, lengthUnit, toDisplayLength, toDisplayWeight, weightUnit } from '../../../../js/utils/units.js';
+  import { decimalText, formatWeight, fromDisplayLength, fromDisplayWeight, lengthUnit, toDisplayLength, toDisplayWeight, weightUnit } from '../../../../js/utils/units.js';
 
   let { uid, back }: { uid: string; back: { label: string; href: string } } = $props();
 
@@ -20,7 +21,7 @@
   let failed = $state(false);
   let saving = $state(false);
 
-  const shown = (value: unknown) => String(value).replace('.', ',');
+  const shown = (value: unknown) => decimalText(value);
   function fill(profile: Record<string, any>) {
     form.sex = ['masculino', 'feminino'].includes(profile.sexo) ? profile.sexo : '';
     form.birth = /^\d{4}-\d{2}-\d{2}$/.test(profile.nascimento || '') ? profile.nascimento : '';
@@ -66,7 +67,7 @@
       const db = await getDb();
       await saveOnline(() => setDoc(doc(db, 'users', uid), data, { merge: true }));
       clearCaches(uid);
-      toast(goals ? `Dados salvos. Meta diária: ${goals.kcal.toLocaleString('pt-BR')} kcal.` : 'Dados salvos.');
+      toast(goals ? `Dados salvos. Meta diária: ${goals.kcal.toLocaleString(locale())} kcal.` : 'Dados salvos.');
     } catch (error) {
       console.error('Dados pessoais não salvos:', error);
       toast('Não foi possível salvar seus dados.');
@@ -112,7 +113,7 @@
       <h2 class="section-title">Sua meta diária</h2>
       <section class="card result" aria-live="polite">
         {#if goals}
-          <p class="kcal num">{goals.kcal.toLocaleString('pt-BR')} kcal</p>
+          <p class="kcal num">{goals.kcal.toLocaleString(locale())} kcal</p>
           <p class="macros num"><span>Proteína {goals.macroGoals.protein} g</span><span>Carboidrato {goals.macroGoals.carbs} g</span><span>Gordura {goals.macroGoals.fat} g</span></p>
           <p class="muted">{goals.explicacao} É uma estimativa: acompanhe seu peso por 2 a 3 semanas e ajuste. Não substitui nutricionista.</p>
         {:else}

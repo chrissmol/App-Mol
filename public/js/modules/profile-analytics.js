@@ -1,3 +1,4 @@
+import { locale } from '../utils/language-preference.js';
 const DAY = 86400000;
 
 export function profileDate(value) {
@@ -76,7 +77,7 @@ export function profileAchievements(stats) {
   const workouts = value('workouts'); const sets = value('sets'); const volume = value('volume'); const seconds = value('seconds');
   const weekly = value('weekly'); const goal = Math.max(1, value('goal'));
   const weeklyGoalReached = weekly >= goal;
-  const milestone = (current, target, unit) => ({ progress: Math.min(1, current / target), progressLabel: `${Math.min(current, target).toLocaleString('pt-BR')} / ${target.toLocaleString('pt-BR')} ${unit}` });
+  const milestone = (current, target, unit) => ({ progress: Math.min(1, current / target), progressLabel: `${Math.min(current, target).toLocaleString(locale())} / ${target.toLocaleString(locale())} ${unit}` });
   return [
     { id: 'first-step', icon: 'footprints', title: 'Primeiro passo', description: 'Conclua seu primeiro treino.', unlocked: workouts >= 1, ...milestone(workouts, 1, 'treino') },
     { id: 'five-alive', icon: 'flame', title: 'Em movimento', description: 'Complete 5 treinos.', unlocked: workouts >= 5, ...milestone(workouts, 5, 'treinos') },
@@ -87,7 +88,7 @@ export function profileAchievements(stats) {
     { id: 'set-starter', icon: 'layers-3', title: 'Séries iniciais', description: 'Registre 50 séries concluídas.', unlocked: sets >= 50, ...milestone(sets, 50, 'séries') },
     { id: 'volume-builder', icon: 'weight', title: 'Construtor de força', description: 'Some 10 mil kg de volume.', unlocked: volume >= 10000, ...milestone(volume, 10000, 'kg') },
     { id: 'iron-freight', icon: 'truck', title: 'Carga pesada', description: 'Some 50 mil kg de volume.', unlocked: volume >= 50000, ...milestone(volume, 50000, 'kg') },
-    { id: 'time-invested', icon: 'clock-3', title: 'Tempo investido', description: 'Treine por 10 horas no total.', unlocked: seconds >= 36000, ...milestone(seconds, 36000, 'segundos'), progressLabel: `${(Math.min(seconds, 36000) / 3600).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} / 10 h` },
+    { id: 'time-invested', icon: 'clock-3', title: 'Tempo investido', description: 'Treine por 10 horas no total.', unlocked: seconds >= 36000, ...milestone(seconds, 36000, 'segundos'), progressLabel: `${(Math.min(seconds, 36000) / 3600).toLocaleString(locale(), { maximumFractionDigits: 1 })} / 10 h` },
     { id: 'weekly-focus', icon: 'target', title: 'Meta batida', description: 'Conclua sua meta semanal atual.', unlocked: weeklyGoalReached, ...milestone(weekly, goal, 'treinos na semana') },
     { id: 'consistency-master', icon: 'calendar-check-2', title: 'Consistência de aço', description: 'Complete 4 semanas seguidas na meta.', unlocked: value('streak') >= 4, ...milestone(value('streak'), 4, 'semanas') },
     { id: 'calendar-alive', icon: 'calendar-days', title: 'Calendário vivo', description: 'Treine em 12 dias diferentes.', unlocked: value('activeDays') >= 12, ...milestone(value('activeDays'), 12, 'dias') },
