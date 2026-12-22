@@ -3,6 +3,7 @@ import './lib/tokens.css';
 import { applyTheme } from './lib/theme';
 import App from './App.svelte';
 import { deferHashLinks, trackTrail } from './lib/route';
+import { resolveLanguagePreference } from '../../js/utils/language-preference.js';
 import { registerServiceWorker } from '../../js/utils/service-worker.js';
 
 applyTheme();
@@ -18,4 +19,6 @@ trackTrail();
 deferHashLinks();
 // Abre sem internet e recebe avisos no celular (antes só o app antigo registrava).
 registerServiceWorker();
-mount(App, { target: document.getElementById('app')! });
+// As traduções só baixam para quem não usa em português. Se falhar (sem internet), o app abre em português.
+const translations = resolveLanguagePreference() === 'pt-BR' ? Promise.resolve() : import('../../js/utils/language.js').then(module => module.initializeLanguage());
+translations.catch(error => console.warn('Idioma não carregou:', error)).then(() => mount(App, { target: document.getElementById('app')! }));

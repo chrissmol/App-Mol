@@ -1,3 +1,4 @@
+import { locale } from '../utils/language-preference.js';
 // Meta calórica e de macros a partir do corpo, da rotina, dos treinos e do objetivo (Mifflin-St Jeor).
 
 // Rotina fora do treino (ocupação). O treino entra à parte, pelas sessões por semana.
@@ -84,7 +85,7 @@ export function calculateNutritionGoals(input = {}, today = new Date()) {
   const protein = Math.round(weight * rule.protein);
   const fat = Math.round(weight * 0.8);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
-  const explicacao = `Seu gasto estimado é de ${gasto.toLocaleString('pt-BR')} kcal por dia; a meta fica ${kcal === floor && target < floor ? 'no mínimo seguro' : pace ? `${paceKcal < 0 ? 'menos' : 'mais'} ${Math.abs(paceKcal)} kcal por dia, para um ritmo de cerca de ${pace.toLocaleString('pt-BR')} kg por semana` : rule.text}.`;
+  const explicacao = `Seu gasto estimado é de ${gasto.toLocaleString(locale())} kcal por dia; a meta fica ${kcal === floor && target < floor ? 'no mínimo seguro' : pace ? `${paceKcal < 0 ? 'menos' : 'mais'} ${Math.abs(paceKcal)} kcal por dia, para um ritmo de cerca de ${pace.toLocaleString(locale())} kg por semana` : rule.text}.`;
   return { kcal, macroGoals: { protein, carbs, fat }, gasto, explicacao };
 }
 
@@ -92,7 +93,7 @@ export function calculateNutritionGoals(input = {}, today = new Date()) {
 export function goalSummaryHTML(goals, missing = []) {
   if (!goals) return `<p>Para calcular sua meta, preencha: ${missing.join(', ')}.</p>`;
   const { kcal, macroGoals: { protein, carbs, fat }, explicacao } = goals;
-  return `<p class="text-3xl font-extrabold text-white">${kcal.toLocaleString('pt-BR')} kcal</p>
+  return `<p class="text-3xl font-extrabold text-white">${kcal.toLocaleString(locale())} kcal</p>
     <p class="mt-1"><span class="whitespace-nowrap">Proteína ${protein} g</span> · <span class="whitespace-nowrap">Carboidrato ${carbs} g</span> · <span class="whitespace-nowrap">Gordura ${fat} g</span></p>
     <p class="mt-3 text-xs leading-relaxed text-gray-500">${explicacao} É uma estimativa: acompanhe seu peso por 2 a 3 semanas e ajuste. Não substitui nutricionista.</p>`;
 }

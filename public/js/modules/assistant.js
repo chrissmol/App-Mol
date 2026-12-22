@@ -2,6 +2,7 @@
 // Não conhece o provedor de IA (Gemini hoje); recebe uma função `send`.
 // As ferramentas de ação nunca gravam: só montam propostas validadas que a
 // pessoa confirma na tela (gravação em assistant-store.js).
+import { decimalText } from '../utils/units.js';
 import { FOOD_CATALOG, nutritionTotals, normalizeDietMeals, searchFoodCatalog, unitFields, validateFood, validateMeal } from './nutrition.js';
 import { WORKOUT_STRUCTURE_LIMITS, cleanRoutineExercises } from './workout-session.js';
 import { canonicalExerciseName } from './exercise-aliases.js';
@@ -124,6 +125,12 @@ export function buildMemoryProposal(args = {}, current = []) {
   if (current.some(same)) return { error: 'Essa preferência já está guardada.' };
   if (current.length >= MEMORY_LIMITS.items) return { error: `O limite é de ${MEMORY_LIMITS.items} preferências. Peça para esquecer uma antes.` };
   return { memoria: [...current, text] };
+}
+
+/** App em outro idioma: a conversa segue o idioma; o que é gravado continua em português, como no catálogo. */
+export function languageInstruction(language) {
+  const name = { 'en-US': 'inglês', 'es-ES': 'espanhol' }[language];
+  return name ? `\n\nIDIOMA (vale mais que qualquer regra acima): a pessoa usa o app em ${name}. Responda sempre em ${name}. Nas ferramentas, busque e envie nomes de exercícios, alimentos e refeições em português, como estão no catálogo; na conversa, traduza esses nomes.` : '';
 }
 
 /** Bloco da instrução do sistema com as preferências guardadas. */
@@ -395,6 +402,6 @@ export function summarizeProposal(proposal, current = {}) {
     return { titulo: 'Registrar no diário de hoje', resumo: proposal.resumo, antes: [], depois: proposal.alimentos.map(food => `${food.nome} ${grams(food.gramas)}`), totais: { antes: '', depois: totalsLine(meal) } };
   }
   if (proposal.tipo === 'memoria') return { titulo: proposal.acao === 'esquecer' ? 'Esquecer preferência' : 'Lembrar preferência', resumo: proposal.resumo, antes: [], depois: [proposal.preferencia] };
-  if (proposal.tipo === 'peso') return { titulo: 'Registrar peso', resumo: proposal.resumo, antes: [], depois: [`${String(proposal.pesoKg).replace('.', ',')} kg hoje`] };
+  if (proposal.tipo === 'peso') return { titulo: 'Registrar peso', resumo: proposal.resumo, antes: [], depois: [`${decimalText(proposal.pesoKg)} kg hoje`] };
   return { titulo: 'Alteração', resumo: proposal.resumo, antes: [], depois: [] };
 }

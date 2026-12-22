@@ -1,5 +1,6 @@
 // Regras da sessão de treino que não dependem de tela: descanso, série anterior, métodos, recordes e resumo.
 // Usadas pelo Treino do Mol novo (/v3); o Treino antigo (pages/treino.html) tem as mesmas regras.
+import { locale, tr } from '../utils/language-preference.js';
 import { SET_METHODS, WORKOUT_LIMITS, setMethod, setVolume } from './workout-session.js';
 import { estimate1RM } from './workout-analytics.js';
 import { canonicalExerciseName } from './exercise-aliases.js';
@@ -167,18 +168,19 @@ export async function workoutSummaryImage(summary) {
   background.addColorStop(0, '#0b1710'); background.addColorStop(1, '#050806');
   context.fillStyle = background; context.fillRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = '#57d493'; context.font = font(700, 34); context.fillText('MOL', 72, 100);
-  context.fillStyle = '#f8fafc'; context.font = font(800, 56); context.fillText((summary.name || 'Treino concluído').slice(0, 24), 72, 205);
-  context.fillStyle = '#57d493'; context.font = font(700, 32); context.fillText((summary.groups?.length ? summary.groups.join(' · ') : 'Treino concluído').slice(0, 48), 72, 255);
+  context.fillStyle = '#f8fafc'; context.font = font(800, 56); context.fillText(tr(summary.name || 'Treino concluído').slice(0, 24), 72, 205);
+  context.fillStyle = '#57d493'; context.font = font(700, 32); context.fillText((summary.groups?.length ? summary.groups.map(tr).join(' · ') : tr('Treino concluído')).slice(0, 48), 72, 255);
   [['SÉRIES', summary.series], ['VOLUME', formatWeight(Math.round(summary.volume))], ['DURAÇÃO', `${summary.minutes} min`], ['EXERCÍCIOS', summary.exercises], ['NOVOS RECORDES', summary.records]].forEach(([label, value], index) => {
     const x = 72 + (index % 2) * 480; const y = 350 + Math.floor(index / 2) * 190;
     context.fillStyle = '#142219'; card(x, y, 420, 140);
-    context.fillStyle = '#8b9a91'; context.font = font(700, 22); context.fillText(String(label), x + 28, y + 42);
+    context.fillStyle = '#8b9a91'; context.font = font(700, 22); context.fillText(tr(label), x + 28, y + 42);
     context.fillStyle = index === 1 || index === 4 ? '#57d493' : '#f8fafc'; context.font = font(800, 42); context.fillText(String(value), x + 28, y + 98);
   });
   context.fillStyle = '#1d3b28'; card(72, 890, 936, 190);
-  context.fillStyle = '#57d493'; context.font = font(700, 24); context.fillText('COMPARAÇÃO MOL', 104, 945);
+  context.fillStyle = '#57d493'; context.font = font(700, 24); context.fillText(tr('COMPARAÇÃO MOL'), 104, 945);
   context.fillStyle = '#f8fafc'; context.font = font(600, 30);
-  (summary.comparison.match(/.{1,48}(?:\s|$)/g) || [summary.comparison]).slice(0, 3).forEach((line, index) => context.fillText(line.trim(), 104, 995 + index * 38));
-  context.fillStyle = '#52645a'; context.font = font(400, 22); context.fillText(new Date().toLocaleDateString('pt-BR'), 72, 1240);
+  const comparison = tr(summary.comparison);
+  (comparison.match(/.{1,48}(?:\s|$)/g) || [comparison]).slice(0, 3).forEach((line, index) => context.fillText(line.trim(), 104, 995 + index * 38));
+  context.fillStyle = '#52645a'; context.font = font(400, 22); context.fillText(new Date().toLocaleDateString(locale()), 72, 1240);
   return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
 }

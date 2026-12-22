@@ -150,6 +150,7 @@
       display: flex; align-items: center; gap: var(--gutter-md); min-height: 44px; padding: 0 var(--gutter-md);
       border-radius: var(--r); color: var(--on-surface); text-decoration: none;
     }
+    .sidebar a :global(svg) { flex: none; }
     .sidebar a[aria-current='page'] { background: var(--primary-tint); color: var(--on-primary-tint); font-weight: 600; }
     .sidebar .brand { font-size: 1.375rem; font-weight: 700; margin-bottom: var(--gutter-xl); }
     main { padding: var(--gutter-xl) var(--section) var(--section); }

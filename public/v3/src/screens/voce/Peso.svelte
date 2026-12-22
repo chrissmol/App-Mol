@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale } from '../../../../js/utils/language-preference.js';
   import { addDoc, collection, deleteDoc, doc, serverTimestamp, Timestamp, updateDoc, writeBatch } from 'firebase/firestore';
   import Icon from '../../lib/Icon.svelte';
   import Sheet from '../../lib/Sheet.svelte';
@@ -8,7 +9,7 @@
   import { dateFrom, sevenDayAverage } from '../../../../js/modules/evolution-analytics.js';
   import { saveOnline } from '../../../../js/utils/timeout.js';
   import { newDailyWeights, readHealthWeights } from '../../../../js/modules/apple-health.js';
-  import { formatWeight, fromDisplayWeight, toDisplayWeight, weightUnit } from '../../../../js/utils/units.js';
+  import { decimalText, formatWeight, fromDisplayWeight, toDisplayWeight, weightUnit } from '../../../../js/utils/units.js';
 
   let { uid, profile, weights, onchange }: { uid: string; profile: Record<string, any>; weights: Doc[]; onchange: () => Promise<void> } = $props();
 
@@ -46,7 +47,7 @@
     const line = dots.map(dot => `${dot.x},${dot.y}`).join(' ');
     return { dots, line, area: `${dots[0].x},100 ${line} ${dots.at(-1)!.x},100`, ticks: [high, (high + low) / 2, low], goalY: hasTarget ? y(target) : null, average, from: points[0].date, to: points.at(-1)!.date };
   });
-  const day = (date: Date) => date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '');
+  const day = (date: Date) => date.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }).replace('.', '');
 
   const body = $derived.by(() => {
     if (!last || !hasTarget) return { status: 'Sem meta', text: 'Registre o peso e uma meta em Dados pessoais para ver sua trajetória.' };
@@ -56,7 +57,7 @@
     const missing = difference > 0 === target > first!.kg;
     const height = Number(profile.alturaCm);
     const bmi = height > 0 ? last.kg / ((height / 100) ** 2) : null;
-    return { status: kg1(Math.abs(difference)), text: `${missing ? 'Faltam' : 'Você está'} ${kg1(Math.abs(difference))} ${missing ? 'para chegar à meta.' : 'além da meta.'}${bmi ? ` IMC atual: ${bmi.toFixed(1).replace('.', ',')}.` : ''}` };
+    return { status: kg1(Math.abs(difference)), text: `${missing ? 'Faltam' : 'Você está'} ${kg1(Math.abs(difference))} ${missing ? 'para chegar à meta.' : 'além da meta.'}${bmi ? ` IMC atual: ${decimalText(bmi.toFixed(1))}.` : ''}` };
   });
 
   const valid = (value: unknown) => { const kg = Number(fromDisplayWeight(value)); return Number.isFinite(kg) && kg >= 20 && kg <= 400 ? kg : null; };
@@ -77,7 +78,7 @@
     finally { saving = false; }
   }
 
-  function edit(item: Doc) { editing = item; editValue = String(toDisplayWeight(item.pesoKg ?? '')).replace('.', ','); }
+  function edit(item: Doc) { editing = item; editValue = decimalText(toDisplayWeight(item.pesoKg ?? '')); }
   async function saveEdit() {
     const kg = valid(editValue);
     if (kg === null) return toast('Informe um peso entre 20 e 400 kg.');
@@ -144,9 +145,9 @@
               {#if chart.goalY !== null}<line class="goal" x1="0" x2="100" y1={chart.goalY} y2={chart.goalY} vector-effect="non-scaling-stroke" />{/if}
               <polyline points={chart.line} vector-effect="non-scaling-stroke" />
             </svg>
-            {#each chart.dots as dot, i (i)}<span class="dot" class:last={i === chart.dots.length - 1} style:left="{dot.x}%" style:top="{dot.y}%" title="{dot.date.toLocaleDateString('pt-BR')}: {kg1(dot.kg)}"></span>{/each}
+            {#each chart.dots as dot, i (i)}<span class="dot" class:last={i === chart.dots.length - 1} style:left="{dot.x}%" style:top="{dot.y}%" title="{dot.date.toLocaleDateString(locale())}: {kg1(dot.kg)}"></span>{/each}
           </div>
-          <div class="axis num" aria-hidden="true">{#each chart.ticks as tick, i (i)}<span style:top="{i * 50}%">{Number.isInteger(tick) ? tick : tick.toLocaleString('pt-BR')}</span>{/each}</div>
+          <div class="axis num" aria-hidden="true">{#each chart.ticks as tick, i (i)}<span style:top="{i * 50}%">{Number.isInteger(tick) ? tick : tick.toLocaleString(locale())}</span>{/each}</div>
           <p class="dates muted" aria-hidden="true"><span>{day(chart.from)}</span><span>{day(chart.to)}</span></p>
         </div>
         <p class="muted">Média de 7 dias: {kg1(chart.average)}.{hasTarget ? ` Tracejado: meta (${kg1(target)}).` : ''}</p>
@@ -171,8 +172,8 @@
       <ul class="group">
         {#each [...ordered].reverse().slice(0, showAll ? undefined : 10) as item (item.id)}
           <!-- Toque na linha edita; excluir fica dentro da folha (sem lápis e lixeira vermelha em toda linha). -->
-          <li><button class="row" type="button" aria-label="Editar peso de {item.date!.toLocaleDateString('pt-BR')}: {formatWeight(item.kg)}" onclick={() => edit(item)}>
-            <span class="stack"><span class="num">{formatWeight(item.kg)}</span><small>{item.date!.toLocaleDateString('pt-BR')}</small></span>
+          <li><button class="row" type="button" aria-label="Editar peso de {item.date!.toLocaleDateString(locale())}: {formatWeight(item.kg)}" onclick={() => edit(item)}>
+            <span class="stack"><span class="num">{formatWeight(item.kg)}</span><small>{item.date!.toLocaleDateString(locale())}</small></span>
             <span class="trail"><Icon name="ChevronRight" size={18} /></span>
           </button></li>
         {/each}

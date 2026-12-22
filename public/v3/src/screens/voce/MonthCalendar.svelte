@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale } from '../../../../js/utils/language-preference.js';
   import Icon from '../../lib/Icon.svelte';
   // Mês com os dias treinados em verde; só dias com treino são tocáveis.
   let { month, counts, selected = null, onselect, onmonth }: {
@@ -10,15 +11,17 @@
   const isCurrent = $derived(month.getFullYear() === now.getFullYear() && month.getMonth() === now.getMonth());
   const blanks = $derived(new Date(month.getFullYear(), month.getMonth(), 1).getDay());
   const days = $derived(new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate());
-  const monthName = $derived(month.toLocaleDateString('pt-BR', { month: 'long' }));
+  const monthName = $derived(month.toLocaleDateString(locale(), { month: 'long' }));
+  // 4/1/2026 é domingo.
+  const weekdays = Array.from({ length: 7 }, (_, i) => new Date(2026, 0, 4 + i).toLocaleDateString(locale(), { weekday: 'narrow' }));
 </script>
 
 <div class="head">
   <button class="nav" type="button" aria-label="Mês anterior" onclick={() => onmonth(-1)}><Icon name="ChevronLeft" size={20} /></button>
-  <h2>{month.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h2>
+  <h2>{month.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}</h2>
   <button class="nav" type="button" aria-label="Próximo mês" disabled={isCurrent} onclick={() => onmonth(1)}><Icon name="ChevronRight" size={20} /></button>
 </div>
-<div class="grid" aria-hidden="true">{#each ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] as letter, i (i)}<span class="wd">{letter}</span>{/each}</div>
+<div class="grid" aria-hidden="true">{#each weekdays as letter, i (i)}<span class="wd">{letter}</span>{/each}</div>
 <div class="grid">
   {#each { length: blanks }, i (i)}<span></span>{/each}
   {#each { length: days }, i (i)}

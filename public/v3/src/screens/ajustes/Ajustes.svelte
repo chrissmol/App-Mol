@@ -14,7 +14,7 @@
   import { getReminderPreferences, requestReminderPermission, saveReminderPreferences, sendTestReminder, syncRemindersForUser } from '../../../../js/utils/reminders.js';
   import { isTrustedDevice, setTrustedDevice } from '../../../../js/utils/offline.js';
   import { clearUserCaches, removeLocalItemsWithPrefix } from '../../../../js/utils/storage.js';
-  import { supportedLanguages } from '../../../../js/utils/language.js';
+  import { resolveLanguagePreference, supportedLanguages } from '../../../../js/utils/language-preference.js';
   import { PETS, getPet, petAvatarSrc, petId, rememberPet } from '../../../../js/utils/pet.js';
 
   let { user, section, label }: { user: User; section: string; label: string } = $props();
@@ -37,7 +37,12 @@
     { id: 'cave', label: 'Caveira', hint: 'Mais escuro e seco, sem trocar o verde.' },
   ] as const;
   const LANGUAGES = [{ code: 'system', label: 'Do aparelho' }, ...supportedLanguages] as { code: string; label: string }[];
-  const setLanguage = (code: string) => setPref('language', { mode: code, value: code === 'system' ? prefs.language.value : code } as Prefs['language']);
+  async function setLanguage(code: string) {
+    const before = resolveLanguagePreference();
+    await setPref('language', { mode: code, value: code === 'system' ? prefs.language.value : code } as Prefs['language']);
+    // As traduções entram na abertura do app.
+    if (resolveLanguagePreference() !== before) location.reload();
+  }
 
   // ---- Experiência
   let pet = $state(getPet().id);
@@ -164,7 +169,8 @@
 
   // O que está na conta vence o que está neste aparelho (outro aparelho pode ter mudado).
   $effect(() => {
-    syncAccessibilityForUser(user).then(value => { prefs = value; applyTheme(); }).catch(() => {});
+    const language = resolveLanguagePreference();
+    syncAccessibilityForUser(user).then(value => { prefs = value; applyTheme(); if (resolveLanguagePreference() !== language) location.reload(); }).catch(() => {});
     syncAppModulesForUser(user).then(value => { modules = value; }).catch(() => {});
     syncRemindersForUser(user).then(value => { reminders = value; }).catch(() => {});
     getDb().then(db => getDoc(doc(db, 'users', user.uid))).then(snap => {
@@ -240,7 +246,6 @@
   <ul class="group" role="radiogroup" aria-label="Idioma">
     {#each LANGUAGES as item (item.code)}{@render radio(prefs.language.mode === item.code, item.label, () => setLanguage(item.code))}{/each}
   </ul>
-  <p class="section-note">As telas novas ainda estão só em português. Inglês e espanhol chegam numa próxima etapa.</p>
   <h2 class="section-title">Unidades</h2>
   <ul class="group" role="radiogroup" aria-label="Unidades">
     {@render radio(prefs.units === 'metric', 'Quilos e centímetros', () => setPref('units', 'metric'))}

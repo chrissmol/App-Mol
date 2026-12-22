@@ -1,3 +1,4 @@
+import { tr } from './language-preference.js';
 import { getPet, petImageSrc } from './pet.js';
 import { auth, getDb } from '../config/firebase-config.js';
 import { withTimeout } from './timeout.js';
@@ -67,9 +68,10 @@ export async function syncRemindersForUser(user) {
 export async function notify(title, body, { petState, vibrate, autoCloseMs, url, tag = `mol-${title}` } = {}) {
   if (!('Notification' in window)) throw new Error('Este navegador não oferece notificações.');
   if (Notification.permission !== 'granted') throw new Error('Permissão de notificações não concedida.');
+  title = tr(title);
   const pet = getPet();
   const icon = petState && pet.id !== 'nenhum' ? new URL(petImageSrc(pet, petState), location.origin).href : notificationIcon;
-  const options = { body, icon, tag, renotify: false, data: { url }, ...(vibrate && { vibrate }) };
+  const options = { body: tr(body), icon, tag, renotify: false, data: { url }, ...(vibrate && { vibrate }) };
   const registration = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
   if (registration?.showNotification) {
     // Um aviso por vez: some o anterior do Mol antes de mostrar o novo (iPhone empilhava um por série).

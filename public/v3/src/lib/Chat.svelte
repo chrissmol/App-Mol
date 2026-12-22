@@ -3,11 +3,12 @@
   // gravam ao tocar em Confirmar, memória e conversa salva na conta). Só a tela é nova.
   import { tick } from 'svelte';
   import Icon from './Icon.svelte';
+  import { locale, tr } from '../../../js/utils/language-preference.js';
   import { toast } from './overlay.svelte';
   import { auth, getDb } from '../../../js/config/firebase-config.js';
   import { clearCaches } from '../screens/voce/data';
   import { createGeminiSend, describeAssistantError } from '../../../js/config/assistant-gemini.js';
-  import { ASSISTANT_SYSTEM_INSTRUCTION, ASSISTANT_TOOL_DECLARATIONS, MAX_MESSAGE_CHARS, createAssistantTools, memoryInstruction, runAssistantTurn, summarizeProposal } from '../../../js/modules/assistant.js';
+  import { ASSISTANT_SYSTEM_INSTRUCTION, ASSISTANT_TOOL_DECLARATIONS, MAX_MESSAGE_CHARS, createAssistantTools, languageInstruction, memoryInstruction, runAssistantTurn, summarizeProposal } from '../../../js/modules/assistant.js';
   import { ASSISTANT_FILE_ACCEPT, fileToPart, readExcelInBrowser } from '../../../js/modules/assistant-files.js';
   import { formatAssistantText } from '../../../js/utils/assistant-chat.js';
   import { getLocalItem, setLocalItem } from '../../../js/utils/storage.js';
@@ -61,7 +62,7 @@
     sendPromise ||= (async () => {
       // Preferências guardadas entram na instrução; sem elas a conversa segue normal.
       const memory = await getStore().then(store => store.loadMemory()).catch(() => []);
-      const base = ASSISTANT_SYSTEM_INSTRUCTION + personaInstruction(pet) + memoryInstruction(memory);
+      const base = ASSISTANT_SYSTEM_INSTRUCTION + personaInstruction(pet) + memoryInstruction(memory) + languageInstruction(locale());
       const send = await createGeminiSend({ systemInstruction: context ? `${base}\n\nCONTEXTO DA TELA: ${context}` : base, toolDeclarations: ASSISTANT_TOOL_DECLARATIONS, modelName: undefined });
       await historyReady;
       send.seed?.(history);
@@ -221,8 +222,8 @@
       {#each messages as message (message.id)}
         {#if message.role === 'user'}
           <li class="msg user">
-            {#if message.text}<div class="bubble">{@html formatAssistantText(message.text)}</div>{/if}
-            {#if message.file}<p class="file"><Icon name="Paperclip" size={14} />{message.file}</p>{/if}
+            {#if message.text}<div class="bubble" data-no-i18n>{@html formatAssistantText(message.text)}</div>{/if}
+            {#if message.file}<p class="file" data-no-i18n><Icon name="Paperclip" size={14} />{message.file}</p>{/if}
           </li>
         {:else if message.role === 'assistant'}
           <li class="msg assistant">
@@ -231,7 +232,7 @@
               {#if message.typing}
                 <span class="typing"><span></span><span></span><span></span><span class="sr-only">{pet.name} está escrevendo</span></span>
               {:else}
-                {@html formatAssistantText(message.text)}
+                <div data-no-i18n>{@html formatAssistantText(message.text)}</div>
                 {#if message.sources?.length}
                   <p class="sources">Fontes: {#each message.sources as source, i (i)}{#if i} · {/if}<a href={source.url} target="_blank" rel="noopener noreferrer">{source.titulo || source.fonte}</a>{/each}</p>
                 {/if}
@@ -277,7 +278,7 @@
     <section class="empty" aria-label="Comece uma conversa">
       {#if pet.id !== 'nenhum'}<img class="hero" src={petImageSrc(pet, 'feliz')} alt={pet.name} width="96" height="96" />{:else}<span class="hero mark"><Icon name="Sparkles" size={32} /></span>{/if}
       <h2>Como posso ajudar?</h2>
-      {#if intro}<div class="intro">{@html formatAssistantText(intro)}</div>{/if}
+      {#if intro}<div class="intro" data-no-i18n>{@html formatAssistantText(tr(intro))}</div>{/if}
       {#if suggestions.length}
         <div class="suggestions">
           {#each suggestions as suggestion (suggestion)}<button type="button" onclick={() => submit(suggestion)}>{suggestion}</button>{/each}

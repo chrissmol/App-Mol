@@ -1,3 +1,4 @@
+import { locale, tr } from '../utils/language-preference.js';
 import { dayKey } from './evolution-analytics.js';
 
 export const FOOD_CATALOG = [
@@ -177,7 +178,7 @@ export function portionText(food) {
   const grams = `${Math.round(number(food?.gramas))} g`;
   const unit = unitPortion(food);
   if (!unit) return grams;
-  const count = unit.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  const count = unit.quantidade.toLocaleString(locale(), { maximumFractionDigits: 2 });
   return `${count} ${unit.quantidade > 1 ? UNIT_LABELS[unit.unidade] : unit.unidade} · ${grams}`;
 }
 export function normalizeDietFood(foodValue, foodIndex = 0) {
@@ -263,25 +264,24 @@ export function searchFoodCatalog(query, catalog = FOOD_CATALOG, limit = 50) {
   const tokens = term.split(' ').filter(Boolean);
   const source = Array.isArray(catalog) ? catalog : [];
   return source.map(food => {
-    const name = normalizedFoodText(food?.nome);
-    const matches = !tokens.length || tokens.every(token => name.includes(token));
-    const score = !term ? 0 : name === term ? 3 : name.startsWith(term) ? 2 : matches ? 1 : -1;
-    return { food, score };
-  }).filter(item => item.score >= 0).sort((a, b) => b.score - a.score || String(a.food.nome).localeCompare(String(b.food.nome), 'pt-BR')).slice(0, Math.max(1, Number(limit) || 50)).map(item => item.food);
+    // Vale o nome gravado (português) e o que aparece na tela.
+    const scoreOf = name => !term ? 0 : name === term ? 3 : name.startsWith(term) ? 2 : tokens.every(token => name.includes(token)) ? 1 : -1;
+    return { food, score: Math.max(...[food?.nome, tr(food?.nome)].map(name => scoreOf(normalizedFoodText(name)))) };
+  }).filter(item => item.score >= 0).sort((a, b) => b.score - a.score || String(tr(a.food.nome)).localeCompare(String(tr(b.food.nome)), locale())).slice(0, Math.max(1, Number(limit) || 50)).map(item => item.food);
 }
 // Plano do dia em texto simples, para compartilhar ou colar em outro lugar.
 export function dietPlanText(meals, title) {
-  const n = value => Math.round(value).toLocaleString('pt-BR');
-  const foods = list => list.map(food => `- ${food.nome}: ${portionText(food)}`);
+  const n = value => Math.round(value).toLocaleString(locale());
+  const foods = list => list.map(food => `- ${tr(food.nome)}: ${tr(portionText(food))}`);
   const total = nutritionTotals(meals);
-  const lines = [title, `Total: ${n(total.kcal)} kcal · P ${n(total.protein)} g · C ${n(total.carbs)} g · G ${n(total.fat)} g`];
+  const lines = [tr(title), tr(`Total: ${n(total.kcal)} kcal · P ${n(total.protein)} g · C ${n(total.carbs)} g · G ${n(total.fat)} g`)];
   [...meals].sort((a, b) => String(a.hora).localeCompare(String(b.hora))).forEach(meal => {
-    lines.push('', `${meal.hora} ${meal.nome} (${n(nutritionTotals([meal]).kcal)} kcal)`, ...foods(meal.alimentos || []));
+    lines.push('', `${meal.hora} ${tr(meal.nome)} (${n(nutritionTotals([meal]).kcal)} kcal)`, ...foods(meal.alimentos || []));
     mealOptionGroups(meal).forEach(group => {
-      lines.push(`${group.nome} (${group.modo === 'somar' ? 'some todas' : 'escolha uma'}):`);
-      group.opcoes.forEach(option => lines.push(`* ${option.nome}`, ...foods(option.alimentos).map(line => `  ${line}`)));
+      lines.push(`${tr(group.nome)} (${tr(group.modo === 'somar' ? 'some todas' : 'escolha uma')}):`);
+      group.opcoes.forEach(option => lines.push(`* ${tr(option.nome)}`, ...foods(option.alimentos).map(line => `  ${line}`)));
     });
-    if (meal.observacao) lines.push(`Obs.: ${meal.observacao}`);
+    if (meal.observacao) lines.push(tr(`Obs.: ${meal.observacao}`));
   });
   return lines.join('\n');
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale } from '../../../../js/utils/language-preference.js';
   import { deleteDoc, doc } from 'firebase/firestore';
   import PageHeader from '../../lib/PageHeader.svelte';
   import Icon from '../../lib/Icon.svelte';
@@ -52,7 +53,7 @@
     const date = workoutDate(session);
     const metrics = sessionMetrics(session);
     return {
-      date: date ? `${date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })} · ${date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'Data não informada',
+      date: date ? `${date.toLocaleDateString(locale(), { day: '2-digit', month: 'short', year: 'numeric' })} · ${date.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}` : 'Data não informada',
       line: [plural(metrics.sets, 'série', 'séries'), formatWeight(Math.round(metrics.volume)), formatDuration(metrics.durationSeconds)].filter(Boolean).join(' · '),
     };
   }
@@ -60,7 +61,7 @@
   function setLine(set: Record<string, unknown>) {
     const kg = Number(set.kg); const reps = Number(set.reps); const rir = Number(set.rir);
     const load = set.kg === '' || set.kg == null || !Number.isFinite(kg) || kg < 0 ? '—' : formatWeight(kg);
-    const repsText = reps > 0 ? `${reps.toLocaleString('pt-BR')} rep.` : '—';
+    const repsText = reps > 0 ? `${reps.toLocaleString(locale())} rep.` : '—';
     return `${load} × ${repsText}${set.rir === '' || set.rir == null || !(rir >= 0 && rir <= 10) ? '' : ` · RIR ${rir}`}`;
   }
   function setLabels(sets: Record<string, unknown>[]) {
@@ -89,7 +90,7 @@
 <div class="layout">
   <aside class="side">
     <section class="card stats">
-      <div><p class="muted">Sessões</p><p class="big num">{sessions ? summary.workouts.toLocaleString('pt-BR') : '—'}</p></div>
+      <div><p class="muted">Sessões</p><p class="big num">{sessions ? summary.workouts.toLocaleString(locale()) : '—'}</p></div>
       <div><p class="muted">Volume total</p><p class="big num">{sessions ? formatWeight(Math.round(summary.volume)) : '—'}</p></div>
     </section>
 
@@ -105,7 +106,7 @@
       <Icon name="Search" size={18} />
       <input type="search" placeholder="Buscar treino ou exercício" aria-label="Buscar no histórico" bind:value={search} oninput={reset} />
     </label>
-    <p class="section-title">{plural(filtered.length, 'sessão', 'sessões')}{byMonth ? (day ? ` em ${day} de ${month.toLocaleDateString('pt-BR', { month: 'long' })}` : ` em ${month.toLocaleDateString('pt-BR', { month: 'long' })}`) : ''}</p>
+    <p class="section-title">{plural(filtered.length, 'sessão', 'sessões')}{byMonth ? (day ? ` em ${day} de ${month.toLocaleDateString(locale(), { month: 'long' })}` : ` em ${month.toLocaleDateString(locale(), { month: 'long' })}`) : ''}</p>
 
     {#if failed}
       <div class="card empty"><p>Não foi possível carregar as sessões.</p><button class="btn-secondary" type="button" onclick={load}>Tentar de novo</button></div>
