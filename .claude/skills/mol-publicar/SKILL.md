@@ -11,9 +11,9 @@ Chris autorizou fazer tudo sem perguntar (2026-10-16, reforçado em 2026-10-28).
 2. Commit na branch de trabalho, push, PR como rascunho. Marcar pronto quando o CI passar.
 3. Esperar o CI pelo aviso de atividade do PR (não fazer polling). Falhou: ler o log do job, corrigir a causa, push. Não pular teste.
 4. CI verde e sem comentário de revisão aberto: merge squash.
-5. Deploy: `gh api -X POST repos/chrissmol/App-Mol/actions/workflows/deploy-production.yml/dispatches -f ref=main -f inputs[confirm]=DEPLOY-V2 -f inputs[brand]=mol` (se o workflow já publicar sozinho no merge, pular). Conferir que o run ficou verde.
-6. Conferir no ar: abrir https://app-mol-5f3dc.web.app/pages/login.html e ver que responde.
-7. Obsidian: atualizar a nota do assunto em `20 Projetos/Mol/` do vault (Windows: `C:\Users\chris\Documents\Segundo Cerebro`), com link para `[[Memória Absoluta]]`. Não criar nota duplicada.
+5. O merge publica sozinho (`deploy-production.yml` no push da main) e o próprio run confere se o site no ar é o build novo. Só esperar o run ficar verde; não disparar outro. Mudança só em `.md`, `.claude/`, `docs/` ou `wear/` não publica. O disparo manual (`confirm=DEPLOY-V2`, `brand=<marca>`) fica para outra marca ou para republicar.
+6. O deploy usa `public/firebase.json` (não o da raiz).
+7. Obsidian: atualizar a nota do assunto em `20 Projetos/Mol/` do vault (casa: `C:\Users\chris\Documents\Segundo Cerebro`; trabalho: `C:\Users\christian.mol.IISC\Documents\Segundo Cerebro`; lista atual em `list_devices`), com link para `[[Memória Absoluta]]`. Não criar nota duplicada.
 8. Dizer ao Chris em uma linha o que entrou no ar.
 
 Dependabot: juntar atualizações num PR só; `public/vendor/*.js` é versionado (rodar build e commitar depois de subir firebase/lucide).
