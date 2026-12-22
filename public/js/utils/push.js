@@ -1,6 +1,7 @@
 // Inscrição deste aparelho no servidor de lembretes (workers/lembretes), para o aviso sair com o Mol fechado.
 import brand from '@brand';
 import { getLocalItem, removeLocalItems, setLocalItem } from './storage.js';
+import { withTimeout } from './timeout.js';
 
 const SERVER = brand.remindersUrl;
 // O último estado aceito pelo servidor, por conta: só manda de novo quando algo muda.
@@ -34,8 +35,12 @@ async function subscribe(registration) {
   return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
 }
 
+// O push do navegador pode não responder nunca (visto no app instalado do iPhone simulado): sem teto, o app
+// ficava esperando e não avisava nem com o Mol aberto.
+const answered = promise => withTimeout(promise, 'pushManager');
+
 async function unsubscribe() {
-  try { await (await (await registrationOf())?.pushManager?.getSubscription())?.unsubscribe(); }
+  try { await answered((async () => (await (await registrationOf())?.pushManager?.getSubscription())?.unsubscribe())()); }
   catch (error) { console.warn('Inscrição de avisos não removida:', error.message); }
 }
 
@@ -66,7 +71,7 @@ export async function syncPush(user, schedule) {
     const registration = await registrationOf();
     // Sem service worker ativo ou sem push (TV, navegador antigo): fica o aviso com o Mol aberto.
     if (!registration?.active || !registration.pushManager) return;
-    const subscription = (await subscribe(registration)).toJSON();
+    const subscription = (await answered(subscribe(registration))).toJSON();
     const state = JSON.stringify({ uid: user.uid, endpoint: subscription.endpoint, schedule });
     if (state === getLocalItem(KEY)) return;
     await send(user, { schedule, subscription: { endpoint: subscription.endpoint, keys: subscription.keys } });

@@ -40,6 +40,17 @@ describe('inscrição para lembretes com o Mol fechado', () => {
     expect(push.pushActive('ana')).toBe(false);
   });
 
+  it('push do aparelho que não responde não trava o app: desiste e segue com o aviso local', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    pushManager.getSubscription = () => new Promise(() => {});
+    const done = Promise.all([push.syncPush(user, schedule), push.dropPush()]);
+    await vi.advanceTimersByTimeAsync(10000);
+    await done;
+    expect(push.pushActive('ana')).toBe(false);
+    vi.useRealTimers();
+  });
+
   it('desligar apaga do servidor; sair da conta só tira o aparelho', async () => {
     await push.syncPush(user, null);
     expect(sent()).toEqual([]);
