@@ -174,7 +174,7 @@ test('Mol novo: Você abre Evolução, Histórico, Progresso e Dados pessoais no
   }
   await expect(page.getByText(/desbloqueadas/)).toBeVisible();
   await page.goto('/v3/#/voce/dados');
-  await expect(page.getByRole('link', { name: /Peso atual\s*80 kg/ })).toHaveAttribute('href', '#/voce/evolucao/peso');
+  await expect(page.getByRole('link', { name: /Peso atual\s*80 kg/ })).toHaveAttribute('href', '#/voce/evolucao/peso?de=dados');
   await page.getByRole('combobox', { name: 'Objetivo' }).selectOption('Hipertrofia');
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByRole('status').filter({ hasText: /Dados salvos|Selecione/ })).toBeVisible();
@@ -385,4 +385,139 @@ test('Mol novo: Hoje abre na hora com o que já estava no aparelho, zera o dia n
   await expect(page.locator('.water')).toBeVisible();
   // A segunda leitura é a contagem de treinos de "Você" (no banco real é uma contagem, não a lista).
   expect(await page.evaluate(() => window.__molReads.sessoes)).toBeLessThanOrEqual(2);
+});
+
+// ---- Fluxos (vistoria de 22/12/2026)
+test('Mol novo: voltar do aparelho não começa o treino de novo', async ({ page }) => {
+  await page.goto('/v3/#/hoje');
+  await page.getByRole('link', { name: /Começar treino/ }).click();
+  await expect(page).toHaveURL(/#\/treino\/rotina\/routine-upper$/);
+  await page.getByRole('button', { name: 'Cancelar treino' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar treino' }).click();
+  await expect(page).toHaveURL(/#\/treino$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/hoje$/);
+  await expect(page.getByRole('link', { name: /Começar treino/ })).toBeVisible();
+});
+
+test('Mol novo: "voltar" da tela interna anda para trás, sem empilhar', async ({ page }) => {
+  await page.goto('/v3/#/hoje');
+  await expect(page.getByRole('heading', { name: 'Treino de hoje' })).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/voce'; });
+  await page.getByRole('link', { name: /Aparência/ }).click();
+  await expect(page.locator('h1')).toHaveText('Aparência');
+  await page.locator('header a').click();
+  await expect(page.locator('h1')).toHaveText('Você');
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/hoje$/);
+});
+
+test('Mol novo: treino em andamento volta sozinho ao reabrir, sem perder a série', async ({ page }) => {
+  await page.goto('/v3/#/treino');
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await page.getByLabel(/Carga em kg da série 1/).fill('80');
+  await page.getByLabel(/Repetições da série 1/).fill('10');
+  await page.getByRole('button', { name: 'Concluir série 1' }).click();
+  page.on('dialog', dialog => dialog.accept());
+  await page.goto('about:blank');
+  await page.goto('/v3/#/hoje');
+  await expect(page.getByRole('link', { name: 'Continuar treino' })).toBeVisible();
+  await page.goto('/v3/#/treino');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('link', { name: /Treino em andamento/ }).first().click();
+  await expect(page.getByRole('button', { name: 'Concluir série 1' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('Mol novo: aviso aparece por cima da folha aberta', async ({ page }) => {
+  await page.goto('/v3/#/treino');
+  await page.getByRole('button', { name: 'Nova rotina' }).click();
+  await page.getByRole('button', { name: 'Criar e adicionar exercícios' }).click();
+  await expect(page.getByText('Dê um nome para a rotina.')).toBeVisible();
+  expect(await page.locator('.toast').evaluate(el => el.matches(':popover-open'))).toBe(true);
+});
+
+test('Mol novo: rotina nova recebe vários exercícios sem reabrir a biblioteca', async ({ page }) => {
+  await page.goto('/v3/#/treino');
+  await page.getByRole('button', { name: 'Nova rotina' }).click();
+  await page.getByLabel('Nome').fill('Pernas');
+  await page.getByRole('button', { name: 'Criar e adicionar exercícios' }).click();
+  await expect(page.locator('h1')).toHaveText('Pernas');
+  await expect(page.getByRole('button', { name: 'Começar treino' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Adicionar exercício' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Adicionar exercício' });
+  for (const name of ['abdutora', 'gêmeos em pé']) {
+    await sheet.getByLabel('Buscar exercício').fill(name);
+    await sheet.getByRole('button', { name: /^Adicionar / }).first().click();
+    await expect(sheet.getByText('Adicionado', { exact: true }).first()).toBeVisible();
+  }
+  await sheet.getByRole('button', { name: 'Concluir · 2 exercícios' }).click();
+  await expect(page.locator('article.exercise')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Começar treino' })).toBeVisible();
+});
+
+test('Mol novo: carga digitada ao montar a rotina fica guardada', async ({ page }) => {
+  await page.goto('/v3/#/treino/rotina/routine-upper');
+  const load = page.getByLabel(/Carga em kg da série 1/);
+  await load.fill('77');
+  await load.blur();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mol-workout-routines-e2e-user') || '')).toContain('77');
+});
+
+test('Mol novo: Dieta volta da porção para a busca, e refeição nova já abre para receber alimentos', async ({ page }) => {
+  await page.goto('/v3/#/dieta');
+  await page.getByRole('button', { name: /(Registrar|Adicionar) alimento/ }).first().click();
+  await page.getByRole('searchbox').fill('arroz');
+  await page.getByRole('button', { name: /Arroz branco/ }).first().click();
+  await page.getByRole('dialog', { name: 'Porção' }).getByRole('button', { name: 'Voltar' }).click();
+  await expect(page.getByRole('searchbox')).toHaveValue('arroz');
+  await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click();
+  await page.getByRole('button', { name: 'Nova refeição' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Jantar', exact: true }).click();
+  await page.getByRole('button', { name: 'Salvar refeição' }).click();
+  await expect(page.getByRole('dialog', { name: 'Jantar' }).getByRole('button', { name: 'Adicionar alimento' })).toBeVisible();
+});
+
+test('Mol novo: água soma direto no Hoje, sem perder toque seguido', async ({ page }) => {
+  await page.goto('/v3/#/hoje');
+  const cup = page.getByRole('button', { name: /Somar um copo/ });
+  await cup.click();
+  await cup.click();
+  await expect(page.getByText('0,5', { exact: true })).toBeVisible();
+  await page.goto('/v3/#/dieta');
+  await expect(page.getByText('0,5 L')).toBeVisible();
+});
+
+test('Mol novo: assistente e conquistas desligados somem das telas', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mol-app-modules-e2e-user', JSON.stringify({ assistente: false, conquistas: false, progresso: false })));
+  await page.goto('/v3/#/treino');
+  await expect(page.getByRole('button', { name: 'Modelos prontos' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Montar com o assistente' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Progresso' })).toHaveCount(0);
+  await page.goto('/v3/#/voce/evolucao');
+  await expect(page.getByRole('tab', { name: 'Medidas' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Conquistas' })).toHaveCount(0);
+});
+
+test('Mol novo: boas-vindas incompletas voltam ao passo que falta, sem repetir o peso', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('__mol_e2e_new_user', '1'));
+  await page.goto('/v3/#/boas-vindas');
+  const next = page.getByRole('button', { name: 'Continuar' });
+  for (const title of ['Quem vai te acompanhar?', 'Para que você vai usar o Mol?', 'Qual é o seu objetivo?']) {
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await next.click();
+  }
+  await page.getByPlaceholder('80').fill('82');
+  await next.click();
+  await expect(page.getByRole('heading', { name: /rotina fora do treino/ })).toBeVisible();
+  await next.click();
+  await page.getByRole('button', { name: 'Completar agora' }).click();
+  await expect(page.getByRole('heading', { name: 'Sobre você' })).toBeVisible();
+  await page.getByText('Masculino').click();
+  await page.locator('input[type=date]').fill('1990-05-10');
+  await page.getByPlaceholder('175').fill('178');
+  await next.click();
+  await page.getByText('Fico em pé').click();
+  await next.click();
+  await expect(page.getByText(/kcal/).first()).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('__mol_e2e_weights')).length)).toBe(1);
 });

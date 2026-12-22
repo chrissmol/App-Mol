@@ -1,7 +1,7 @@
 // Leitura do Firestore com as mesmas coleções e regras do app atual (users, diario, treinos).
-import { collection, doc, getDoc, getDocsFromServer, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocsFromServer, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { getDb } from '../../../js/config/firebase-config.js';
-import { dayKey, normalizeDiary, diaryDocId, diaryTotals, waterGoalMl } from '../../../js/modules/food-diary.js';
+import { DIARY_LIMITS, changeWater, dayKey, normalizeDiary, diaryDocId, diaryTotals, waterGoalMl } from '../../../js/modules/food-diary.js';
 import { selectRoutine, estimatedWorkoutMinutes, recentWeightTrend } from '../../../js/modules/dashboard-analytics.js';
 import { showWeeklyReview, weeklyReview } from '../../../js/modules/weekly-review.js';
 import { workoutDate } from '../../../js/modules/workout-analytics.js';
@@ -43,6 +43,20 @@ function view({ profile, diary, routines, weightKg, sessions, week }: Source): T
     sessions,
     week: sameDay ? week : null,
   };
+}
+
+/** Soma um copo no diário de hoje (lê antes de gravar, para não perder o que foi registrado na Dieta). Devolve o total em ml. */
+export async function addWater(uid: string): Promise<number> {
+  const reference = doc(await getDb(), 'diario', diaryDocId(uid));
+  const next = changeWater((await getDoc(reference)).data() || {}, DIARY_LIMITS.waterStep);
+  await setDoc(reference, { userId: uid, data: dayKey(), ...next, atualizadoEm: serverTimestamp() });
+  // As cópias do aparelho acompanham: voltar ao Hoje não mostra a água de antes.
+  for (const cache of [cacheKey(uid), `mol-diary-cache-${uid}`]) {
+    const saved = parse(cache);
+    const diary = cache === cacheKey(uid) ? saved?.diary : saved;
+    if (diary?.key === dayKey() && diary.diary) { diary.diary.aguaMl = next.aguaMl; setLocalItem(cache, JSON.stringify(saved)); }
+  }
+  return next.aguaMl;
 }
 
 /** O último Hoje visto neste aparelho; null na primeira vez. O diário da Dieta, se for de hoje, é o mais novo. */
@@ -90,6 +104,5 @@ async function loadWeek(uid: string, sessions: Doc[], weights: Doc[], goal: numb
 
 /** Mesmo campo que Configurações grava; o aparelho guarda o espelho (rememberPet). */
 export async function savePet(uid: string, pet: string) {
-  const { setDoc } = await import('firebase/firestore');
   await setDoc(doc(await getDb(), 'users', uid), { assistentePet: pet }, { merge: true });
 }

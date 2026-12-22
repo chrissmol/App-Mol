@@ -2,6 +2,7 @@
   import PageHeader from '../../lib/PageHeader.svelte';
   import Icon from '../../lib/Icon.svelte';
   import type { IconName } from '../../lib/icons';
+  import { modules } from '../../lib/modules.svelte';
   import Peso from './Peso.svelte';
   import Medidas from './Medidas.svelte';
   import { toast } from '../../lib/overlay.svelte';
@@ -12,8 +13,9 @@
 
   let { uid, tab = 'peso', back }: { uid: string; tab?: string; back: { label: string; href: string } } = $props();
 
-  const TABS = [['peso', 'Peso'], ['medidas', 'Medidas'], ['conquistas', 'Conquistas']] as const;
-  type Tab = (typeof TABS)[number][0];
+  const ALL_TABS = [['peso', 'Peso'], ['medidas', 'Medidas'], ['conquistas', 'Conquistas']] as const;
+  type Tab = (typeof ALL_TABS)[number][0];
+  const TABS = ALL_TABS.filter(([id]) => id !== 'conquistas' || modules.conquistas);
   type Data = { profile: Record<string, any>; sessions: Doc[]; weights: Doc[] };
   type Badge = { id: string; icon: string; title: string; description: string; unlocked: boolean; progress: number; progressLabel: string };
 

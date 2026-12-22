@@ -61,7 +61,7 @@
   }
 </script>
 
-<Sheet title="Código de barras" {onclose}>
+<Sheet title="Código de barras" closeLabel="Voltar" {onclose}>
   {#if cameraOk}
     <div class="view"><video bind:this={video} playsinline muted aria-hidden="true"></video><span class="frame" aria-hidden="true"></span></div>
   {/if}

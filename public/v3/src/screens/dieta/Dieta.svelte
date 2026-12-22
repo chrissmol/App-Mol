@@ -25,8 +25,8 @@
 
   const DIARY = '__diario__';
   type SheetState =
-    | { kind: 'meal'; id: string } | { kind: 'mealForm'; id?: string } | { kind: 'food'; target: string }
-    | { kind: 'foodForm'; target: string; food: Partial<Food> | null } | { kind: 'barcode'; target: string }
+    | { kind: 'meal'; id: string } | { kind: 'mealForm'; id?: string } | { kind: 'food'; target: string; term?: string }
+    | { kind: 'foodForm'; target: string; food: Partial<Food> | null; term: string } | { kind: 'barcode'; target: string }
     | { kind: 'fasting' } | { kind: 'plans' } | { kind: 'chooseMeal' };
 
   // svelte-ignore state_referenced_locally (a tela é recriada ao trocar de conta)
@@ -61,11 +61,14 @@
     { label: 'Gordura', value: totals.fat, goal: diet.goals.fat },
   ]);
 
+  const choices = $derived(dayMeals.length ? dayMeals : diet.meals);
   const close = () => { sheet = null; };
+  const leaveSearch = (target: string) => { sheet = target === DIARY ? null : { kind: 'meal', id: target }; };
   function addFood() {
     if (consumedView) return (sheet = { kind: 'food', target: DIARY });
-    if (!diet.meals.length) return toast('Crie uma refeição antes de adicionar alimentos.');
-    sheet = diet.meals.length === 1 ? { kind: 'food', target: diet.meals[0].id } : { kind: 'chooseMeal' };
+    // Sem refeição não há onde pôr o alimento: abre a criação em vez de só avisar.
+    if (!choices.length) return (sheet = { kind: 'mealForm' });
+    sheet = choices.length === 1 ? { kind: 'food', target: choices[0].id } : { kind: 'chooseMeal' };
   }
   async function water(step: number) {
     const before = diet.diary.aguaMl;
@@ -162,10 +165,10 @@
       {/if}
 
       <button class="btn-primary" type="button" onclick={addFood}><Icon name="Plus" size={20} />{consumedView ? 'Registrar alimento' : 'Adicionar alimento'}</button>
-      <ul class="group">
+      {#if modules.assistente}<ul class="group">
         <li><button class="row" type="button" onclick={() => { assistant = 'foto'; }}><span class="icon-tile"><Icon name="Camera" size={18} /></span><span>Foto do prato</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>
         <li><button class="row" type="button" onclick={() => { assistant = 'dieta'; }}><span class="icon-tile"><Icon name="Sparkles" size={18} /></span><span>Ajustar com o assistente</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>
-      </ul>
+      </ul>{/if}
     </div>
 
     <div class="col">
@@ -228,18 +231,19 @@
 {#if sheet?.kind === 'meal'}
   <MealSheet {diet} id={sheet.id} onclose={close} onaddfood={id => { sheet = { kind: 'food', target: id }; }} onedit={id => { sheet = { kind: 'mealForm', id }; }} />
 {:else if sheet?.kind === 'mealForm'}
-  <MealForm {diet} id={sheet.id} onclose={close} />
+  {@const id = sheet.id}
+  <MealForm {diet} {id} onclose={() => { sheet = id ? { kind: 'meal', id } : null; }} onsaved={saved => { sheet = { kind: 'meal', id: saved }; }} />
 {:else if sheet?.kind === 'chooseMeal'}
-  <ChooseMeal {diet} onclose={close} onpick={id => { sheet = { kind: 'food', target: id }; }} />
+  <ChooseMeal meals={choices} onclose={close} onpick={id => { sheet = { kind: 'food', target: id }; }} />
 {:else if sheet?.kind === 'food'}
   {@const target = sheet.target}
-  <FoodSearch {diet} onclose={close} onpick={food => { sheet = { kind: 'foodForm', target, food }; }} onscan={() => { sheet = { kind: 'barcode', target }; }} />
+  <FoodSearch {diet} initial={sheet.term} back={target !== DIARY} onclose={() => leaveSearch(target)} onpick={(food, term) => { sheet = { kind: 'foodForm', target, food, term }; }} onscan={() => { sheet = { kind: 'barcode', target }; }} />
 {:else if sheet?.kind === 'barcode'}
   {@const target = sheet.target}
-  <BarcodeSheet onclose={close} onfound={food => { sheet = { kind: 'foodForm', target, food }; }} />
+  <BarcodeSheet onclose={() => { sheet = { kind: 'food', target }; }} onfound={food => { sheet = { kind: 'foodForm', target, food, term: '' }; }} />
 {:else if sheet?.kind === 'foodForm'}
-  {@const target = sheet.target}
-  <FoodForm {diet} {target} diary={target === DIARY} food={sheet.food} onclose={close} ondone={() => { sheet = target === DIARY ? null : { kind: 'meal', id: target }; }} />
+  {@const { target, term } = sheet}
+  <FoodForm {diet} {target} diary={target === DIARY} food={sheet.food} onclose={() => { sheet = { kind: 'food', target, term }; }} ondone={() => leaveSearch(target)} />
 {:else if sheet?.kind === 'fasting'}
   <FastingForm {diet} onclose={close} />
 {:else if sheet?.kind === 'plans'}
