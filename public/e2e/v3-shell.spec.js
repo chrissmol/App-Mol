@@ -364,6 +364,29 @@ test('Mol novo: série e exercício saem do treino em andamento pelas folhas', a
   expect(errors).toEqual([]);
 });
 
+test('Mol novo: Hoje abre na hora com o que já estava no aparelho, zera o dia novo e não relê o histórico a cada troca de tela', async ({ page }) => {
+  await page.goto('/v3/#/hoje');
+  await expect(page.getByText(/de 2\.400 kcal/)).toBeVisible();
+  // Guardado ontem com comida registrada e a rede lenta: abre antes da rede, com o dia zerado.
+  await page.evaluate(() => {
+    const key = 'mol-today-cache-e2e-user';
+    const cache = JSON.parse(localStorage.getItem(key));
+    cache.diary = { key: '2020-01-01', diary: { ...cache.diary.diary, aguaMl: 1500 } };
+    localStorage.setItem(key, JSON.stringify(cache));
+    localStorage.setItem('__mol_e2e_latency', '1500');
+  });
+  await page.reload();
+  await expect(page.locator('.water .big')).toHaveText('0');
+  expect(await page.evaluate(() => window.__molReads)).toBeFalsy();
+  await expect.poll(() => page.evaluate(() => window.__molReads?.sessoes)).toBe(1);
+  await page.evaluate(() => { location.hash = '#/voce'; });
+  await expect(page.locator('h1')).toHaveText('Você');
+  await page.evaluate(() => { location.hash = '#/hoje'; });
+  await expect(page.locator('.water')).toBeVisible();
+  // A segunda leitura é a contagem de treinos de "Você" (no banco real é uma contagem, não a lista).
+  expect(await page.evaluate(() => window.__molReads.sessoes)).toBeLessThanOrEqual(2);
+});
+
 // ---- Fluxos (vistoria de 22/12/2026)
 test('Mol novo: voltar do aparelho não começa o treino de novo', async ({ page }) => {
   await page.goto('/v3/#/hoje');

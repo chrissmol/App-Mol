@@ -7,12 +7,15 @@ export function registerServiceWorker() {
   const allowed = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (!allowed || window.__molServiceWorkerListener) return;
   window.__molServiceWorkerListener = true;
-  window.addEventListener('load', () => {
+  const register = () => {
     navigator.serviceWorker.register('/sw.js')
       .then(registration => {
         window.__molServiceWorkerRegistration = registration;
         registration.update().catch(() => undefined);
       })
       .catch(error => console.warn('Service worker não registrado:', error.message));
-  }, { once: true });
+  };
+  // A página pode já ter terminado de carregar quando o app chega aqui.
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register, { once: true });
 }

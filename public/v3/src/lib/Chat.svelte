@@ -5,6 +5,7 @@
   import Icon from './Icon.svelte';
   import { toast } from './overlay.svelte';
   import { auth, getDb } from '../../../js/config/firebase-config.js';
+  import { clearCaches } from '../screens/voce/data';
   import { createGeminiSend, describeAssistantError } from '../../../js/config/assistant-gemini.js';
   import { ASSISTANT_SYSTEM_INSTRUCTION, ASSISTANT_TOOL_DECLARATIONS, MAX_MESSAGE_CHARS, createAssistantTools, memoryInstruction, runAssistantTurn, summarizeProposal } from '../../../js/modules/assistant.js';
   import { ASSISTANT_FILE_ACCEPT, fileToPart, readExcelInBrowser } from '../../../js/modules/assistant-files.js';
@@ -99,6 +100,7 @@
     update(id, { status: 'saving' });
     try {
       entry.undo = await entry.store.applyProposal(entry.proposal);
+      clearCaches(auth.currentUser!.uid);
       ondatachanged?.(entry.proposal.tipo);
       update(id, { status: 'saved' });
       toast('Alteração salva.');
@@ -110,7 +112,7 @@
   }
   async function undo(id: number) {
     const entry = proposals.get(id)!;
-    try { await entry.undo?.(); ondatachanged?.(entry.proposal.tipo); update(id, { status: 'undone' }); toast('Alteração desfeita.'); }
+    try { await entry.undo?.(); clearCaches(auth.currentUser!.uid); ondatachanged?.(entry.proposal.tipo); update(id, { status: 'undone' }); toast('Alteração desfeita.'); }
     catch (error) { console.error('[Mol] Desfazer falhou:', error); toast('Não foi possível desfazer agora.'); }
   }
 

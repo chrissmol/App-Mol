@@ -6,18 +6,20 @@
   import { loadModules, routeOn } from './lib/modules.svelte';
   import Overlays from './lib/Overlays.svelte';
   import Hoje from './screens/Hoje.svelte';
-  import Treino from './screens/treino/Treino.svelte';
-  import Dieta from './screens/dieta/Dieta.svelte';
-  import Assistente from './screens/Assistente.svelte';
-  import Voce from './screens/Voce.svelte';
-  import Login from './screens/entrada/Login.svelte';
-  import BoasVindas from './screens/entrada/BoasVindas.svelte';
-  import Consentimento from './screens/entrada/Consentimento.svelte';
   import { fetchProfile } from './screens/voce/data';
   import { getLocalItem, getSessionItem, setSessionItem } from '../../js/utils/storage.js';
   import { startReminderMonitor, syncRemindersForUser } from '../../js/utils/reminders.js';
 
-  const SCREENS = { hoje: Hoje, treino: Treino, dieta: Dieta, assistente: Assistente, voce: Voce };
+  // O Hoje vem na abertura; as outras telas baixam sob demanda (o app abre mais leve).
+  const SCREENS = {
+    treino: () => import('./screens/treino/Treino.svelte'),
+    dieta: () => import('./screens/dieta/Dieta.svelte'),
+    assistente: () => import('./screens/Assistente.svelte'),
+    voce: () => import('./screens/Voce.svelte'),
+  };
+  const loadLogin = () => import('./screens/entrada/Login.svelte');
+  const loadWelcome = () => import('./screens/entrada/BoasVindas.svelte');
+  const loadConsent = () => import('./screens/entrada/Consentimento.svelte');
 
   // undefined = ainda conferindo a conta; null = sem conta (mostra a entrada aqui mesmo, sem página antiga).
   let user = $state<User | null | undefined>(undefined);
@@ -61,20 +63,35 @@
     }).catch(() => {});
   });
 
-  const Screen = $derived(SCREENS[current]);
+  // Com o app aberto e parado, adianta as outras telas: trocar de aba continua na hora.
+  $effect(() => {
+    if (!user) return;
+    const timer = setTimeout(() => Object.values(SCREENS).forEach(load => load().catch(() => {})), 1500);
+    return () => clearTimeout(timer);
+  });
 </script>
 
+{#snippet opening()}<div class="skeleton" role="status" aria-label="Abrindo a tela"><div></div><div></div></div>{/snippet}
+{#snippet failed()}
+  <div class="card empty-state" role="alert">
+    <strong>Não deu para abrir esta tela</strong>
+    <p>Confira a internet e tente de novo.</p>
+    <button class="btn-text" type="button" onclick={() => location.reload()}>Tentar de novo</button>
+  </div>
+{/snippet}
+
 {#if user === null}
-  <Login />
+  {#await loadLogin() then { default: Login }}<Login />{:catch}{@render failed()}{/await}
 {:else if user && !consented}
-  <Consentimento onaccept={() => { consented = true; }} />
+  {#await loadConsent() then { default: Consentimento }}<Consentimento onaccept={() => { consented = true; }} />{:catch}{@render failed()}{/await}
 {:else if user && welcome}
-  <BoasVindas {user} />
+  {#await loadWelcome() then { default: BoasVindas }}<BoasVindas {user} />{:catch}{@render failed()}{/await}
 {:else if user}
   <Shell {current}>
     {#key hash.split('?')[0]}
       <div class="screen" class:push>
-        {#if current === 'voce'}<Voce {user} {path} />{:else if current === 'treino'}<Treino {user} {path} />{:else}<Screen {user} />{/if}
+        {#if current === 'hoje'}<Hoje {user} />
+        {:else}{#await SCREENS[current]()}{@render opening()}{:then { default: Screen }}<Screen {user} {path} />{:catch}{@render failed()}{/await}{/if}
       </div>
     {/key}
   </Shell>

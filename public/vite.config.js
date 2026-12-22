@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
@@ -13,6 +14,28 @@ const brandText = brandReplacer(brand, loadBrand('mol').brand);
 const brandLogo = resolve(import.meta.dirname, 'brands', brand.id, 'logo.svg');
 const hasBrandLogo = existsSync(brandLogo);
 const brandPets = resolve(import.meta.dirname, 'brands', brand.id, 'pets');
+// Lista do service worker: o Mol novo inteiro (telas sob demanda também), com a versão tirada do próprio conteúdo.
+function writeServiceWorker(dir, bundle) {
+  const chunks = Object.values(bundle).filter(item => item.type === 'chunk');
+  const files = new Set();
+  const visit = file => {
+    const chunk = bundle[file];
+    if (!chunk || files.has(file)) return;
+    files.add(file);
+    [...(chunk.viteMetadata?.importedCss || []), ...(chunk.viteMetadata?.importedAssets || [])].forEach(asset => files.add(asset));
+    [...chunk.imports, ...chunk.dynamicImports].forEach(visit);
+  };
+  chunks.filter(chunk => chunk.isEntry && chunk.name === 'v3').forEach(chunk => visit(chunk.fileName));
+  // Leitor de código de barras (1 MB) e planilhas ficam de fora: baixam só quando usados.
+  const urls = [...files].filter(file => !/\.wasm$|\/(ponyfill|browser|zxing)/.test(file)).sort().map(file => `/${file}`);
+  if (!urls.length) throw new Error('Service worker: entrada v3 não encontrada no build.');
+  const pets = (brand.pets || [{ id: 'moldrian' }, { id: 'marlo' }]).map(pet => `/assets/pets/${pet.id}/feliz-avatar.webp`);
+  const version = createHash('sha256').update(urls.join() + readFileSync(resolve(dir, 'v3/index.html'), 'utf8')).digest('hex').slice(0, 12);
+  const file = resolve(dir, 'sw.js');
+  writeFileSync(file, readFileSync(file, 'utf8')
+    .replace("const VERSION = 'dev';", `const VERSION = '${version}';`)
+    .replace('const PRECACHE = [];', `const PRECACHE = ${JSON.stringify([...urls, '/assets/mol-mark.svg', ...pets])};`));
+}
 const brandPlugin = {
   name: 'mol-brand',
   transformIndexHtml: {
@@ -32,18 +55,13 @@ const brandPlugin = {
     return file.startsWith(jsDir) || file.startsWith(cssDir) ? brandText(code) : null;
   },
   // Cópia estática (pwa/assets) usada pelos caminhos fixos em JS, favicon e service worker.
-  writeBundle({ dir }) {
+  writeBundle({ dir }, bundle) {
     writeFileSync(resolve(dir, 'manifest.webmanifest'), JSON.stringify(manifestFor(brand, brand.id === 'mol')));
     writeFileSync(resolve(dir, 'manifest-v3.webmanifest'), JSON.stringify(manifestFor(brand, brand.id === 'mol', '/v3/')));
     if (hasBrandLogo) cpSync(brandLogo, resolve(dir, 'assets/mol-mark.svg'));
     // Arte dos pets da marca (brands/<marca>/pets/<id>/<estado>.webp) em /assets/pets/<id>/.
     if (existsSync(brandPets)) cpSync(brandPets, resolve(dir, 'assets/pets'), { recursive: true });
-    // O service worker pré-carrega o avatar de cada pet; com pets próprios, aponta para os da marca.
-    if (brand.pets) {
-      const sw = resolve(dir, 'sw.js');
-      const urls = brand.pets.map(pet => `  '/assets/pets/${pet.id}/feliz-avatar.webp',\n`).join('');
-      writeFileSync(sw, readFileSync(sw, 'utf8').replace(/ {2}'\/assets\/pets\/moldrian[^\n]*\n {2}'\/assets\/pets\/marlo[^\n]*\n/, urls));
-    }
+    writeServiceWorker(dir, bundle);
   },
 };
 

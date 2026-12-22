@@ -1,9 +1,12 @@
 // Leitura do Firestore com as mesmas coleções e regras do app atual (users, diario, treinos).
-import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocsFromServer, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { getDb } from '../../../js/config/firebase-config.js';
 import { DIARY_LIMITS, changeWater, dayKey, normalizeDiary, diaryDocId, diaryTotals, waterGoalMl } from '../../../js/modules/food-diary.js';
-import { showWeeklyReview, weeklyReview } from '../../../js/modules/weekly-review.js';
 import { selectRoutine, estimatedWorkoutMinutes, recentWeightTrend } from '../../../js/modules/dashboard-analytics.js';
+import { showWeeklyReview, weeklyReview } from '../../../js/modules/weekly-review.js';
+import { workoutDate } from '../../../js/modules/workout-analytics.js';
+import { getLocalItem, setLocalItem } from '../../../js/utils/storage.js';
+import { recentSessions, recentWeights, type Doc } from '../screens/voce/data';
 
 export interface Today {
   kcalEaten: number;
@@ -11,30 +14,34 @@ export interface Today {
   waterMl: number;
   waterGoalMl: number;
   routine: { id: string; name: string; minutes: number; exercises: number } | null;
-  weights: Record<string, unknown>[];
-  weeklyGoal: number;
 }
 
 const goalValue = (value: unknown, fallback: number) => (Number(value) > 0 && Number(value) <= 10000 ? Number(value) : fallback);
 
-export async function loadToday(uid: string): Promise<Today> {
-  const db = await getDb();
-  const [profile, diary, routines, weights] = await Promise.all([
-    getDoc(doc(db, 'users', uid)).then(snap => snap.data() || {}),
-    getDoc(doc(db, 'diario', diaryDocId(uid))).then(snap => normalizeDiary(snap.data() || {})),
-    getDocs(query(collection(db, 'treinos'), where('userId', '==', uid))).then(snap => snap.docs.map(item => ({ id: item.id, ...item.data() }))),
-    getDocs(query(collection(db, 'pesos'), where('userId', '==', uid))).then(snap => snap.docs.map(item => item.data())).catch(() => []),
-  ]);
+// O que o Hoje precisa, como veio do banco. Guardado no aparelho para o Hoje abrir na hora (sai no logout, com os outros caches).
+interface Source { profile: Record<string, unknown>; diary: { key: string; diary: unknown }; routines: Record<string, any>[]; weightKg: number | null; sessions: Doc[] | null; week: Week | null }
+export type Week = ReturnType<typeof weeklyReview>;
+export interface TodayView { day: Today; sessions: Doc[] | null; week: Week | null }
+
+const cacheKey = (uid: string) => `mol-today-cache-${uid}`;
+const parse = (key: string) => { try { return JSON.parse(getLocalItem(key) || 'null'); } catch { return null; } };
+
+/** As contas são refeitas ao abrir: depois da meia-noite, comida e água começam do zero e a rotina é a do novo dia. */
+function view({ profile, diary, routines, weightKg, sessions, week }: Source): TodayView {
+  const sameDay = diary?.key === dayKey();
+  const today = normalizeDiary(sameDay ? diary.diary as object : {});
   const routine = selectRoutine(routines);
   return {
-    kcalEaten: diaryTotals(diary).kcal,
-    kcalGoal: goalValue(profile.metaCalorias ?? profile.dailyCalorieGoal, 2400),
-    waterMl: diary.aguaMl,
-    // Mesma regra da Dieta: último peso registrado; sem registro, o peso do perfil.
-    waterGoalMl: waterGoalMl(recentWeightTrend(weights).last?.pesoKg ?? profile.pesoKg ?? profile.peso),
-    routine: routine && { id: String(routine.id), name: String(routine.nome || 'Treino'), minutes: estimatedWorkoutMinutes(routine), exercises: Array.isArray(routine.exercicios) ? routine.exercicios.length : 0 },
-    weights,
-    weeklyGoal: Number(profile.metaSemanal) || 3,
+    day: {
+      kcalEaten: diaryTotals(today).kcal,
+      kcalGoal: goalValue(profile.metaCalorias ?? profile.dailyCalorieGoal, 2400),
+      waterMl: today.aguaMl,
+      // Mesma regra da Dieta: último peso registrado; sem registro, o peso do perfil.
+      waterGoalMl: waterGoalMl(weightKg ?? profile.pesoKg ?? profile.peso),
+      routine: routine && { id: String(routine.id), name: String(routine.nome || 'Treino'), minutes: estimatedWorkoutMinutes(routine), exercises: Array.isArray(routine.exercicios) ? routine.exercicios.length : 0 },
+    },
+    sessions,
+    week: sameDay ? week : null,
   };
 }
 
@@ -43,23 +50,46 @@ export async function addWater(uid: string): Promise<number> {
   const reference = doc(await getDb(), 'diario', diaryDocId(uid));
   const next = changeWater((await getDoc(reference)).data() || {}, DIARY_LIMITS.waterStep);
   await setDoc(reference, { userId: uid, data: dayKey(), ...next, atualizadoEm: serverTimestamp() });
+  // As cópias do aparelho acompanham: voltar ao Hoje não mostra a água de antes.
+  for (const cache of [cacheKey(uid), `mol-diary-cache-${uid}`]) {
+    const saved = parse(cache);
+    const diary = cache === cacheKey(uid) ? saved?.diary : saved;
+    if (diary?.key === dayKey() && diary.diary) { diary.diary.aguaMl = next.aguaMl; setLocalItem(cache, JSON.stringify(saved)); }
+  }
   return next.aguaMl;
 }
 
-/** Mesmo campo que Configurações grava; o aparelho guarda o espelho (rememberPet). */
-export async function savePet(uid: string, pet: string) {
-  await setDoc(doc(await getDb(), 'users', uid), { assistentePet: pet }, { merge: true });
+/** O último Hoje visto neste aparelho; null na primeira vez. O diário da Dieta, se for de hoje, é o mais novo. */
+export function cachedToday(uid: string): TodayView | null {
+  const source = parse(cacheKey(uid)) as Source | null;
+  if (!source?.profile || !Array.isArray(source.routines)) return null;
+  const diary = parse(`mol-diary-cache-${uid}`);
+  const shown = view(source);
+  return diary?.key === dayKey() ? { ...shown, day: view({ ...source, diary }).day } : shown;
 }
 
-/** Treinos feitos (mesma coleção e filtro da tela Progresso), para o boneco dos músculos. */
-export async function loadSessions(uid: string): Promise<Record<string, unknown>[]> {
+export async function loadToday(uid: string, withTraining = true, withDiet = true): Promise<TodayView> {
   const db = await getDb();
-  const snap = await getDocs(query(collection(db, 'sessoes'), where('userId', '==', uid)));
-  return snap.docs.map(item => ({ id: item.id, ...item.data() }));
+  const key = dayKey();
+  const [profile, diary, routines, weights, sessions] = await Promise.all([
+    getDoc(doc(db, 'users', uid)).then(snap => snap.data() || {}),
+    getDoc(doc(db, 'diario', diaryDocId(uid, key))).then(snap => normalizeDiary(snap.data() || {})),
+    getDocsFromServer(query(collection(db, 'treinos'), where('userId', '==', uid))).then(snap => snap.docs.map(item => ({ id: item.id, ...item.data() }))),
+    recentWeights(uid).catch((): Doc[] => []),
+    recentSessions(uid).catch(() => null),
+  ]);
+  const week = withTraining && sessions ? await loadWeek(uid, sessions, weights, Number(profile.metaSemanal) || 3, withDiet).catch(() => null) : null;
+  const { metaCalorias, dailyCalorieGoal, pesoKg, peso } = profile;
+  // Só os últimos 31 dias: é o que o mapa dos músculos mostra.
+  const since = Date.now() - 31 * 86400000;
+  const source: Source = { profile: { metaCalorias, dailyCalorieGoal, pesoKg, peso }, diary: { key, diary }, routines, week, weightKg: recentWeightTrend(weights).last?.pesoKg ?? null, sessions: sessions && sessions.filter(item => Number(workoutDate(item)) >= since) };
+  // Sem os treinos (falha de rede), não guarda por cima do que já estava bom.
+  if (sessions) setLocalItem(cacheKey(uid), JSON.stringify(source));
+  return view(source);
 }
 
 /** Resumo dos últimos 7 dias, no domingo e na segunda; nos outros dias (ou sem treinos) é null. */
-export async function loadWeek(uid: string, day: Today, sessions: Record<string, unknown>[], withDiet: boolean) {
+async function loadWeek(uid: string, sessions: Doc[], weights: Doc[], goal: number, withDiet: boolean) {
   if (!showWeeklyReview(sessions)) return null;
   let mealDays: number | null = null;
   if (withDiet) {
@@ -69,5 +99,10 @@ export async function loadWeek(uid: string, day: Today, sessions: Record<string,
     const diaries = await Promise.all(keys.map(key => getDoc(doc(db, 'diario', diaryDocId(uid, key))).then(snap => normalizeDiary(snap.data() || {})).catch(() => null)));
     mealDays = diaries.filter(diary => diary?.itens.length).length;
   }
-  return weeklyReview({ sessions, weights: day.weights, mealDays, goal: day.weeklyGoal });
+  return weeklyReview({ sessions, weights, mealDays, goal });
+}
+
+/** Mesmo campo que Configurações grava; o aparelho guarda o espelho (rememberPet). */
+export async function savePet(uid: string, pet: string) {
+  await setDoc(doc(await getDb(), 'users', uid), { assistentePet: pet }, { merge: true });
 }
