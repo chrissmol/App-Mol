@@ -159,6 +159,8 @@
   .value .muted { font-size: 0.9375rem; }
   .link { display: block; color: inherit; text-decoration: none; }
   .link:active { transform: scale(0.99); }
+  /* Área de toque de 44 px sem mudar o desenho. */
+  .water .link { display: block; margin: -10px 0; padding: 10px 0; }
   .water-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm); }
   .cup { flex: none; width: 44px; height: 44px; border-radius: 9999px; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--primary-tint); color: var(--primary-text); }
   .flush { padding-left: 0; }
