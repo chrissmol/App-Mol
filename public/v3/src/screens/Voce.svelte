@@ -28,7 +28,7 @@
   const SECTIONS: { id: string; label: string; hint: string; icon: IconName }[] = [
     { id: 'aparencia', label: 'Aparência', hint: 'Tema, estilo, densidade e cards', icon: 'Palette' },
     { id: 'acessibilidade', label: 'Acessibilidade', hint: 'Contraste, texto, idioma e unidades', icon: 'Eye' },
-    { id: 'experiencia', label: 'Experiência', hint: 'Pet, sons e vibração', icon: 'SlidersHorizontal' },
+    { id: 'experiencia', label: 'Experiência', hint: 'Pet, vibração e o que aparece', icon: 'SlidersHorizontal' },
     { id: 'dispositivo', label: 'Dispositivo e app', hint: 'Lembretes, offline e instalar', icon: 'Smartphone' },
     { id: 'conta', label: 'Conta', hint: 'Exportar dados e excluir conta', icon: 'ShieldCheck' },
   ];

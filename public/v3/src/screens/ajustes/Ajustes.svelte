@@ -228,11 +228,6 @@
     {@render radio(prefs.cardStyle === 'elevated', 'Elevado', () => setPref('cardStyle', 'elevated'), 'Sombra leve')}
     {@render radio(prefs.cardStyle === 'neon', 'Neon', () => setPref('cardStyle', 'neon'), 'Contorno verde iluminado')}
   </ul>
-  <h2 class="section-title">Organização do início</h2>
-  <ul class="group" role="radiogroup" aria-label="Organização do início">
-    {@render radio(prefs.dashboardLayout === 'automatic', 'Automática', () => setPref('dashboardLayout', 'automatic'), 'O Mol escolhe a ordem pelo seu dia')}
-    {@render radio(prefs.dashboardLayout === 'custom', 'Personalizada', () => setPref('dashboardLayout', 'custom'), 'Você escolhe a ordem')}
-  </ul>
   <p class="section-note">Tudo aqui vale neste aparelho e nos outros em que você entrar com a mesma conta.</p>
 
 {:else if section === 'acessibilidade'}
@@ -276,8 +271,6 @@
 
   <h2 class="section-title">No treino</h2>
   <ul class="group">
-    {@render toggle('pref-animations', 'Animações', prefs.animations, on => setPref('animations', on))}
-    {@render toggle('pref-sound', 'Sons', prefs.sound, on => setPref('sound', on))}
     {@render toggle('pref-vibration', 'Vibração', prefs.vibration, on => setPref('vibration', on))}
   </ul>
 
