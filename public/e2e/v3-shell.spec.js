@@ -280,6 +280,19 @@ test.describe('Mol novo no tamanho de celular', () => {
     const top = await page.locator('main').evaluate(el => el.firstElementChild.getBoundingClientRect().top);
     expect(strip.y + strip.height).toBeLessThanOrEqual(top);
   });
+
+  test('descanso que começa com a página no topo também não tira a série do lugar', async ({ page }) => {
+    await page.goto('/v3/#/treino');
+    await page.getByRole('button', { name: 'Começar' }).click();
+    const done = page.getByRole('button', { name: 'Concluir série 1' });
+    await page.getByLabel(/Carga em kg da série 1/).fill('80');
+    await page.getByLabel(/Repetições da série 1/).fill('10');
+    await page.evaluate(() => scrollTo(0, 0));
+    const before = (await done.boundingBox()).y;
+    await done.evaluate(el => el.click());
+    await expect(page.locator('.bar .dock')).toBeVisible();
+    expect(Math.abs((await done.boundingBox()).y - before)).toBeLessThanOrEqual(4);
+  });
 });
 
 test('Mol novo: rotina aberta por link direto já mostra o nome e não pede para salvar', async ({ page }) => {

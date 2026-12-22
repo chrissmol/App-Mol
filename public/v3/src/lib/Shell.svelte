@@ -1,9 +1,10 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import Icon from './Icon.svelte';
   import { ROUTES, leaveTo, type RouteId } from './route';
   import WorkoutDock from './WorkoutDock.svelte';
   import { routeOn } from './modules.svelte';
+  import { currentWorkout } from '../screens/treino/workout.svelte';
   let { current, children }: { current: RouteId; children: Snippet } = $props();
 
   const routes = $derived(ROUTES.filter(route => routeOn(route.id)));
@@ -39,7 +40,9 @@
     document.documentElement.style.setProperty('--strip', `${pad}px`);
     const delta = pad - lastPad;
     lastPad = pad;
-    if (delta && scrollY > 0) scrollBy(0, delta);
+    // No topo só compensa se o descanso acabou de começar (série tocada); ao abrir o app, o título fica à vista.
+    const rest = untrack(() => currentWorkout()?.rest);
+    if (delta && (scrollY > 0 || (rest && rest.total - rest.left <= 1))) scrollBy(0, delta);
   });
 
   // TV e teclado: setas sobem e descem entre os itens da navegação.
