@@ -2,7 +2,7 @@
   import type { User } from 'firebase/auth';
   import PageHeader from '../lib/PageHeader.svelte';
   import Icon from '../lib/Icon.svelte';
-  import { addWater, loadToday, loadSessions, type Today } from '../lib/data';
+  import { addWater, loadToday, loadSessions, loadWeek, type Today } from '../lib/data';
   import Boneco from '../lib/Boneco.svelte';
   import { volumeByMuscleZone } from '../../../js/modules/workout-analytics.js';
   import { muscleMapLegendEntries } from '../../../js/modules/muscle-map.js';
@@ -13,13 +13,20 @@
   import { currentWorkout } from './treino/workout.svelte';
   import { workoutOnDay } from '../../../js/modules/food-diary.js';
   import { toast } from '../lib/overlay.svelte';
-  import { getPet } from '../../../js/utils/pet.js';
   import { modules } from '../lib/modules.svelte';
+  import { formatWeight } from '../../../js/utils/units.js';
+  import { getPet } from '../../../js/utils/pet.js';
 
   let { user }: { user: User } = $props();
   const firstName = $derived((user.displayName || '').split(' ')[0]);
   // Dia e treinos chegam juntos: um carregamento só, sem o card dos músculos aparecer depois.
-  const today = $derived(Promise.all([loadToday(user.uid), loadSessions(user.uid).catch(() => null)]));
+  const today = $derived(load(user.uid, modules.treino && modules.progresso, modules.dieta));
+  async function load(uid: string, training: boolean, diet: boolean) {
+    const [day, list] = await Promise.all([loadToday(uid), loadSessions(uid).catch(() => null)]);
+    const week = training && list ? await loadWeek(uid, day, list, diet).catch(() => null) : null;
+    return { day, list, week };
+  }
+  const weekLine = (state: string) => { const { lines } = getPet(); return state === 'conquista' ? lines.weekGood : state === 'evolucao' ? lines.weekPartial : lines.weekEmpty; };
   let days = $state(7);
   // Treino em andamento (neste app ou no antigo, mesmo rascunho): o cartão vira "Continuar".
   const live = $derived.by(() => {
@@ -44,7 +51,7 @@
 
 {#await today}
   <div class="skeleton" role="status" aria-label="Carregando o seu dia"><div></div><div></div><div></div></div>
-{:then [day, list]}
+{:then { day, list, week }}
   {@const done = list ? workoutOnDay(list) : ''}
   <div class="grid">
     {#if modules.treino}
@@ -101,6 +108,20 @@
     </section>
     {/if}
 
+    {#if week}
+    <!-- Resumo automático: aparece no domingo e na segunda. -->
+    <a class="card week link" href="#/voce/progresso" aria-labelledby="hoje-semana">
+      <h2 id="hoje-semana" class="label"><Icon name="CalendarCheck2" size={18} />Sua semana<span class="chev"><Icon name="ChevronRight" size={18} /></span></h2>
+      <p class="line">{weekLine(week.state)}</p>
+      <dl>
+        <div><dt>Treinos feitos</dt><dd class="num">{week.workouts} de {week.goal}</dd></div>
+        <div><dt>Volume</dt><dd class="num">{formatWeight(week.volume)}</dd></div>
+        {#if week.mealDays !== null}<div><dt>Dias com refeição</dt><dd class="num">{week.mealDays} de 7</dd></div>{/if}
+        {#if week.weightChange !== null}<div><dt>Peso</dt><dd class="num">{formatWeight(week.weightChange, { signDisplay: 'exceptZero' })}</dd></div>{/if}
+      </dl>
+    </a>
+    {/if}
+
     {#if modules.treino}
     <section class="card muscles" aria-labelledby="hoje-musculos">
       <h2 id="hoje-musculos" class="label"><Icon name="Flame" size={18} />Músculos treinados</h2>
@@ -153,12 +174,17 @@
   progress::-webkit-progress-bar { background: var(--outline-variant); }
   progress::-webkit-progress-value { background: var(--primary); border-radius: 9999px; }
   progress::-moz-progress-bar { background: var(--primary); }
+  .line { margin: 0; font-weight: 600; }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter-md); margin: var(--gutter-md) 0 0; }
+  dt { color: var(--on-surface-variant); font-size: 0.8125rem; }
+  dd { margin: 0; font-size: 1.0625rem; font-weight: 600; }
   .muscles .segmented { margin: var(--gutter-xs) 0 var(--gutter-sm); }
   .muscles p { margin: var(--gutter-sm) 0 0; }
   @media (min-width: 1024px) {
     .grid { grid-template-columns: 1fr 1fr; }
     .workout { grid-row: span 2; display: flex; flex-direction: column; }
     .workout .btn-primary { margin-top: auto; }
-    .muscles { grid-column: 1 / -1; }
+    .muscles, .week { grid-column: 1 / -1; }
+    dl { grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-columns: none; }
   }
 </style>

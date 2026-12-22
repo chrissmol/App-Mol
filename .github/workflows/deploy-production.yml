@@ -73,3 +73,18 @@ jobs:
         env:
           BRAND: ${{ inputs.brand || 'mol' }}
       - run: npx firebase-tools deploy --only firestore:rules,hosting --project ${{ secrets.FIREBASE_PROJECT_ID }} --token ${{ secrets.FIREBASE_TOKEN }}
+      # Publicou mesmo? O site no ar tem de servir o mesmo HTML deste build e o JS dele.
+      - name: Confere o site no ar
+        env:
+          BRAND: ${{ inputs.brand || 'mol' }}
+        run: |
+          SITE="https://$(node -p "JSON.parse(require('fs').readFileSync('brands/' + process.env.BRAND + '.json')).firebase.authDomain")"
+          JS=$(grep -oE '/assets/v3-[^"]+\.js' dist/v3/index.html | head -1)
+          test -n "$JS"
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS "$SITE/v3/" | cmp -s - dist/v3/index.html && curl -fsSI "$SITE$JS" | grep -qi '^content-type:.*javascript'; then
+              echo "No ar: $SITE ($JS)"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$SITE não está servindo este build"; exit 1

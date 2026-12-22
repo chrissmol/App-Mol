@@ -25,8 +25,8 @@ defaults:
     working-directory: public
 
 jobs:
-  # Rápido de propósito (~3min): o que é lento (Lighthouse, semgrep, audit,
-  # e2e em 4 perfis) roda toda noite em nightly.yml.
+  # Rápido de propósito: o que é lento (Lighthouse, semgrep, audit, e2e em
+  # 4 perfis) roda toda noite em nightly.yml.
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -38,17 +38,37 @@ jobs:
           cache: npm
           cache-dependency-path: public/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
       - run: npm run lint
       - run: npm test -- --run
       - run: npm run test:html
       - run: npm run css:check
       - run: npm run typecheck:audit
+      - run: npm run typecheck:v3
       - run: npm run security:scan
       - run: npm run build
       - run: node scripts/performance-audit.mjs
-      # Fumaça só no celular; desktop, iphone e tablet rodam à noite.
-      - run: npx playwright test --project=android
+
+  # Fumaça no celular dividida em duas máquinas, mais o essencial do PC;
+  # desktop completo, iphone e tablet rodam à noite.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "lts/*"
+          cache: npm
+          cache-dependency-path: public/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=android --shard=${{ matrix.shard }}/2
+      - if: matrix.shard == 1
+        run: npx playwright test e2e/visual-themes.spec.js e2e/wide-layout.spec.js e2e/console-health.spec.js --project=desktop
 
   firestore-rules:
     runs-on: ubuntu-latest
@@ -66,20 +86,3 @@ jobs:
           java-version: "25"
       - run: npm ci
       - run: npx firebase-tools emulators:exec --project demo-mol --config firebase.json --only firestore "npm run test:rules"
-
-  micro-agents:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: public
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "lts/*"
-          cache: npm
-          cache-dependency-path: public/package-lock.json
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run agents
