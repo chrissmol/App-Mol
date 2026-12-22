@@ -292,7 +292,7 @@
   <h2 class="section-title">Neste aparelho</h2>
   <ul class="group">
     {@render toggle('device-offline', 'Disponível sem internet', trusted, on => { trusted = on; toggleTrusted(on); }, 'Guarda seus dados aqui. Ligue só em aparelho pessoal.', trustedBusy)}
-    {@render toggle('device-reminders', 'Lembretes', reminders.enabled, toggleReminders, ios && !installed ? 'No iPhone, instale na Tela de Início para receber.' : 'Saem com o Mol aberto, no horário ou até 1 hora depois.')}
+    {@render toggle('device-reminders', 'Lembretes', reminders.enabled, toggleReminders, ios && !installed ? 'No iPhone, instale na Tela de Início para receber.' : 'PushManager' in window ? 'Chegam no horário, mesmo com o Mol fechado.' : 'Neste aparelho, saem só com o Mol aberto.')}
     {#if reminders.enabled}
       <li><label class="row" for="time-workout"><span>Treino</span><input id="time-workout" class="field num" type="time" value={reminders.workoutTime} onchange={event => setTime('workoutTime', event.currentTarget.value)} /></label></li>
       <li><label class="row" for="time-meal"><span>Refeição</span><input id="time-meal" class="field num" type="time" value={reminders.mealTime} onchange={event => setTime('mealTime', event.currentTarget.value)} /></label></li>

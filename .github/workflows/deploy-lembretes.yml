@@ -1,0 +1,40 @@
+name: Mol lembretes deploy
+
+# Servidor de lembretes com o app fechado (Cloudflare gratuito). Publica quando a pasta dele muda na main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/lembretes/**'
+      - '!workers/lembretes/**.md'
+      - '.github/workflows/deploy-lembretes.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-lembretes
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "lts/*"
+      - run: npx --yes wrangler@4.176.2 deploy
+        working-directory: workers/lembretes
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Confere o servidor no ar
+        run: |
+          URL=$(node -p "JSON.parse(require('fs').readFileSync('public/brands/mol.json')).remindersUrl")
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS "$URL/chave" | grep -qE '"chave":"[A-Za-z0-9_-]{87}"'; then echo "No ar: $URL"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::$URL não respondeu a chave pública"; exit 1

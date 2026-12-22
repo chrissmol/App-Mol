@@ -10,6 +10,7 @@
   "supportEmail": "suporte.appmol@gmail.com",
   "adminEmail": "chrisouzamol@gmail.com",
   "foodSearchUrl": "https://mol-alimentos.chrisouzamol.workers.dev/buscar",
+  "remindersUrl": "https://mol-lembretes.chrisouzamol.workers.dev",
   "appCheckSiteKey": "6LeHhMAtAAAAAKY5kHpN5K79KWr_oXElJ2lYgndW",
   "firebase": {
     "apiKey": "AIzaSyAZqEpfSjqpnZiWG7qw0uolu5d5DgQMoJ4",

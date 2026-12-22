@@ -9,6 +9,7 @@ Cada cliente é um arquivo `brands/<marca>.json` e um projeto Firebase próprio.
 | `colors` | `green` (ação), `mint` (destaque no escuro), `forest` (verde do tema claro), `soft` (hover); `#rrggbb`. Substituem as cores do Mol no CSS e no JS |
 | `adminEmail` | Quem vê o painel admin e os erros (também vai para `firestore.rules` no deploy) |
 | `foodSearchUrl` | Worker da busca de alimentos (precisa liberar o domínio do cliente em `ALLOWED_ORIGINS`) |
+| `remindersUrl` | Opcional. Worker dos lembretes com o app fechado (`workers/lembretes`); sem ele, os lembretes só saem com o app aberto |
 | `appCheckSiteKey` | Chave reCAPTCHA Enterprise do App Check do projeto do cliente |
 | `pets` | Opcional. Troca Moldrian e Marlô: lista de `{ id, name, gender ("m" ou "f"), style, hint, ready, excited, lines }` (frases que faltarem ficam neutras). Arte em `brands/<marca>/pets/<id>/<estado>.webp`, mesmos nomes de `pwa/assets/pets/moldrian/`. "Sem pet" sempre existe |
 | `legal` | Opcional. `{ terms, privacy }` no formato de `LEGAL_DOCUMENTS` (`js/modules/login-utils.js`: `title`, `updated`, `sections` de pares título/texto). Sem o campo ficam os textos do Mol |

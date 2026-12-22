@@ -20,6 +20,7 @@ describe('white label', () => {
     expect(rules).not.toContain('chrisouzamol@gmail.com');
     expect(hosting).toContain('https://busca.cliente.com;');
     expect(hosting).not.toContain('mol-alimentos');
+    expect(hosting).not.toContain('mol-lembretes');
     JSON.parse(hosting);
   });
 
