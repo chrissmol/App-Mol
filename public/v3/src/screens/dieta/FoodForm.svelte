@@ -52,7 +52,7 @@
   }
 </script>
 
-<Sheet title={food ? 'Porção' : 'Novo alimento'} {onclose}>
+<Sheet title={food ? 'Porção' : 'Novo alimento'} closeLabel="Voltar" {onclose}>
   {#snippet action()}<button class="btn-text" type="button" disabled={saving} onclick={save}>{diary ? 'Registrar' : 'Adicionar'}</button>{/snippet}
   <ul class="group">
     <li><label class="row"><span>Alimento</span><input class="inline" maxlength="80" bind:value={value.nome} placeholder="Nome" /></label></li>

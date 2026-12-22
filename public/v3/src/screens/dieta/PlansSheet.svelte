@@ -1,7 +1,7 @@
 <script lang="ts">
   import Sheet from '../../lib/Sheet.svelte';
   import { confirmAction, toast } from '../../lib/overlay.svelte';
-  import type { DietState } from './diet.svelte';
+  import type { DietState, Meal } from './diet.svelte';
   import { DIET_PLANS } from '../../../../js/data/diet-plans.js';
   import { normalizeDietMeals } from '../../../../js/modules/nutrition.js';
   import { plural } from '../../../../js/utils/plural.js';
@@ -10,9 +10,11 @@
   let busy = $state('');
 
   async function apply(plan: (typeof DIET_PLANS)[number]) {
-    if (!await confirmAction({ title: 'Trocar a dieta?', message: `${plan.nome} substitui todas as refeições atuais. Treinos, perfil e histórico não mudam.`, confirmText: 'Trocar' })) return;
+    // Nada a perder com a dieta vazia: importa direto. Trocando uma dieta, pergunta e deixa desfazer.
+    const previous = JSON.parse(JSON.stringify(diet.meals)) as Meal[];
+    if (previous.length && !await confirmAction({ title: 'Trocar a dieta?', message: `${plan.nome} substitui todas as refeições atuais. Treinos, perfil e histórico não mudam.`, confirmText: 'Trocar' })) return;
     busy = plan.id;
-    if (await diet.persist(normalizeDietMeals(plan.refeicoes))) { toast('Plano importado.'); onclose(); } else busy = '';
+    if (await diet.persist(normalizeDietMeals(plan.refeicoes))) { onclose(); toast('Plano importado.', previous.length ? { label: 'Desfazer', run: async () => { if (await diet.persist(previous)) toast('Dieta anterior de volta.'); } } : null); } else busy = '';
   }
 </script>
 

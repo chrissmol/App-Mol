@@ -4,6 +4,7 @@
   import Pet from '../../lib/Pet.svelte';
   import Sheet from '../../lib/Sheet.svelte';
   import { leaveTo, goAfterPaint } from '../../lib/route';
+  import { modules } from '../../lib/modules.svelte';
   import AssistantSheet from '../../lib/AssistantSheet.svelte';
   import { confirmAction } from '../../lib/overlay.svelte';
   import { WEEKDAYS, type Routine, type WorkoutState } from './workout.svelte';
@@ -52,7 +53,7 @@
   <button class="btn-primary" type="button" onclick={() => { sheet = 'new'; }}><Icon name="Plus" size={20} />Nova rotina</button>
   <ul class="group">
     <li><button class="row" type="button" onclick={() => { sheet = 'templates'; }}><span class="icon-tile"><Icon name="ClipboardList" size={18} /></span><span>Modelos prontos</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>
-    <li><button class="row" type="button" onclick={() => { assistant = true; }}><span class="icon-tile"><Icon name="Sparkles" size={18} /></span><span>Montar com o assistente</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>
+    {#if modules.assistente}<li><button class="row" type="button" onclick={() => { assistant = true; }}><span class="icon-tile"><Icon name="Sparkles" size={18} /></span><span>Montar com o assistente</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></button></li>{/if}
   </ul>
 </div>
 
@@ -100,7 +101,7 @@
 <h2 class="section-title">Acompanhar</h2>
 <ul class="group">
   <li><a class="row" href="#/voce/historico?de=treino"><span class="icon-tile"><Icon name="CalendarDays" size={18} /></span><span>Histórico</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
-  <li><a class="row" href="#/voce/progresso?de=treino"><span class="icon-tile"><Icon name="TrendingUp" size={18} /></span><span>Progresso</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>
+  {#if modules.progresso}<li><a class="row" href="#/voce/progresso?de=treino"><span class="icon-tile"><Icon name="TrendingUp" size={18} /></span><span>Progresso</span><span class="trail"><Icon name="ChevronRight" size={18} /></span></a></li>{/if}
 </ul>
 
 {#if assistant}
