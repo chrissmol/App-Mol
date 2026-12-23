@@ -208,6 +208,8 @@ describe('regras do Firestore', () => {
     const admin = environment.authenticatedContext('admin-uid', { email: 'chrisouzamol@gmail.com', email_verified: true }).firestore();
     const days = value => Timestamp.fromMillis(Date.now() + value * 24 * 60 * 60 * 1000);
     await assertSucceeds(setDoc(doc(owner, 'clientErrors', 'erro-a'), { userId: 'user-a', message: 'falha', createdAt: days(0), expiresAt: days(90) }));
+    await assertSucceeds(setDoc(doc(owner, 'clientErrors', 'erro-apk'), { userId: 'user-a', message: 'falha', mode: 'apk', createdAt: days(0), expiresAt: days(90) }));
+    await assertFails(setDoc(doc(owner, 'clientErrors', 'erro-modo'), { userId: 'user-a', message: 'falha', mode: 'x'.repeat(50), createdAt: days(0), expiresAt: days(90) }));
     await assertFails(setDoc(doc(owner, 'clientErrors', 'erro-longo'), { userId: 'user-a', message: 'falha', createdAt: days(0), expiresAt: days(400) }));
     await assertFails(setDoc(doc(owner, 'clientErrors', 'erro-alheio'), { userId: 'user-b', message: 'falha', createdAt: days(0), expiresAt: days(90) }));
     await assertFails(getDoc(doc(owner, 'clientErrors', 'erro-a')));

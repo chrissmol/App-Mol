@@ -198,7 +198,7 @@ export const updateDoc = async () => {};
 export const deleteDoc = async () => {};
 // Sessões e pesos gravados ficam no aparelho, para o fluxo completo (treinar e ver no histórico) funcionar no simulado.
 const keep = (path, value) => {
-  const key = { sessoes: '__mol_e2e_sessions', pesos: '__mol_e2e_weights' }[path.find(part => typeof part === 'string' && ['sessoes', 'pesos'].includes(part))];
+  const key = { sessoes: '__mol_e2e_sessions', pesos: '__mol_e2e_weights', clientErrors: '__mol_e2e_client_errors' }[path.find(part => typeof part === 'string' && ['sessoes', 'pesos', 'clientErrors'].includes(part))];
   if (!key) return;
   const rows = JSON.parse(localStorage.getItem(key) || '[]');
   rows.push([`${key}-${rows.length}`, value]);
@@ -206,7 +206,7 @@ const keep = (path, value) => {
 };
 export const addDoc = async (reference, value) => { keep(referencePath(reference), value); return { id: 'e2e-document' }; };
 export const serverTimestamp = () => new Date();
-export const Timestamp = { now: () => new Date(), fromDate: date => date };
+export const Timestamp = { now: () => new Date(), fromDate: date => date, fromMillis: ms => new Date(ms) };
 export const writeBatch = () => ({ delete() {}, set(reference, value) { keep(referencePath(reference), value); }, update() {}, commit: async () => {} });
 export const waitForPendingWrites = async () => {};
 export const terminate = async () => {};

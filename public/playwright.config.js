@@ -46,6 +46,17 @@ export default defineConfig({
       },
     },
     {
+      // Android pequeno (Galaxy A, Moto G): o menor celular que o Mol precisa caber.
+      name: 'android-360',
+      use: {
+        browserName: 'chromium',
+        viewport: { width: 360, height: 800 },
+        deviceScaleFactor: 3,
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
+    {
       name: 'iphone',
       use: {
         browserName: 'chromium',
@@ -63,6 +74,17 @@ export default defineConfig({
         deviceScaleFactor: 2,
         isMobile: true,
         hasTouch: true,
+      },
+    },
+    {
+      // TV: navegador da TV em tela cheia (Full HD), sem toque.
+      name: 'tv',
+      use: {
+        browserName: 'chromium',
+        viewport: { width: 1920, height: 1080 },
+        deviceScaleFactor: 1,
+        isMobile: false,
+        hasTouch: false,
       },
     },
   ],

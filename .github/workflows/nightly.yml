@@ -52,3 +52,5 @@ jobs:
       - run: python -m pip install semgrep
       - run: npm run security:semgrep
       - run: npm run test:e2e -- --project=desktop --project=android --project=iphone --project=tablet
+      # Android pequeno e TV: só o app novo (/v3); as páginas antigas não são mais usadas, só o Admin.
+      - run: npx playwright test e2e/v3- --project=android-360 --project=tv
