@@ -1,6 +1,6 @@
 import { onAuthStateChanged } from 'firebase/auth';
 import { addDoc, collection, doc, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
-import { auth, getDb } from '../config/firebase-config.js';
+import { app, auth, getDb } from '../config/firebase-config.js';
 import brand from '@brand';
 const db = await getDb();
 
@@ -20,6 +20,8 @@ const CLIENT_ERROR_TTL_DAYS = 90;
 
 // No Mol novo tudo é /v3/: a tela está no hash (sem os parâmetros).
 const currentPage = () => `${location.pathname}${location.hash.split('?')[0]}`.slice(0, 240);
+// Onde o erro aconteceu: APK (TWA), app instalado (iPhone, Windows) ou navegador.
+const appMode = () => (document.referrer.startsWith('android-app://') ? 'apk' : matchMedia('(display-mode: standalone)').matches || /** @type {any} */ (navigator).standalone ? 'instalado' : 'navegador');
 function isAdmin(user) { return String(user?.email || '').toLowerCase() === ADMIN_EMAIL; }
 function safeText(value, max = 2000) { return String(value || '').slice(0, max); }
 async function writePresence(online) {
@@ -35,7 +37,8 @@ async function flushError(error) {
   recentErrors.set(dedupKey, Date.now());
   if (recentErrors.size > 100) recentErrors.delete(recentErrors.keys().next().value);
   const expiresAt = Timestamp.fromMillis(Date.now() + CLIENT_ERROR_TTL_DAYS * 24 * 60 * 60 * 1000);
-  const payload = { userId: currentUser.uid, email: safeText(currentUser.email, 254), message, stack: safeText(error.stack, 4000), page: currentPage(), url: safeText(`${location.origin}${location.pathname}`, 500), userAgent: navigator.userAgent.slice(0, 500), createdAt: serverTimestamp(), expiresAt };
+  // Sem e-mail: o uid basta para achar o caso e não guarda dado pessoal.
+  const payload = { userId: currentUser.uid, message, stack: safeText(error.stack, 4000), page: currentPage(), url: safeText(`${location.origin}${location.pathname}`, 500), userAgent: navigator.userAgent.slice(0, 500), mode: appMode(), createdAt: serverTimestamp(), expiresAt };
   try { await addDoc(collection(db, 'clientErrors'), payload); } catch { errorQueue.push(payload); if (errorQueue.length > MAX_ERROR_QUEUE) errorQueue.shift(); }
 }
 async function retryQueuedErrors() {
@@ -47,9 +50,16 @@ async function retryQueuedErrors() {
   }
 }
 function captureError(message, source, line, column, error) { void flushError({ message: `${message}${source ? ` (${source}:${line || 0}:${column || 0})` : ''}`, stack: error?.stack }); }
+// Lentidão real (abertura, primeira tela, toques, rede) vai para o painel Performance do
+// Firebase: grátis no Spark, sem e-mail nem dado da conta. Fora do ar local e dos testes.
+function startPerformance() {
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+  import('firebase/performance').then(({ getPerformance }) => getPerformance(app)).catch(() => {});
+}
 export function setupTelemetry() {
   if (window.__molTelemetry) return;
   window.__molTelemetry = true;
+  startPerformance();
   window.addEventListener('error', event => captureError(event.message, event.filename, event.lineno, event.colno, event.error));
   window.addEventListener('unhandledrejection', event => { void flushError(event.reason instanceof Error ? event.reason : { message: event.reason }); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void writePresence(true); });

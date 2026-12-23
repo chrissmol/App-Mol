@@ -70,6 +70,27 @@ jobs:
       - if: matrix.shard == 1
         run: npx playwright test e2e/visual-themes.spec.js e2e/wide-layout.spec.js e2e/console-health.spec.js --project=desktop
 
+  # Rede de segurança: os fluxos principais (treino, dieta, sincronização,
+  # retomada do treino) em cada tamanho de aparelho do Mol. Testes marcados
+  # com @principal no título.
+  fluxos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [iphone, android-360, desktop, tv]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "lts/*"
+          cache: npm
+          cache-dependency-path: public/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --grep @principal --project=${{ matrix.project }}
+
   firestore-rules:
     runs-on: ubuntu-latest
     timeout-minutes: 15

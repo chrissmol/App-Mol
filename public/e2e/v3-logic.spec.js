@@ -34,7 +34,7 @@ test('Mol novo: água depois da meia-noite vai para o dia novo, sem copiar o de 
   await expect.poll(async () => { const day = await diary(); return day && [day.data, day.aguaMl]; }).toEqual(['2026-12-22', 250]);
 });
 
-test('Mol novo: diário sem internet fica no aparelho e vai para a conta quando ela volta', async ({ page, context }) => {
+test('Mol novo: diário sem internet fica no aparelho e vai para a conta quando ela volta @principal', async ({ page, context }) => {
   await page.goto('/v3/#/dieta');
   const add = page.getByRole('button', { name: /Somar um copo de água/ });
   await expect(add).toBeVisible();
@@ -46,7 +46,7 @@ test('Mol novo: diário sem internet fica no aparelho e vai para a conta quando 
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('__mol_e2e_diary') || 'null')?.aguaMl)).toBe(250);
 });
 
-test('Mol novo: treino terminado sem internet entra uma vez só no histórico quando ela volta', async ({ page, context }) => {
+test('Mol novo: treino terminado sem internet entra uma vez só no histórico quando ela volta @principal', async ({ page, context }) => {
   await page.goto('/v3/#/treino');
   await page.getByRole('button', { name: 'Começar' }).click();
   await page.getByLabel(/Carga em kg da série 1/).fill('80');
@@ -62,7 +62,7 @@ test('Mol novo: treino terminado sem internet entra uma vez só no histórico qu
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mol-pending-sessions')))).toEqual([]);
 });
 
-test('Mol novo: cancelar o treino não troca a carga anterior da rotina', async ({ page }) => {
+test('Mol novo: cancelar o treino não troca a carga anterior da rotina @principal', async ({ page }) => {
   await page.goto('/v3/#/treino');
   await page.getByRole('button', { name: 'Começar' }).click();
   await page.getByLabel(/Carga em kg da série 1/).fill('999');
@@ -83,7 +83,7 @@ test('Mol novo: com rede lenta, começar o treino não pergunta se quer retomar 
   await expect(page.getByRole('dialog', { name: 'Retomar treino?' })).toHaveCount(0);
 });
 
-test('Mol novo: Começar antes de a conta responder retoma o treino interrompido, sem apagar as séries', async ({ page }) => {
+test('Mol novo: Começar antes de a conta responder retoma o treino interrompido, sem apagar as séries @principal', async ({ page }) => {
   await page.goto('/v3/#/treino');
   await page.getByRole('button', { name: 'Começar' }).click();
   await page.getByLabel(/Carga em kg da série 1/).fill('93');
@@ -97,7 +97,7 @@ test('Mol novo: Começar antes de a conta responder retoma o treino interrompido
   await expect(page.getByRole('button', { name: /série 1$/ }).and(page.locator('[aria-pressed="true"]'))).toBeVisible();
 });
 
-test('Mol novo: água somada no Hoje sem internet fica guardada e chega na conta', async ({ page, context }) => {
+test('Mol novo: água somada no Hoje sem internet fica guardada e chega na conta @principal', async ({ page, context }) => {
   await page.goto('/v3/#/hoje');
   const add = page.getByRole('button', { name: /copo de água/ });
   await expect(add).toBeVisible();
@@ -112,4 +112,38 @@ test('Mol novo: água somada no Hoje sem internet fica guardada e chega na conta
   await context.setOffline(false);
   await page.reload();
   await expect.poll(water).toBe(500);
+});
+
+test('Mol novo: treino feito num aparelho aparece no outro, sem repetir @principal', async ({ page, browser }) => {
+  await page.goto('/v3/#/treino');
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await page.getByLabel(/Carga em kg da série 1/).fill('77');
+  await page.getByLabel(/Repetições da série 1/).fill('9');
+  await page.getByRole('button', { name: 'Concluir série 1' }).click();
+  await page.getByRole('button', { name: /^Finalizar/ }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('__mol_e2e_sessions') || '[]').length)).toBe(1);
+  // No simulado a "conta" são as chaves __mol_e2e_*: o segundo aparelho recebe só elas, sem nada guardado dele.
+  const account = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => key.startsWith('__mol_e2e_'))));
+  const other = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR' });
+  await other.addInitScript(data => { if (!localStorage.getItem('__mol_e2e_user')) { Object.entries(data).forEach(([key, value]) => localStorage.setItem(key, value)); localStorage.setItem('mol-consent-at', '2026-12-09T00:00:00.000Z'); } }, account);
+  const second = await other.newPage();
+  await second.goto('/v3/#/voce/historico');
+  await expect(second.getByText('1 série · 693 kg')).toBeVisible(); // 77 kg x 9
+  await second.goto('/v3/#/treino');
+  await expect(second.getByRole('button', { name: 'Começar' })).toBeVisible();
+  expect(await second.evaluate(() => JSON.parse(localStorage.getItem('__mol_e2e_sessions')).length)).toBe(1);
+  await other.close();
+});
+
+test('Mol novo: erro na tela é registrado para o Admin, sem e-mail de quem usa', async ({ page }) => {
+  await page.goto('/v3/#/hoje');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('__mol_e2e_client_errors') || '[]').map(([, row]) => row));
+  // O registro liga depois da conta; repete o erro até ele ser guardado.
+  await expect.poll(async () => { await page.evaluate(() => setTimeout(() => { throw new Error('falha de teste'); })); return (await saved()).length; }).toBeGreaterThan(0);
+  const [error] = await saved();
+  expect(error.message).toContain('falha de teste');
+  expect(error.mode).toBe('navegador');
+  expect(error).not.toHaveProperty('email');
+  expect(error.page).toBe('/v3/#/hoje');
 });

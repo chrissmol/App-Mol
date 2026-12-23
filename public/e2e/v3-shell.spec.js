@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem('__mol_e2e_user', 'true'); localStorage.setItem('mol-consent-at', '2026-12-09T00:00:00.000Z'); });
 });
 
-test('Mol novo: telas principais sem voltar, sem rolagem lateral e sem erro', async ({ page }) => {
+test('Mol novo: telas principais sem voltar, sem rolagem lateral e sem erro @principal', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   for (const screen of SCREENS) {
@@ -40,7 +40,7 @@ test('Mol novo: modo escuro escolhido em Ajustes vale ao abrir de novo', async (
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-test('Mol novo: botão de menu fica no topo, ao lado do título, sem cobrir nada', async ({ page, isMobile }) => {
+test('Mol novo: botão de menu fica no topo, ao lado do título, sem cobrir nada @principal', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'No PC a navegação é a barra lateral.');
   await page.goto('/v3/#/voce');
   const menu = await page.getByRole('button', { name: 'Abrir menu' }).boundingBox();
@@ -81,7 +81,7 @@ test('Mol novo: Sair pede confirmação no alerta novo', async ({ page }) => {
   await expect(page.locator('h1')).toHaveText('Conta');
 });
 
-test('Mol novo: Dieta marca refeição, soma água e adiciona alimento sem sair do visual novo', async ({ page }) => {
+test('Mol novo: Dieta marca refeição, soma água e adiciona alimento sem sair do visual novo @principal', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/v3/#/dieta');
@@ -100,7 +100,7 @@ test('Mol novo: Dieta marca refeição, soma água e adiciona alimento sem sair 
   expect(errors).toEqual([]);
 });
 
-test('Mol novo: Treino começa, registra série, descansa, troca tipo e finaliza sem sair do visual novo', async ({ page }) => {
+test('Mol novo: Treino começa, registra série, descansa, troca tipo e finaliza sem sair do visual novo @principal', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/v3/#/treino');
@@ -227,7 +227,7 @@ test('Mol novo: conta nova passa pelas boas-vindas e chega ao plano', async ({ p
   await expect(page.getByRole('heading', { name: 'Treino de hoje' })).toBeVisible();
 });
 
-test('Mol novo: Dieta registra ovo por unidade', async ({ page }) => {
+test('Mol novo: Dieta registra ovo por unidade @principal', async ({ page }) => {
   await page.goto('/v3/#/dieta');
   await page.getByRole('button', { name: /(Registrar|Adicionar) alimento/ }).first().click();
   await page.getByRole('searchbox').fill('ovo');
@@ -402,7 +402,7 @@ test('Mol novo: Hoje abre na hora com o que já estava no aparelho, zera o dia n
 });
 
 // ---- Fluxos (vistoria de 22/12/2026)
-test('Mol novo: voltar do aparelho não começa o treino de novo', async ({ page }) => {
+test('Mol novo: voltar do aparelho não começa o treino de novo @principal', async ({ page }) => {
   await page.goto('/v3/#/hoje');
   await page.getByRole('link', { name: /Começar treino/ }).click();
   await expect(page).toHaveURL(/#\/treino\/rotina\/routine-upper$/);
@@ -426,7 +426,7 @@ test('Mol novo: "voltar" da tela interna anda para trás, sem empilhar', async (
   await expect(page).toHaveURL(/#\/hoje$/);
 });
 
-test('Mol novo: treino em andamento volta sozinho ao reabrir, sem perder a série', async ({ page }) => {
+test('Mol novo: treino em andamento volta sozinho ao reabrir, sem perder a série @principal', async ({ page }) => {
   await page.goto('/v3/#/treino');
   await page.getByRole('button', { name: 'Começar' }).click();
   await page.getByLabel(/Carga em kg da série 1/).fill('80');
@@ -491,7 +491,7 @@ test('Mol novo: Dieta volta da porção para a busca, e refeição nova já abre
   await expect(page.getByRole('dialog', { name: 'Jantar' }).getByRole('button', { name: 'Adicionar alimento' })).toBeVisible();
 });
 
-test('Mol novo: água soma direto no Hoje, sem perder toque seguido', async ({ page }) => {
+test('Mol novo: água soma direto no Hoje, sem perder toque seguido @principal', async ({ page }) => {
   await page.goto('/v3/#/hoje');
   const cup = page.getByRole('button', { name: /Somar um copo/ });
   await cup.click();

@@ -93,6 +93,8 @@ export default defineConfig({
           const moduleId = id.replaceAll('\\', '/');
           if (moduleId.includes('/firebase/firestore/') || moduleId.includes('/@firebase/firestore/') || moduleId.includes('/@firebase/webchannel-wrapper/')) return 'firebase-firestore';
           if (moduleId.includes('/firebase/auth/') || moduleId.includes('/@firebase/auth/')) return 'firebase-auth';
+          // Medição de lentidão baixa depois de o app abrir, fora da abertura.
+          if (moduleId.includes('/firebase/performance/') || moduleId.includes('/@firebase/performance/')) return 'firebase-performance';
           if (moduleId.includes('/@firebase/') || moduleId.includes('/node_modules/firebase/')) return 'firebase-core';
           if (moduleId.includes('/node_modules/lucide/')) return 'icons';
         }
