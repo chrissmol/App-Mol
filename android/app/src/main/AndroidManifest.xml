@@ -24,5 +24,15 @@
                 <data android:scheme="https" android:host="app-mol-5f3dc.web.app" />
             </intent-filter>
         </activity>
+
+        <!-- Avisos do site aparecem como sendo do app "Mol", com o ícone dele, e o Android pede a permissão pelo app. -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" android:exported="false" />
+        <service android:name="com.google.androidbrowserhelper.trusted.DelegationService" android:enabled="true" android:exported="true">
+            <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/ic_notification" />
+            <intent-filter>
+                <action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

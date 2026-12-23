@@ -535,3 +535,18 @@ test('Mol novo: boas-vindas incompletas voltam ao passo que falta, sem repetir o
   await expect(page.getByText(/kcal/).first()).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('__mol_e2e_weights')).length)).toBe(1);
 });
+
+test('tentar de novo reenvia o pedido daquele erro, não o último', async ({ page }) => {
+  await page.goto('/v3/#/assistente');
+  const ask = async text => {
+    await page.getByLabel('Mensagem para o assistente').fill(text);
+    await page.getByRole('button', { name: 'Enviar' }).click();
+  };
+  await ask('falha-simulada');
+  await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+  await ask('oi');
+  await expect(page.getByText('Posso ajudar com treino, dieta e o uso do Mol.')).toBeVisible();
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  const sent = page.locator('.msg.user');
+  await expect(sent).toHaveText(['oi', 'falha-simulada']);
+});
