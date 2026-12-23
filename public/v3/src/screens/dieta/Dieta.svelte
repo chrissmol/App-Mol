@@ -6,6 +6,7 @@
   import Icon from '../../lib/Icon.svelte';
   import Pet from '../../lib/Pet.svelte';
   import { toast } from '../../lib/overlay.svelte';
+  import { haptic } from '../../lib/haptic';
   import { kcal, liters } from '../../lib/format';
   import { DietState, DAY_LABELS, nowTime, rounded, type Food, type Meal } from './diet.svelte';
   import MealSheet from './MealSheet.svelte';
@@ -78,6 +79,7 @@
   async function water(step: number) {
     const before = diet.diary.aguaMl;
     const next = changeWater(diet.diary, step * DIARY_LIMITS.waterStep);
+    haptic(before < diet.waterGoal && next.aguaMl >= diet.waterGoal ? 'success' : 'tap');
     if (!await diet.saveDiary(next)) return;
     if (before < diet.waterGoal && next.aguaMl >= diet.waterGoal) toast(getPet().lines.waterGoal);
   }
@@ -85,11 +87,13 @@
     const was = mealLogged(diet.diary, meal.id);
     let next;
     try { next = toggleMeal(diet.diary, meal, nowTime()); } catch (error) { return toast((error as Error).message); }
+    haptic(was ? 'tap' : 'success');
     if (await diet.saveDiary(next) && !was) toast(`${meal.nome}: ${getPet().lines.mealLogged}`);
   }
   function logAll() {
     let next;
     try { next = logAllMeals(diet.diary, dayMeals, nowTime()); } catch (error) { return toast((error as Error).message); }
+    haptic('success');
     void diet.saveDiary(next, `${plural(pending.length, 'refeição marcada', 'refeições marcadas')}.`);
   }
   async function share() {
@@ -204,9 +208,9 @@
           {/if}
         </ul>
       {:else}
-        <section class="card">
-          {#if getPet().id !== 'nenhum'}<Pet state="plano" line="Nenhuma refeição neste dia." size={112} />{:else}<p>Nenhuma refeição neste dia.</p>{/if}
-          <p class="muted center">Crie uma refeição ou importe um plano pronto.</p>
+        <section class="card empty-state">
+          {#if getPet().id !== 'nenhum'}<Pet state="plano" line="Nenhuma refeição neste dia." size={112} />{:else}<span class="icon-tile"><Icon name="Utensils" size={22} /></span><strong>Nenhuma refeição neste dia.</strong>{/if}
+          <p>Crie uma refeição ou importe um plano pronto.</p>
         </section>
       {/if}
 
@@ -309,7 +313,6 @@
   .check { flex: none; width: 52px; height: 52px; margin-right: var(--gutter-xs); display: grid; place-items: center; border: 0; background: none; cursor: pointer; color: var(--on-surface-variant); }
   .check[aria-pressed='true'] { color: var(--primary-text); }
   p.row { margin: 0; cursor: default; }
-  .center { text-align: center; margin: 0; }
 
   @media (min-width: 1024px) {
     .col > .section-title:first-child { margin-top: 0; }

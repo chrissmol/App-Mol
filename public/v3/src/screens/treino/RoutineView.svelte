@@ -154,9 +154,10 @@
 
     <div class="main">
       {#if live && !routine.exercicios.length}
-        <section class="card empty">
-          <p><strong>Nenhum exercício ainda.</strong></p>
-          <p class="muted">Adicione exercícios da biblioteca para montar esta rotina.</p>
+        <section class="card empty-state">
+          <span class="icon-tile"><Icon name="Dumbbell" size={22} /></span>
+          <strong>Nenhum exercício ainda.</strong>
+          <p>Adicione exercícios da biblioteca para montar esta rotina.</p>
         </section>
       {/if}
       <div class="exercises">
@@ -229,7 +230,6 @@
   .segment { display: grid; gap: var(--gutter-xs); margin-top: var(--gutter-md); }
   .ready { display: grid; gap: var(--gutter-md); }
   .save { margin-top: var(--gutter-md); }
-  .empty p { margin: 0 0 var(--gutter-xs); }
   .discard { justify-self: center; }
   .info { margin: 0; line-height: 1.5; }
   @media (min-width: 1024px) {

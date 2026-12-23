@@ -1,6 +1,7 @@
 <script lang="ts">
   import Sheet from '../../lib/Sheet.svelte';
   import { toast } from '../../lib/overlay.svelte';
+  import { haptic } from '../../lib/haptic';
   import { kcal } from '../../lib/format';
   import { newId, nowTime, rounded, type DietState, type Food, type Meal } from './diet.svelte';
   import { UNIT_LABELS, UNIT_WEIGHTS, foodNutrients, validateFood } from '../../../../js/modules/nutrition.js';
@@ -38,6 +39,7 @@
     if (diary) {
       let next;
       try { next = addFood(diet.diary, item, nowTime()); } catch (problem) { return toast((problem as Error).message); }
+      haptic('success');
       ondone();
       void diet.saveDiary(next, `No diário: ${item.nome}.`);
       return;

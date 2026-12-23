@@ -13,6 +13,21 @@ const root = document.documentElement;
 if (matchMedia('(pointer: coarse)').matches) root.dataset.input = 'touch';
 addEventListener('pointerdown', () => { root.dataset.input = 'touch'; }, true);
 addEventListener('keydown', () => { delete root.dataset.input; }, true);
+// Tamanho do Texto do iPhone (Ajustes > Tela e Brilho): o corpo do sistema tem 17 px no padrão. Fora do iPhone a fonte não existe e nada muda.
+function followSystemText() {
+  // Só no toque: o Safari do Mac também conhece a fonte, mas com 13 px, e encolheria o app no PC.
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  const probe = document.createElement('span');
+  probe.style.font = '-apple-system-body';
+  if (!probe.style.font) return;
+  document.body.append(probe);
+  const size = parseFloat(getComputedStyle(probe).fontSize);
+  probe.remove();
+  // Até o maior tamanho comum (23 px); os tamanhos gigantes de acessibilidade quebrariam a tela.
+  if (size) root.style.setProperty('--system-text', String(Math.min(23, Math.max(15, size)) / 17));
+}
+followSystemText();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) followSystemText(); });
 // Guarda o convite de instalação do Chrome/Edge para o botão de Ajustes > Dispositivo e app.
 addEventListener('beforeinstallprompt', event => { event.preventDefault(); (window as unknown as { __molInstallPrompt: Event }).__molInstallPrompt = event; dispatchEvent(new Event('mol-install-available')); });
 trackTrail();

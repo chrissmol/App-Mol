@@ -109,7 +109,7 @@
     <p class="section-title">{plural(filtered.length, 'sessão', 'sessões')}{byMonth ? (day ? ` em ${day} de ${month.toLocaleDateString(locale(), { month: 'long' })}` : ` em ${month.toLocaleDateString(locale(), { month: 'long' })}`) : ''}</p>
 
     {#if failed}
-      <div class="card empty"><p>Não foi possível carregar as sessões.</p><button class="btn-secondary" type="button" onclick={load}>Tentar de novo</button></div>
+      <div class="card empty-state" role="alert"><span class="icon-tile"><Icon name="RefreshCw" size={22} /></span><p>Não foi possível carregar as sessões.</p><button class="btn-text" type="button" onclick={load}>Tentar de novo</button></div>
     {:else if !sessions}
       <div class="skeleton" role="status" aria-label="Carregando sessões"><div></div><div></div></div>
     {:else if !sessions.length}
@@ -120,7 +120,7 @@
         <a class="btn-text" href="#/treino">Ir para Treino</a>
       </div>
     {:else if !filtered.length}
-      <div class="card empty-state"><strong>Nenhuma sessão encontrada</strong><p>Mude o mês, o dia escolhido ou a busca.</p></div>
+      <div class="card empty-state"><span class="icon-tile"><Icon name="Search" size={22} /></span><strong>Nenhuma sessão encontrada</strong><p>Mude o mês, o dia escolhido ou a busca.</p></div>
     {:else}
       <ul class="group">
         {#each filtered.slice(0, limit) as session (session.id)}
@@ -190,9 +190,6 @@
   .center { text-align: center; margin: var(--gutter-md) 0 0; }
   .full { width: 100%; justify-content: center; }
   .section-title { margin-top: var(--gutter-lg); }
-  .empty { display: grid; gap: var(--gutter-sm); justify-items: center; text-align: center; padding: var(--gutter-xl) var(--gutter-lg); }
-  .empty p { margin: 0; }
-  .empty .btn-secondary { margin-top: var(--gutter-sm); max-width: 320px; }
   summary { display: flex; align-items: center; gap: var(--gutter-md); padding: var(--gutter-md) var(--gutter-lg); cursor: pointer; list-style: none; min-height: 52px; }
   /* Lista agrupada: a linha divisória já traz o recuo da esquerda. */
   .session + .session summary, .session + .session .body { padding-left: 0; }

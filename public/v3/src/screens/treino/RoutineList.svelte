@@ -67,9 +67,9 @@
     <button class="btn-text" type="button" onclick={() => { workout.status = 'loading'; void workout.load(true); }}>Tentar de novo</button>
   </section>
 {:else if !workout.routines.length}
-  <section class="card">
-    {#if getPet().id !== 'nenhum'}<Pet state="treinando" line="Você ainda não tem rotinas." size={112} />{:else}<p>Você ainda não tem rotinas.</p>{/if}
-    <p class="muted center">Crie uma rotina ou comece por um modelo pronto.</p>
+  <section class="card empty-state">
+    {#if getPet().id !== 'nenhum'}<Pet state="treinando" line="Você ainda não tem rotinas." size={112} />{:else}<span class="icon-tile"><Icon name="Dumbbell" size={22} /></span><strong>Você ainda não tem rotinas.</strong>{/if}
+    <p>Crie uma rotina ou comece por um modelo pronto.</p>
   </section>
 {:else}
   <h2 class="section-title">Minhas rotinas</h2>
@@ -77,7 +77,7 @@
     <label class="search"><Icon name="Search" size={18} /><input type="search" placeholder="Buscar rotina" aria-label="Buscar rotina" bind:value={search} /></label>
   {/if}
   {#if !sorted.length}
-    <p class="muted center">Nenhuma rotina com esse nome.</p>
+    <div class="empty-state"><span class="icon-tile"><Icon name="Search" size={22} /></span><strong>Nenhuma rotina com esse nome.</strong></div>
   {/if}
   <!-- Lista agrupada: cada rotina é uma linha com o botão de tocar redondo (sem parede de botões verdes). -->
   <ul class="group routines">
@@ -144,7 +144,6 @@
   .play:active { transform: scale(0.94); }
   .more { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 9999px; background: none; color: var(--on-surface-variant); cursor: pointer; }
   .label { display: inline-flex; align-items: center; gap: var(--gutter-md); }
-  .center { text-align: center; }
   @media (min-width: 720px) {
     .actions { grid-template-columns: 1fr 1fr; }
     .actions { align-items: start; }
