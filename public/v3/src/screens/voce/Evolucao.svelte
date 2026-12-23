@@ -70,7 +70,7 @@
 
 <div id="panel-{current}" role="tabpanel" aria-labelledby="tab-{current}" class="panel">
   {#if failed}
-    <div class="card empty"><p>Não foi possível carregar seus dados agora.</p><button class="btn-secondary" type="button" onclick={load}>Tentar de novo</button></div>
+    <div class="card empty-state" role="alert"><span class="icon-tile"><Icon name="RefreshCw" size={22} /></span><p>Não foi possível carregar seus dados agora.</p><button class="btn-text" type="button" onclick={load}>Tentar de novo</button></div>
   {:else if !data}
     <div class="skeleton" role="status" aria-label="Carregando sua evolução"><div></div><div></div></div>
   {:else if current === 'peso'}
@@ -100,9 +100,6 @@
   .panel { margin-top: var(--gutter-lg); animation: fade 220ms var(--ease); }
   @keyframes fade { from { opacity: 0; } }
   .first { margin-top: 0; }
-  .empty { display: grid; gap: var(--gutter-sm); justify-items: center; text-align: center; padding: var(--gutter-xl) var(--gutter-lg); }
-  .empty p { margin: 0; }
-  .empty .btn-secondary { max-width: 320px; }
   .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--gutter-md); margin: 0; padding: 0; list-style: none; }
   .badge { display: grid; gap: 4px; align-content: start; padding: var(--gutter-md); }
   .badge strong { margin-top: var(--gutter-xs); font-weight: 600; }

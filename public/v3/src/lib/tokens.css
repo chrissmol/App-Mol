@@ -70,16 +70,18 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 /* manipulation: dois toques rápidos (marcar e desmarcar série) não dão zoom; o gesto de pinça continua. */
-html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation; font-size: calc(100% * var(--system-text, 1)); }
 /* TV: tudo em rem cresce junto para leitura a 3 metros. */
 @media (min-width: 1800px) { html { font-size: 125%; } }
 /* Ajustes > Acessibilidade (mesma chave do app atual). */
-:root[data-large-text='true'] { font-size: 112.5%; }
+:root[data-large-text='true'] { font-size: calc(112.5% * var(--system-text, 1)); }
 @media (min-width: 1800px) { :root[data-large-text='true'] { font-size: 140%; } }
 /* PC com mouse: escala um pouco menor (tudo em rem); TV (1800 px ou mais) fica com a escala grande mesmo com mouse. */
 @media (min-width: 900px) and (max-width: 1799px) and (hover: hover) and (pointer: fine) { html { font-size: 93.75%; } :root[data-large-text='true'] { font-size: 106.25%; } }
 :root[data-high-contrast='true'] { --on-surface-variant: #3A3D3C; --outline: #A9AEAC; }
 :root[data-high-contrast='true'][data-theme='dark'] { --on-surface-variant: #D0D5D2; --outline: #5A615E; }
+/* "Aumentar contraste" do iPhone, Android e Windows liga o mesmo contraste alto sem precisar do Ajustes do Mol. */
+@media (prefers-contrast: more) { :root { --on-surface-variant: #3A3D3C; --outline: #A9AEAC; } :root[data-theme='dark'] { --on-surface-variant: #D0D5D2; --outline: #5A615E; } }
 :root[data-reduce-motion='true'] *, :root[data-reduce-motion='true'] *::before, :root[data-reduce-motion='true'] *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 body {
   margin: 0;
@@ -219,6 +221,9 @@ textarea.block { display: block; width: 100%; min-height: 96px; padding: var(--g
 }
 .btn-secondary:active { transform: scale(0.98); }
 .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.6; cursor: default; }
+/* Botão de texto apertado esmaece como no iOS (o verde e o cinza não mudam de cor). */
+.btn-text { transition: opacity 150ms var(--ease); }
+.btn-text:active:not(:disabled) { opacity: 0.5; }
 
 /* Esqueleto de carregamento: a forma da tela aparece antes dos dados (sem frase "Carregando…"). */
 .skeleton { display: grid; gap: var(--gutter-md); animation: skeleton-in 200ms 450ms both; }

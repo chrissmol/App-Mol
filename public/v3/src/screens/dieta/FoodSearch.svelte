@@ -88,7 +88,7 @@
         </ul>
         <p class="section-note">Fonte: Open Food Facts (rótulos enviados por pessoas). Confira o rótulo.</p>
       {:else}
-        <p class="section-note">Nenhum produto encontrado.</p>
+        <div class="empty-state"><span class="icon-tile"><Icon name="Search" size={22} /></span><strong>Nenhum produto encontrado.</strong></div>
       {/if}
     </div>
   {/if}

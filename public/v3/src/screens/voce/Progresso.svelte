@@ -93,7 +93,7 @@
 </div>
 
 {#if failed}
-  <div class="card empty"><p>Não foi possível carregar seu progresso.</p><button class="btn-secondary" type="button" onclick={load}>Tentar de novo</button></div>
+  <div class="card empty-state" role="alert"><span class="icon-tile"><Icon name="RefreshCw" size={22} /></span><p>Não foi possível carregar seu progresso.</p><button class="btn-text" type="button" onclick={load}>Tentar de novo</button></div>
 {:else if !sessions}
   <div class="skeleton" role="status" aria-label="Carregando seu progresso"><div></div><div></div><div></div></div>
 {:else}
@@ -148,7 +148,7 @@
             {/each}
           </ul>
         {:else}
-          <div class="empty-state"><strong>Nenhuma série nos últimos {days} dias</strong><p>Conclua um treino para ver a distribuição.</p><a class="btn-text" href="#/treino">Ir para Treino</a></div>
+          <div class="empty-state"><span class="icon-tile"><Icon name="Dumbbell" size={22} /></span><strong>Nenhuma série nos últimos {days} dias</strong><p>Conclua um treino para ver a distribuição.</p><a class="btn-text" href="#/treino">Ir para Treino</a></div>
         {/if}
       </section>
     </div>
@@ -211,7 +211,7 @@
             <button class="btn-text full" type="button" onclick={() => { allRecords = !allRecords; }}>{allRecords ? 'Mostrar menos' : `Ver todos (${records.length})`}</button>
           {/if}
         {:else}
-          <div class="empty-state"><strong>Ainda não há marcas calculáveis</strong><p>Use carga maior que zero e até 15 repetições para uma estimativa confiável.</p></div>
+          <div class="empty-state"><span class="icon-tile"><Icon name="Trophy" size={22} /></span><strong>Ainda não há marcas calculáveis</strong><p>Use carga maior que zero e até 15 repetições para uma estimativa confiável.</p></div>
         {/if}
       </section>
     </div>
@@ -269,8 +269,5 @@
   .weeks { margin-top: var(--gutter-md); }
   .ticks { display: flex; justify-content: space-between; gap: 4px; margin: 6px 0 0; font-size: 0.75rem; }
   .ticks span { flex: 1; text-align: center; }
-  .empty { display: grid; gap: var(--gutter-sm); justify-items: center; text-align: center; padding: var(--gutter-xl) var(--gutter-lg); }
-  .empty p { margin: 0; }
-  .empty .btn-secondary { max-width: 320px; }
   @media (min-width: 1024px) { .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
 </style>

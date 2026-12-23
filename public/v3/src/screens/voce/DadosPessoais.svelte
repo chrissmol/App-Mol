@@ -79,7 +79,7 @@
   <PageHeader title="Dados pessoais" eyebrow="" {back} />
 
   {#if failed}
-    <div class="card empty"><p>Não foi possível carregar seu perfil agora.</p><button class="btn-secondary" type="button" onclick={load}>Tentar de novo</button></div>
+    <div class="card empty-state" role="alert"><span class="icon-tile"><Icon name="RefreshCw" size={22} /></span><p>Não foi possível carregar seu perfil agora.</p><button class="btn-text" type="button" onclick={load}>Tentar de novo</button></div>
   {:else if !ready}
     <div class="skeleton" role="status" aria-label="Carregando seus dados"><div></div><div></div></div>
   {:else}
@@ -145,7 +145,4 @@
   .macros { display: flex; flex-wrap: wrap; gap: 4px var(--gutter-md); margin: var(--gutter-xs) 0 var(--gutter-md) !important; font-weight: 500; }
   .macros span { white-space: nowrap; }
   .save { margin-top: var(--section); }
-  .empty { display: grid; gap: var(--gutter-sm); justify-items: center; text-align: center; padding: var(--gutter-xl) var(--gutter-lg); }
-  .empty p { margin: 0; }
-  .empty .btn-secondary { max-width: 320px; }
 </style>

@@ -9,6 +9,7 @@ import { clearWorkoutDraftRemote, pullWorkoutDraft, pushWorkoutDraft } from '../
 import { flushPendingSessions, newSessionId, queueSession } from '../../../../js/utils/pending-sessions.js';
 import { notify, skipWorkoutReminderToday } from '../../../../js/utils/reminders.js';
 import { getAccessibilityPreferences } from '../../../../js/utils/accessibility.js';
+import { haptic } from '../../lib/haptic';
 import { getPet } from '../../../../js/utils/pet.js';
 import { clearCaches, recentSessions } from '../voce/data';
 import { plural } from '../../../../js/utils/plural.js';
@@ -431,7 +432,7 @@ export class WorkoutState {
     if (!this.active(routine.id)) { toast('Comece o treino para marcar séries.', { label: 'Começar', run: () => this.start(routine.id) }); return 'blocked'; }
     const exercise = routine.exercicios[index];
     const set = exercise.series[setIndex];
-    if (set.concluida) { set.concluida = false; this.saveDraft(true); return 'ok'; }
+    if (set.concluida) { set.concluida = false; haptic(); this.saveDraft(true); return 'ok'; }
     if ((set.method || SET_METHODS.NORMAL) !== SET_METHODS.NORMAL) {
       const check: Check = validateContextualSet(snap(set));
       if (!check.valid) { toast(check.message ?? 'Confira os valores.'); return 'editor'; }
@@ -445,7 +446,9 @@ export class WorkoutState {
       if (filled.usedPrevious) toast('Série concluída com os dados do último treino.');
     }
     set.concluida = true;
-    if (isPersonalRecord(set, this.history.get(exercise.nome))) toast(`${exercise.nome}: ${getPet().lines.record}`);
+    const record = isPersonalRecord(set, this.history.get(exercise.nome));
+    haptic(record ? 'success' : 'tap');
+    if (record) toast(`${exercise.nome}: ${getPet().lines.record}`);
     this.saveDraft(true);
     this.startRest(routine, index, setIndex);
     return 'ok';
@@ -638,6 +641,7 @@ export class WorkoutState {
         exercises: snapshot.filter(exercise => exercise.series.some(set => set.concluida)).length,
         highlight: sessionHighlight(snapshot), comparison: volumeComparison(totals.volume),
       };
+      haptic('success');
       routine.exercicios = exerciciosLimpos;
       this.writeCache();
       this.stop();

@@ -106,8 +106,9 @@
     <p class="muted count" aria-live="polite">{plural(groups.length, 'exercício', 'exercícios')}{filter ? ` · ${filter}` : ''}</p>
 
     {#if !shown.length}
-      <div class="empty">
-        <p>Nenhum exercício encontrado.</p>
+      <div class="empty-state">
+        <span class="icon-tile"><Icon name="Search" size={22} /></span>
+        <strong>Nenhum exercício encontrado.</strong>
         <button class="btn-text" type="button" onclick={() => { creating = true; customName = search.trim(); }}>Criar "{search.trim() || 'exercício'}"</button>
       </div>
     {:else}
@@ -166,7 +167,5 @@
   .finish { --foot: calc(var(--gutter-xl) + env(safe-area-inset-bottom)); position: sticky; bottom: calc(-1 * var(--foot)); margin: var(--gutter-md) 0 calc(-1 * var(--foot)); padding: var(--gutter-sm) 0 var(--foot); background: var(--surface); }
   .finish .btn-primary { width: 100%; }
   .more { display: flex; margin: var(--gutter-md) auto 0; }
-  .empty { text-align: center; padding: var(--gutter-xl) 0; }
-  .empty p { margin: 0 0 var(--gutter-sm); }
   .custom-actions { display: grid; gap: var(--gutter-sm); margin-top: var(--section); justify-items: center; }
 </style>
