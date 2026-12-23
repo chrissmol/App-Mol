@@ -22,8 +22,9 @@
   type Msg =
     | { id: number; role: 'user'; text: string; file?: string }
     | { id: number; role: 'assistant'; text: string; typing?: boolean; pet?: string; sources?: { url: string; titulo?: string; fonte?: string }[] }
-    | { id: number; role: 'error'; text: string }
+    | { id: number; role: 'error'; text: string; request: { message: string; attachment: Attachment } }
     | { id: number; role: 'proposal'; summary: Summary; status: 'open' | 'saving' | 'saved' | 'discarded' | 'undone' };
+  type Attachment = { file: File; name: string } | null;
   type Turn = { role: 'user' | 'assistant'; text: string };
 
   const NOTICE_KEY = 'mol-assistant-notice-v1';
@@ -31,7 +32,7 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let messages = $state<Msg[]>([]);
   let text = $state('');
-  let attachment = $state<{ file: File; name: string } | null>(null);
+  let attachment = $state<Attachment>(null);
   let busy = $state(false);
   let notice = $state(!getLocalItem(NOTICE_KEY));
   let input = $state<HTMLTextAreaElement>();
@@ -39,7 +40,6 @@
   let list = $state<HTMLOListElement>();
   let nextId = 0;
   let history: Turn[] = [];
-  let lastRequest: { message: string; attachment: typeof attachment } | null = null;
   // Objetos dos módulos js/ (Gemini e Firestore).
   let sendPromise: Promise<any> | null = null;
   let storePromise: Promise<any> | null = null;
@@ -122,7 +122,6 @@
     if (busy || (!message && !attachment)) return;
     busy = true;
     const sent = attachment;
-    lastRequest = { message, attachment: sent };
     push({ role: 'user', text: message, file: sent?.name });
     text = '';
     attachment = null;
@@ -146,26 +145,27 @@
       rewind();
       const raw = (error as Error)?.message || '';
       const item = find(typing);
-      if (item) Object.assign(item, { role: 'error', text: raw.startsWith('Entre na sua conta') || /Formato|7 MB|Excel/.test(raw) ? raw : describeAssistantError(error) });
+      if (item) Object.assign(item, { role: 'error', request: { message, attachment: sent }, text: raw.startsWith('Entre na sua conta') || /Formato|7 MB|Excel/.test(raw) ? raw : describeAssistantError(error) });
     } finally {
       busy = false;
       void scrollToEnd();
     }
   }
 
+  // Cada erro guarda o próprio pedido: tocar num erro antigo não reenvia a última mensagem.
   function retry(id: number) {
-    if (busy || !lastRequest) return;
     const index = messages.findIndex(item => item.id === id);
+    const failed = messages[index];
+    if (busy || failed?.role !== 'error') return;
     messages.splice(index - 1, 2);
-    attachment = lastRequest.attachment;
-    void submit(lastRequest.message);
+    attachment = failed.request.attachment;
+    void submit(failed.request.message);
   }
 
   function newConversation() {
     if (busy) return;
     messages = [];
     sendPromise = null;
-    lastRequest = null;
     history = [];
     proposals.clear();
     attachment = null;
